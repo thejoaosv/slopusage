@@ -1,17 +1,8 @@
 import Foundation
 
 enum TranscriptParseSupport {
-    private static let isoFractional: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    private static let isoWhole: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    private static let isoFractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let isoWhole = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
 
     /// Parses an ISO-8601 timestamp string or numeric epoch (seconds or milliseconds) to epoch milliseconds.
     static func parseTimestampMs(_ value: Any?) -> Int64? {
@@ -19,8 +10,8 @@ enum TranscriptParseSupport {
             let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return nil }
             if let date = OpenUsageISO8601.date(from: trimmed)
-                ?? isoFractional.date(from: trimmed)
-                ?? isoWhole.date(from: trimmed) {
+                ?? (try? isoFractional.parse(trimmed))
+                ?? (try? isoWhole.parse(trimmed)) {
                 return Int64((date.timeIntervalSince1970 * 1000.0).rounded())
             }
             return nil

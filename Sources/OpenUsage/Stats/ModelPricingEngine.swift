@@ -588,9 +588,7 @@ actor ModelPricingLoader {
     }
 
     private func fetchRemote(at date: Date) async -> ModelRateTable? {
-        var request = URLRequest(url: ModelRateTable.liteLLMURL)
-        request.timeoutInterval = 15
-        guard let response = try? await http.send(request), response.isSuccess else {
+        guard let response = try? await http.get(ModelRateTable.liteLLMURL, timeout: 15), response.isSuccess else {
             return nil
         }
         let table = ModelRateTable.parseLiteLLM(data: response.body, source: .live)
