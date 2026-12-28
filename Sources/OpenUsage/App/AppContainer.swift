@@ -9,6 +9,7 @@ final class AppContainer {
     let accounts: AccountStore
     let layout: LayoutStore
     let dataStore: WidgetDataStore
+    let stats: StatsStore
     let renaming: AccountRenameStore
     let popover = PopoverState()
     let hideFromScreenShare: HideFromScreenShareSetting
@@ -41,11 +42,17 @@ final class AppContainer {
         let hubGate = CLIProxyHubGate()
         let hubs = CLIProxyHubSync(accounts: accounts, client: CLIProxyHubClient(http: http, gate: hubGate))
         self.hubs = hubs
+        let stats = StatsStore(defaults: defaults, http: http)
+        self.stats = stats
         let makeRuntimes: RuntimeFactory = runtimeFactory ?? { currentAccounts, existing in
             ProviderCatalog.make(
                 accounts: currentAccounts, vault: accounts.credentialVault, hubKeys: accounts.hubKeys, http: http, hubGate: hubGate,
                 hubLoginMissing: { await hubs.relist($0) },
-                claudeSessions: claudeSessions, reusing: existing.compactMap { $0 as? AccountProviderRuntime }
+                claudeSessions: claudeSessions,
+                onHistoryRead: { [weak stats] kind, accountID, history in
+                    stats?.recordProviderHistory(providerKind: kind, accountID: accountID, history: history)
+                },
+                reusing: existing.compactMap { $0 as? AccountProviderRuntime }
             )
         }
         self.makeRuntimes = makeRuntimes
@@ -140,6 +147,9 @@ final class AppContainer {
             try accounts.replaceCredential(provisional.load(account.id) ?? credential, for: account.id)
             replacement.adopt(accounts.credentialVault)
             replacement.account = runtime.account // The account may have been renamed during the read.
+            replacement.onHistoryRead = { [weak stats] kind, accountID, history in
+                stats?.recordProviderHistory(providerKind: kind, accountID: accountID, history: history)
+            }
             dataStore.replaceProvider(replacement, snapshot: snapshot)
         } catch {
             runtime.resumeRenewals()
@@ -167,15 +177,17 @@ final class AppContainer {
         defer { isRefreshingNow = false }
         await hubs.syncDue(maxAge: 0)
         await dataStore.refreshAll(force: true)
+        await stats.refresh(force: true)
     }
 
     func startRefreshing() {
         guard refreshTask == nil else { return }
         // The loop holds what it reads, never the container, so releasing the container ends it.
-        refreshTask = Task { [hubs, dataStore, quotaNotifications, layout, defaults, telemetry] in
+        refreshTask = Task { [hubs, dataStore, stats, quotaNotifications, layout, defaults, telemetry] in
             while !Task.isCancelled {
                 await hubs.syncDue()
                 await dataStore.refreshAll()
+                stats.refreshIfNeeded()
                 await quotaNotifications.evaluate(
                     layout.visibleDescriptors,
                     data: dataStore.data(for:),

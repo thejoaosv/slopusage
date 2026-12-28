@@ -13,6 +13,7 @@ enum ProviderCatalog {
         hubGate: CLIProxyHubGate = CLIProxyHubGate(),
         hubLoginMissing: @escaping @Sendable (UUID) async -> Void = { _ in },
         claudeSessions: ClaudeSessions = ClaudeSessions(),
+        onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)? = nil,
         reusing existing: [AccountProviderRuntime] = []
     ) -> [AccountProviderRuntime] {
         let existingByID = Dictionary(existing.map { ($0.account.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -27,9 +28,12 @@ enum ProviderCatalog {
                         client: CLIProxyHubClient(http: http, gate: hubGate, loginMissing: hubLoginMissing)
                     )
                 }
-                return AccountProviderRuntime(account: account, vault: vault, http: client, claudeSessions: claudeSessions)
+                let created = AccountProviderRuntime(account: account, vault: vault, http: client, claudeSessions: claudeSessions)
+                created.onHistoryRead = onHistoryRead
+                return created
             }
             runtime.account = account
+            runtime.onHistoryRead = onHistoryRead
             return runtime
         }
     }

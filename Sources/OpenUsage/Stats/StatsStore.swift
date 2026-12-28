@@ -1,0 +1,213 @@
+import Foundation
+import Observation
+
+/// Background actor that runs incremental local transcript & database scans off the main actor.
+actor StatsScannerActor {
+    private let cacheURL: URL
+
+    init(cacheURL: URL = StatsStoragePaths.scanCacheURL()) {
+        self.cacheURL = cacheURL
+    }
+
+    struct ScanOutput: Sendable {
+        let records: [StatsRecord]
+        let sources: [StatsSourceReport]
+    }
+
+    func scanAll(ignoreCache: Bool = false) -> ScanOutput {
+        var cache = ignoreCache ? StatsScanCache() : StatsScanCache.load(from: cacheURL)
+        let outputs: [LocalProviderScanOutput] = [
+            ClaudeTranscriptScanner.scan(cache: &cache),
+            CodexTranscriptScanner.scan(cache: &cache),
+            CopilotTranscriptScanner.scan(cache: &cache),
+            OpenCodeDatabaseScanner.scan(cache: &cache),
+            AntigravityDatabaseScanner.scan(cache: &cache),
+            PiTranscriptScanner.scan(cache: &cache),
+            MuseTranscriptScanner.scan(cache: &cache),
+            GrokTranscriptScanner.scan(cache: &cache)
+        ]
+
+        var activePaths = Set<String>()
+        var allRecords: [StatsRecord] = []
+        var sources: [StatsSourceReport] = []
+
+        for output in outputs {
+            activePaths.formUnion(output.visitedPaths)
+            allRecords.append(contentsOf: output.records)
+            if output.scannedFiles > 0 || !output.records.isEmpty {
+                sources.append(StatsSourceReport(
+                    provider: output.provider,
+                    origin: .localLogs,
+                    scannedFiles: output.scannedFiles,
+                    records: output.records.count
+                ))
+            }
+        }
+
+        cache.prune(keeping: activePaths)
+        cache.save(to: cacheURL)
+        return ScanOutput(records: allRecords, sources: sources)
+    }
+}
+
+/// Observable store powering the Stats tab: orchestrates local scanning, LiteLLM API pricing,
+/// persisted OpenUsage API histories, and range/metric switching.
+@MainActor
+@Observable
+final class StatsStore {
+    static let localScanningEnabledKey = "statsLocalScanningEnabled"
+    static let selectedRangeKey = "statsSelectedRange"
+
+    private let defaults: UserDefaults
+    private let scanner: StatsScannerActor
+    private let pricingLoader: ModelPricingLoader
+    let apiHistoryStore: PersistedProviderHistoryStore
+    private let now: () -> Date
+    private let calendar: Calendar
+
+    private(set) var snapshot: StatsSnapshot
+    private(set) var isScanning = false
+    private(set) var lastScannedAt: Date?
+
+    /// Cached raw scan result so switching time ranges (`All Time` / `30d` / `7d` / `Today`) is instantaneous.
+    @ObservationIgnored private var latestLocalRecords: [StatsRecord] = []
+    @ObservationIgnored private var latestLocalSources: [StatsSourceReport] = []
+    @ObservationIgnored private var latestAPIHistory: [PersistedAPIDay] = []
+    @ObservationIgnored private var latestRateTable: ModelRateTable = .bundled
+    @ObservationIgnored private var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var isUsingSyntheticRecords = false
+
+    private static let autoRefreshInterval: TimeInterval = 5 * 60
+
+    var localScanningEnabled: Bool {
+        didSet {
+            defaults.set(localScanningEnabled, forKey: Self.localScanningEnabledKey)
+            if localScanningEnabled {
+                Task { await refresh(force: true) }
+            } else {
+                latestLocalRecords = []
+                latestLocalSources = []
+                recomputeSnapshot()
+            }
+        }
+    }
+
+    var selectedRange: StatsTimeRange {
+        didSet {
+            defaults.set(selectedRange.rawValue, forKey: Self.selectedRangeKey)
+            recomputeSnapshot()
+        }
+    }
+
+    var metricFocus: StatsMetricFocus {
+        didSet {
+            defaults.set(metricFocus.rawValue, forKey: StatsMetricFocus.defaultsKey)
+        }
+    }
+
+    init(
+        defaults: UserDefaults = .standard,
+        http: any HTTPClient = URLSessionHTTPClient(),
+        scanner: StatsScannerActor = StatsScannerActor(),
+        apiHistoryStore: PersistedProviderHistoryStore = PersistedProviderHistoryStore(),
+        now: @escaping () -> Date = Date.init,
+        calendar: Calendar = .current
+    ) {
+        self.defaults = defaults
+        self.scanner = scanner
+        self.pricingLoader = ModelPricingLoader(http: http, now: { Date() })
+        self.apiHistoryStore = apiHistoryStore
+        self.now = now
+        self.calendar = calendar
+        let initialRange = defaults.enumValue(forKey: Self.selectedRangeKey, default: StatsTimeRange.allTime)
+        self.selectedRange = initialRange
+        self.metricFocus = defaults.enumValue(forKey: StatsMetricFocus.defaultsKey, default: StatsMetricFocus.spend)
+        self.localScanningEnabled = defaults.bool(forKey: Self.localScanningEnabledKey, default: true)
+        self.snapshot = .empty(range: initialRange, at: now())
+    }
+
+    /// Feeds a freshly fetched provider `UsageHistory` into persistent storage and updates stats.
+    func recordProviderHistory(providerKind: ProviderKind, accountID: String, history: UsageHistory) {
+        guard !isUsingSyntheticRecords else { return }
+        Task {
+            await apiHistoryStore.record(providerKind: providerKind, accountID: accountID, history: history)
+            latestAPIHistory = await apiHistoryStore.allEntries()
+            recomputeSnapshot()
+        }
+    }
+
+    /// Triggers a scan if stale or forced. Safe to call when the Stats tab appears or on ⌘R.
+    func refreshIfNeeded() {
+        guard !isUsingSyntheticRecords else { return }
+        if let lastScannedAt, now().timeIntervalSince(lastScannedAt) < Self.autoRefreshInterval {
+            return
+        }
+        Task { await refresh(force: false) }
+    }
+
+    func refresh(force: Bool = false, ignoreCache: Bool = false, refreshPricing: Bool = false) async {
+        guard !isUsingSyntheticRecords else { return }
+        if let running = scanTask {
+            guard force else { return }
+            await running.value
+        }
+
+        let work = Task {
+            isScanning = true
+            defer {
+                isScanning = false
+                scanTask = nil
+            }
+
+            async let ratesTask = pricingLoader.load(forceRefresh: refreshPricing)
+            async let historyTask = apiHistoryStore.allEntries()
+
+            let scanOutput: StatsScannerActor.ScanOutput
+            if localScanningEnabled {
+                scanOutput = await scanner.scanAll(ignoreCache: ignoreCache)
+            } else {
+                scanOutput = StatsScannerActor.ScanOutput(records: [], sources: [])
+            }
+
+            let rates = await ratesTask
+            let history = await historyTask
+
+            latestLocalRecords = scanOutput.records
+            latestLocalSources = scanOutput.sources
+            latestAPIHistory = history
+            latestRateTable = rates
+            lastScannedAt = now()
+            recomputeSnapshot()
+        }
+        scanTask = work
+        await work.value
+    }
+
+    /// Loads synthetic records directly (used in Development Demo Mode and tests without touching disk).
+    func loadSynthetic(
+        records: [StatsRecord],
+        sources: [StatsSourceReport] = [],
+        apiHistory: [PersistedAPIDay] = [],
+        rates: ModelRateTable = .bundled
+    ) {
+        isUsingSyntheticRecords = true
+        latestLocalRecords = records
+        latestLocalSources = sources
+        latestAPIHistory = apiHistory
+        latestRateTable = rates
+        lastScannedAt = now()
+        recomputeSnapshot()
+    }
+
+    private func recomputeSnapshot() {
+        snapshot = StatsAggregator.aggregate(
+            localRecords: latestLocalRecords,
+            apiHistory: latestAPIHistory,
+            sources: latestLocalSources,
+            rates: latestRateTable,
+            range: selectedRange,
+            now: now(),
+            calendar: calendar
+        )
+    }
+}

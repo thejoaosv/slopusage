@@ -6,6 +6,7 @@ enum DashboardTab: String, Hashable, Sendable, CaseIterable {
 
     case priority
     case allUsage
+    case stats
 
     static func preferred(in defaults: UserDefaults = .standard) -> Self {
         defaults.enumValue(forKey: defaultKey, default: .priority)
@@ -15,6 +16,7 @@ enum DashboardTab: String, Hashable, Sendable, CaseIterable {
         switch self {
         case .priority: String(localized: "Priority")
         case .allUsage: String(localized: "All Usage")
+        case .stats: String(localized: "Stats")
         }
     }
 }

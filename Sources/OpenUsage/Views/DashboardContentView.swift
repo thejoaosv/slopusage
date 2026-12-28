@@ -55,7 +55,9 @@ struct DashboardContentView: View {
 
     @ViewBuilder
     private var widgetContent: some View {
-        if layout.registry.providers.isEmpty {
+        if popover.dashboardTab == .stats {
+            StatsDashboardView()
+        } else if layout.registry.providers.isEmpty {
             EmptyDashboardView { popover.isAddingAccount = true }
         } else if !layout.registry.providers.contains(where: \.isEnabled) {
             Text("All accounts are disabled. Turn one back on in Accounts.")
@@ -75,6 +77,8 @@ struct DashboardContentView: View {
                 PriorityDashboardView()
             case .allUsage:
                 WidgetGroupedListView(reorderLift: $reorderLift, editingMenuBar: popover.isCustomizingMenuBar)
+            case .stats:
+                StatsDashboardView()
             }
         }
     }

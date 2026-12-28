@@ -55,6 +55,19 @@ struct PriorityShareCard: View {
     }
 }
 
+/// The Stats tab as a picture: headline API spend/tokens, streaks, peak day, heatmap, and top providers/models.
+struct StatsShareCard: View {
+    let snapshot: StatsSnapshot
+    var focus: StatsMetricFocus = .spend
+    let appearance: ColorScheme
+
+    var body: some View {
+        ShareCardFrame(appearance: appearance) {
+            StatsContentCards(snapshot: snapshot, focus: focus, interactive: false)
+        }
+    }
+}
+
 private struct ShareCardFrame<Content: View>: View {
     let appearance: ColorScheme
     var blursAccountNames = false

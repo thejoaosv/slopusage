@@ -42,7 +42,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         AppearanceSetting.applyCurrent()
         if singleInstanceLock != nil { AntigravityCLI().recoverInterruptedSignIns(defaults: .standard) }
-        let container = AppContainer(telemetry: PostHogTelemetrySink(), telemetryDefaults: TelemetryRecorder.suite)
+        let container = AppContainer(telemetry: NoopTelemetrySink(), telemetryDefaults: TelemetryRecorder.suite)
         start(container)
         Task { await APIKeyV1Files.importOnce(into: container.accounts) }
         statusItemController = StatusItemController(container: container, updater: updater)

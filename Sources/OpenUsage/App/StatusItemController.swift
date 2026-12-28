@@ -426,6 +426,7 @@ extension View {
         environment(container)
             .environment(container.layout)
             .environment(container.dataStore)
+            .environment(container.stats)
             .environment(container.renaming)
             .environment(container.popover)
             .environment(updater)

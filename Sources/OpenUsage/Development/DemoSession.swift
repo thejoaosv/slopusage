@@ -32,8 +32,56 @@ final class DemoSession {
         )
         container.demo = session
         session.shuffle(seed: seed ?? pinned ?? .random(in: seeds), now: now)
+        session.populateStats(into: container.stats, now: now)
         AppLog.info(.lifecycle, "demo seed \(session.seed)")
         return container
+    }
+
+    func populateStats(into stats: StatsStore, now: Date) {
+        var r = DemoRandom(seed: seed ^ 0x51A75)
+        let calendar = Calendar.current
+        var records: [StatsRecord] = []
+        let models: [(StatsProvider, String)] = [
+            (.claude, "claude-opus-4-6"),
+            (.claude, "claude-sonnet-4-6"),
+            (.codex, "gpt-5.3-codex"),
+            (.opencode, "kimi-k2.5"),
+            (.antigravity, "gemini-3.1-pro"),
+            (.copilot, "claude-sonnet-4.5")
+        ]
+        for offset in 0..<75 {
+            // Keep an active 12-day current streak and a longer historical streak.
+            if offset >= 12, offset < 16 { continue }
+            if offset > 45, Int.random(in: 0..<5, using: &r) == 0 { continue }
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: now) else { continue }
+            let ts = Int64((date.timeIntervalSince1970 * 1000.0).rounded())
+            let turns = Int.random(in: 2...6, using: &r)
+            for turn in 0..<turns {
+                let pick = models[Int.random(in: 0..<models.count, using: &r)]
+                let boost = offset == 5 ? 4 : 1
+                let uncached = Int.random(in: 20_000...140_000, using: &r) * boost
+                let cached = Int.random(in: 200_000...1_200_000, using: &r) * boost
+                let write = Int.random(in: 15_000...90_000, using: &r) * boost
+                let output = Int.random(in: 4_000...32_000, using: &r) * boost
+                records.append(StatsRecord(
+                    provider: pick.0,
+                    timestampMs: ts,
+                    model: pick.1,
+                    sessionId: "demo-\(offset)-\(turn / 2)",
+                    tokens: TokenCounts(
+                        uncachedInput: uncached,
+                        cachedInput: cached,
+                        cacheCreation: write,
+                        output: output,
+                        reasoning: output / 3
+                    )
+                ))
+            }
+        }
+        let sources = [StatsProvider.claude, .codex, .opencode, .antigravity, .copilot].map { provider in
+            StatsSourceReport(provider: provider, origin: .localLogs, scannedFiles: 12, records: records.count { $0.provider == provider })
+        }
+        stats.loadSynthetic(records: records, sources: sources)
     }
 
     func reshuffle() {

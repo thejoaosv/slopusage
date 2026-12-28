@@ -16,6 +16,7 @@ final class AccountProviderRuntime: ProviderRuntime {
     var cursorPlansMerged = false
     let usageLedger = UsageLedger()
     let codexCreditsLedger = UsageLedger()
+    var onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)?
     var claude: ClaudeAccountState
     var codexMatchedCreditIDs: [String: String] = [:]
     var museLastKnown: [MetricLine] = []
@@ -479,6 +480,9 @@ final class AccountProviderRuntime: ProviderRuntime {
         snapshot.lineTitles = usage.lineTitles.isEmpty ? nil : usage.lineTitles
         if account.kind == .claude { snapshot.resetGrants = claudeResetGrants(claude.session) }
         HistoryRow.append(to: &snapshot, for: widgetDescriptors, in: usage.history)
+        if !isCheckingNewSignIn, let history = usage.history {
+            onHistoryRead?(account.kind, account.cardID, history)
+        }
         return snapshot
     }
 }

@@ -5,6 +5,7 @@ struct PopoverFooter: View {
     @Environment(AppContainer.self) private var container
     @Environment(PopoverState.self) private var popover
     @Environment(WidgetDataStore.self) private var dataStore
+    @Environment(StatsStore.self) private var stats
     @Environment(LayoutStore.self) private var layout
     @Environment(UpdaterController.self) private var updater
     @Environment(\.colorScheme) private var colorScheme
@@ -19,6 +20,8 @@ struct PopoverFooter: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if popover.dashboardTab == .allUsage {
                         if !layout.displayGroups.isEmpty { customizeButton }
+                    } else if popover.dashboardTab == .stats {
+                        if !stats.snapshot.isEmpty { copyStatsButton }
                     } else if liveBoard.hasRows {
                         copyPriorityButton
                     }
@@ -79,6 +82,24 @@ struct PopoverFooter: View {
         .accessibilityLabel("Copy Priority Screenshot")
     }
 
+    /// Copies the Stats tab as a picture.
+    private var copyStatsButton: some View {
+        Button {
+            guard ShareCardRenderer.copy(StatsShareCard(
+                snapshot: stats.snapshot, focus: stats.metricFocus, appearance: colorScheme
+            ), named: "stats") else { return }
+            popover.shareNotice.present()
+        } label: {
+            Image(systemName: "doc.on.doc")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 26, height: 26)
+                .background(Theme.controlFill, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Copy Stats Screenshot")
+    }
+
     private var customizeButton: some View {
         let editing = popover.isCustomizingMenuBar
         return Button { popover.isCustomizingMenuBar.toggle() } label: {
@@ -129,7 +150,7 @@ struct PopoverFooter: View {
 
             Divider()
 
-            Link(destination: URL(string: "https://github.com/robinebers/openusage/issues/new/choose")!) {
+            Link(destination: URL(string: "https://github.com/thejoaosv/slopusage/issues/new/choose")!) {
                 Label("Report an Issue…", systemImage: "ladybug")
             }
 

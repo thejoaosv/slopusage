@@ -189,9 +189,26 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var advancedTab: some View {
         @Bindable var hideFromScreenShare = container.hideFromScreenShare
+        @Bindable var stats = container.stats
         #if OPENUSAGE_DEVELOPMENT
         DevelopmentDataSettings()
         #endif
+        Section {
+            Toggle(isOn: $stats.localScanningEnabled) {
+                titled("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
+            }
+            HStack {
+                Text("Usage Stats")
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Button("Rescan Now") {
+                    Task { await stats.refresh(force: true, ignoreCache: true, refreshPricing: true) }
+                }
+                .disabled(stats.isScanning)
+            }
+        } header: {
+            Text("Stats")
+        }
         Section {
             Toggle(isOn: $hideFromScreenShare.isEnabled) {
                 titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
