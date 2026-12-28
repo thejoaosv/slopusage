@@ -89,11 +89,11 @@ struct StatsContentCards: View {
             StatsHeroCard(snapshot: snapshot, isScanning: isScanning)
             StatsRecordsGrid(snapshot: snapshot)
             if !snapshot.allTimeDaily.isEmpty {
-                StatsActivityHeatmapCard(
+                StatsHeatmapCard(
                     daily: snapshot.allTimeDaily,
-                    focus: focus,
                     referenceDate: snapshot.computedAt,
-                    interactive: interactive
+                    interactive: interactive,
+                    forcedMetric: interactive ? nil : .tokens
                 )
             }
             if !snapshot.providers(for: focus).isEmpty {

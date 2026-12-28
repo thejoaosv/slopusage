@@ -49,7 +49,7 @@ final class DemoSession {
             (.antigravity, "gemini-3.1-pro"),
             (.copilot, "claude-sonnet-4.5")
         ]
-        for offset in 0..<75 {
+        for offset in 0..<112 {
             // Keep an active 12-day current streak and a longer historical streak.
             if offset >= 12, offset < 16 { continue }
             if offset > 45, Int.random(in: 0..<5, using: &r) == 0 { continue }

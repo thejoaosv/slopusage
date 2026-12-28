@@ -194,4 +194,68 @@ final class StatsAggregatorTests: XCTestCase {
         XCTAssertNotNil(png)
         XCTAssertGreaterThan(png?.count ?? 0, 1_000)
     }
+
+    func testHeatmapGridBuildsDailyTokensWithResilientQuartilesAndProviderBreakdown() throws {
+        let daily: [StatsDailyPoint] = [
+            StatsDailyPoint(
+                day: "2026-04-10",
+                tokens: 1_000_000,
+                costUsd: 2.0,
+                byProvider: [.claude: StatsProviderDayContribution(tokens: 1_000_000, costUsd: 2.0)]
+            ),
+            StatsDailyPoint(
+                day: "2026-04-12",
+                tokens: 5_000_000,
+                costUsd: 8.0,
+                byProvider: [
+                    .claude: StatsProviderDayContribution(tokens: 3_000_000, costUsd: 5.0),
+                    .codex: StatsProviderDayContribution(tokens: 2_000_000, costUsd: 3.0)
+                ]
+            ),
+            StatsDailyPoint(
+                day: "2026-04-14",
+                tokens: 10_000_000,
+                costUsd: 20.0,
+                byProvider: [.claude: StatsProviderDayContribution(tokens: 10_000_000, costUsd: 20.0)]
+            ),
+            // Massive spike day shouldn't flatten other active days to 0.
+            StatsDailyPoint(
+                day: "2026-04-15",
+                tokens: 80_000_000,
+                costUsd: 120.0,
+                byProvider: [.codex: StatsProviderDayContribution(tokens: 80_000_000, costUsd: 120.0)]
+            )
+        ]
+
+        let grid = StatsHeatmapGrid.build(
+            daily: daily,
+            metric: .tokens,
+            weeksCount: 16,
+            referenceDate: date("2026-04-15"),
+            calendar: utcCalendar
+        )
+
+        XCTAssertEqual(grid.weeks.count, 16)
+        XCTAssertTrue(grid.weeks.allSatisfy { $0.cells.count == 7 })
+        XCTAssertEqual(grid.activeDays, 4)
+        XCTAssertEqual(grid.totalTokens, 96_000_000)
+        XCTAssertEqual(grid.averageTokensPerActiveDay, 24_000_000)
+        XCTAssertEqual(grid.peakDay?.day, "2026-04-15")
+        XCTAssertEqual(grid.peakDay?.tokens, 80_000_000)
+
+        let cellsByDay = Dictionary(
+            grid.weeks.flatMap(\.cells).compactMap { cell in cell.day.map { ($0, cell) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let apr12 = try XCTUnwrap(cellsByDay["2026-04-12"])
+        XCTAssertGreaterThanOrEqual(apr12.intensity, 2)
+        XCTAssertEqual(apr12.providers.map(\.provider), [.claude, .codex])
+        let apr15 = try XCTUnwrap(cellsByDay["2026-04-15"])
+        XCTAssertEqual(apr15.intensity, 4)
+        let emptyDay = try XCTUnwrap(cellsByDay["2026-04-11"])
+        XCTAssertEqual(emptyDay.intensity, 0)
+        XCTAssertFalse(emptyDay.hasActivity)
+        // Month labels should exist for the 16-week span.
+        XCTAssertGreaterThanOrEqual(grid.weeks.compactMap(\.monthLabel).count, 3)
+    }
 }

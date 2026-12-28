@@ -10,7 +10,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **All-Time & Windowed Tokens** (`All Time`, `30d`, `7d`, `Today`) with Input / Cache Read / Cache Write / Output / Reasoning mix and cache hit rate
   - **All-Time Spend at API Prices** priced via [LiteLLM's model rate catalog](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) (24h cached, with bundled offline fallback) plus prompt cache savings and effective `$/1M`
   - **Peak Day Spend & Peak Day Tokens** (single highest day and date)
-  - **12-Week Activity Heatmap** with hover details
+  - **16-Week Daily Heatmap** (toggleable between Daily Tokens and Daily Spend, with month headers, quartile intensity scaling, hover/click day inspector with per-provider breakdown, active-day averages, and legend)
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
 - **Combined Data Sources**:
