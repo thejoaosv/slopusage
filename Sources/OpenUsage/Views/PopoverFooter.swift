@@ -5,7 +5,6 @@ struct PopoverFooter: View {
     @Environment(AppContainer.self) private var container
     @Environment(PopoverState.self) private var popover
     @Environment(WidgetDataStore.self) private var dataStore
-    @Environment(StatsStore.self) private var stats
     @Environment(LayoutStore.self) private var layout
     @Environment(UpdaterController.self) private var updater
     @Environment(\.colorScheme) private var colorScheme
@@ -21,7 +20,7 @@ struct PopoverFooter: View {
                     if popover.dashboardTab == .allUsage {
                         if !layout.displayGroups.isEmpty { customizeButton }
                     } else if popover.dashboardTab == .stats {
-                        if !stats.snapshot.isEmpty { copyStatsButton }
+                        if !container.stats.snapshot.isEmpty { copyStatsButton }
                     } else if liveBoard.hasRows {
                         copyPriorityButton
                     }
@@ -86,7 +85,7 @@ struct PopoverFooter: View {
     private var copyStatsButton: some View {
         Button {
             guard ShareCardRenderer.copy(StatsShareCard(
-                snapshot: stats.snapshot, focus: stats.metricFocus, appearance: colorScheme
+                snapshot: container.stats.snapshot, focus: container.stats.metricFocus, appearance: colorScheme
             ), named: "stats") else { return }
             popover.shareNotice.present()
         } label: {

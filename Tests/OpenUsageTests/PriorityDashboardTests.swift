@@ -131,7 +131,7 @@ final class PriorityDashboardTests: QuietWindowTestCase {
     func testFirstAccountCanBeAddedFromEitherEmptyTab() async throws {
         let defaults = isolatedDefaults()
         let registry = WidgetRegistry(providers: [], descriptors: [])
-        for tab in DashboardTab.allCases {
+        for tab in [DashboardTab.priority, .allUsage] {
             let popover = PopoverState()
             popover.dashboardTab = tab
             let view = DashboardContentView(reorderLift: .constant(nil), scrollPosition: .constant(ScrollPosition(edge: .top)))

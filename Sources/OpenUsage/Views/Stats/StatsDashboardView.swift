@@ -3,10 +3,12 @@ import SwiftUI
 /// The Stats tab: displays all-time and windowed coding usage statistics across local agent logs
 /// and persisted provider API histories.
 struct StatsDashboardView: View {
-    @Environment(StatsStore.self) private var stats
+    @Environment(AppContainer.self) private var container
+
+    private var stats: StatsStore { container.stats }
 
     var body: some View {
-        @Bindable var stats = stats
+        @Bindable var stats = container.stats
         VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
             CapsuleSegments(
                 options: StatsTimeRange.allCases.map { ($0, $0.label) },

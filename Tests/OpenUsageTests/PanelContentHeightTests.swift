@@ -93,7 +93,7 @@ final class PanelContentHeightTests: QuietWindowTestCase {
         let start = hosted.panel.frame.height
         let log = HeightLog(hosted.panel)
 
-        let segmentWidth = (PanelMetrics.width - 2 * PanelMetrics.margin) / 2
+        let segmentWidth = (PanelMetrics.width - 2 * PanelMetrics.margin) / CGFloat(DashboardTab.allCases.count)
         let index = CGFloat(DashboardTab.allCases.firstIndex(of: to) ?? 0)
         click(CGPoint(x: PanelMetrics.margin + segmentWidth * (index + 0.5), y: PanelMetrics.margin + 14), hosted.panel, hosted.host)
         try await waitUntil { hosted.popover.dashboardTab == to && abs(hosted.panel.frame.height - start) > 1 }
