@@ -14,6 +14,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
 - **[All Your Machines](docs/machines.md)**: Stats can add up your Macs, Linux machines and Windows PCs over Tailscale, set up with one command each
+- **[Wrapped](docs/wrapped.md)**: your year with AI as a short story, with a card to share. In the Stats tab in December and January
 - **Combined Data Sources**:
   - Incremental local log & database scanning (toggleable in **Settings → Stats**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
   - Persistent disk storage of SlopUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
@@ -42,6 +43,8 @@ The beta keeps a separate layout so you can go back.
 | Stats and Machines | Alerts | Display |
 | --- | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-stats-dark.jpg"><img src="assets/settings-stats-light.jpg" alt="Combine Stats with two connected machines and one to set up" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-alerts-dark.jpg"><img src="assets/settings-alerts-light.jpg" alt="Warning and critical thresholds, and a switch per alert" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-display-dark.jpg"><img src="assets/settings-display-light.jpg" alt="Appearance, usage, menu bar and unified accounts" width="270"></picture> |
+
+<img src="assets/wrapped.webp" alt="Four slides of Wrapped: tokens per month, providers per month, the busiest hour, and the card to share" width="820">
 
 ## Installation
 

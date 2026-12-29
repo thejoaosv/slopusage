@@ -195,6 +195,24 @@ final class StatsStore {
         recomputeSnapshot()
     }
 
+    /// The year over all machines, whichever scope the Stats tab shows. Nil when it has nothing to tell.
+    func wrapped(year: Int) async -> WrappedReport? {
+        let (local, condensed, history, rates) = (latestLocalRecords, condensedLocalRecords, latestAPIHistory, latestRateTable)
+        let others = otherMachines
+        let (now, calendar) = (now(), calendar)
+        let thisMac = String(localized: "This Mac")
+        return await Task.detached(priority: .userInitiated) {
+            // Condensed like the other machines' usage, so a chat that is on two of them counts once.
+            let mine = condensed ?? MachineUsage(records: local).statsRecords
+            return WrappedReport.make(
+                year: year,
+                usages: [WrappedReport.Usage(name: thisMac, os: "macOS", records: mine)]
+                    + others.map { WrappedReport.Usage(name: $0.name, os: $0.os, records: $0.usage?.statsRecords ?? []) },
+                apiHistory: history, rates: rates, now: now, calendar: calendar
+            )
+        }.value
+    }
+
     private func recomputeSnapshot() {
         var records = latestLocalRecords
         var sources = latestLocalSources

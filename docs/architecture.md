@@ -27,7 +27,7 @@ It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status ite
 | `LayoutStore` | Order, hidden readings, menu bar selections and settings, and undo history. |
 | `PopoverState` | The popover's screen and sheets. |
 | `WidgetDataStore` | Each account's runtime and latest snapshot, refresh errors, and display settings. |
-| `StatsStore` | The Stats tab's usage, and `MachineSharing`, which exchanges it with the user's other machines. |
+| `StatsStore` | The Stats tab's usage, and `MachineSharing`, which exchanges it with the user's other machines. Also makes the `WrappedReport` that `Views/Wrapped` plays. |
 | `AccountRenameStore` | Which account name is being edited. |
 | `HideFromScreenShareSetting` | The Privacy Mode switch. |
 

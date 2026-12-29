@@ -10,6 +10,8 @@ struct StatsDashboardView: View {
     var body: some View {
         @Bindable var stats = container.stats
         VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
+            WrappedBanner()
+
             CapsuleSegments(
                 options: StatsTimeRange.allCases.map { ($0, $0.label) },
                 selection: $stats.selectedRange,

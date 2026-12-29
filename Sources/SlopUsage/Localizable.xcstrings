@@ -94,6 +94,16 @@
         }
       }
     },
+    "%@ did %@ of the work." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@完成了 %2$@ 的工作。"
+          }
+        }
+      }
+    },
     "%@ didn't report any data for this range." : {
       "localizations" : {
         "zh-Hans" : {
@@ -120,6 +130,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“优先”中显示“%@”"
+          }
+        }
+      }
+    },
+    "%@ of your tokens went on weekends." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你有 %@ 的 Token 用在周末。"
+          }
+        }
+      }
+    },
+    "%@ of your work happens before %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你有 %1$@ 的工作在 %2$@ 之前完成。"
+          }
+        }
+      }
+    },
+    "%@ of your work happens between %@ and %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你有 %1$@ 的工作发生在 %2$@ 到 %3$@ 之间。"
           }
         }
       }
@@ -174,6 +214,46 @@
         }
       }
     },
+    "%@ tokens, %@ of your year." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Token，占全年的 %2$@。"
+          }
+        }
+      }
+    },
+    "%@ used %@ of the tokens, %@ %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 用了 %2$@ 的 Token，%3$@ 用了 %4$@。"
+          }
+        }
+      }
+    },
+    "%@ was your biggest day." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@是你用量最大的一天。"
+          }
+        }
+      }
+    },
+    "%@ was your main model for %lld days." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 有 %2$lld 天是你的主力模型。"
+          }
+        }
+      }
+    },
     "%@, Rename Account" : {
       "localizations" : {
         "zh-Hans" : {
@@ -210,6 +290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个可用"
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天"
           }
         }
       }
@@ -460,6 +550,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "账户"
+          }
+        }
+      }
+    },
+    "active days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个活跃日"
           }
         }
       }
@@ -727,6 +827,26 @@
         }
       }
     },
+    "At API prices, that’s %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 API 价格计算，共 %@。"
+          }
+        }
+      }
+    },
+    "At API prices, that’s at least %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 API 价格计算，至少 %@。"
+          }
+        }
+      }
+    },
     "Authorization code was missing." : {
       "localizations" : {
         "zh-Hans" : {
@@ -880,6 +1000,16 @@
         }
       }
     },
+    "Caching saved you %@ more." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓存另外为你省下 %@。"
+          }
+        }
+      }
+    },
     "Can’t reach the CLIProxyAPI hub at %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1026,6 +1156,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLIProxyAPI"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
           }
         }
       }
@@ -1206,6 +1346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝命令"
+          }
+        }
+      }
+    },
+    "Copy Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝图片"
           }
         }
       }
@@ -1460,6 +1610,16 @@
         }
       }
     },
+    "days in a row" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天连续使用"
+          }
+        }
+      }
+    },
     "Debug" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1580,6 +1740,16 @@
         }
       }
     },
+    "Early Bird" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早起的鸟儿"
+          }
+        }
+      }
+    },
     "Edit Account…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1690,6 +1860,16 @@
         }
       }
     },
+    "Everything Else" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
     "Exact Time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1769,6 +1949,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修复"
+          }
+        }
+      }
+    },
+    "for %lld days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %lld 天"
+          }
+        }
+      }
+    },
+    "Free Agent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自由人"
           }
         }
       }
@@ -1916,6 +2116,16 @@
         }
       }
     },
+    "Hardly anything happens from %@ to %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 到 %2$@ 几乎没有动静。"
+          }
+        }
+      }
+    },
     "Hide" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1956,12 +2166,32 @@
         }
       }
     },
+    "I’m the" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我是"
+          }
+        }
+      }
+    },
     "Immediately reset your usage limits. This can't be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即重置你的用量限额。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "In %lld chats on %lld days." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 %2$lld 天里的 %1$lld 次对话。"
           }
         }
       }
@@ -2256,6 +2486,16 @@
         }
       }
     },
+    "Look back on your year with AI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回顾你与 AI 的一年"
+          }
+        }
+      }
+    },
     "Machine" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2496,6 +2736,26 @@
         }
       }
     },
+    "my busiest hour" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我最忙的时刻"
+          }
+        }
+      }
+    },
+    "My main model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的主力模型"
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2546,6 +2806,16 @@
         }
       }
     },
+    "Next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一页"
+          }
+        }
+      }
+    },
     "Next update in %lldm" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2562,6 +2832,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 秒后刷新"
+          }
+        }
+      }
+    },
+    "Night Shift" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜班族"
           }
         }
       }
@@ -2792,6 +3072,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "离线，已统计至 %@"
+          }
+        }
+      }
+    },
+    "On %lld days." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %lld 天。"
           }
         }
       }
@@ -3076,6 +3366,16 @@
         }
       }
     },
+    "Pause" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
     "Peak Day Spend" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3092,6 +3392,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "单日最高 Token"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放"
           }
         }
       }
@@ -3326,6 +3636,16 @@
         }
       }
     },
+    "Regular" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常客"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3432,6 +3752,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "替换 %@…"
+          }
+        }
+      }
+    },
+    "Replay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重播"
           }
         }
       }
@@ -3616,6 +3946,16 @@
         }
       }
     },
+    "Save Image…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储图片…"
+          }
+        }
+      }
+    },
     "Saved %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3662,6 +4002,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在扫描本地用量…"
+          }
+        }
+      }
+    },
+    "See you next year." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明年见。"
           }
         }
       }
@@ -4116,6 +4466,16 @@
         }
       }
     },
+    "SlopUsage Wrapped %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage %@ 年度回顾"
+          }
+        }
+      }
+    },
     "Sonnet" : {
       "shouldTranslate" : false
     },
@@ -4162,6 +4522,16 @@
         }
       }
     },
+    "Sprinter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲刺者"
+          }
+        }
+      }
+    },
     "Start today" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4188,6 +4558,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "状态页面"
+          }
+        }
+      }
+    },
+    "Steady work, on %lld days of the year." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稳扎稳打，全年使用了 %lld 天。"
+          }
+        }
+      }
+    },
+    "Streak Keeper" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坚持达人"
           }
         }
       }
@@ -4392,6 +4782,16 @@
         }
       }
     },
+    "The days each model did the most work." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个模型用量最多的日子。"
+          }
+        }
+      }
+    },
     "The hub at %@ is already connected." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4498,6 +4898,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主题"
+          }
+        }
+      }
+    },
+    "There isn’t enough usage in %@ yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 年的用量还不够。"
           }
         }
       }
@@ -5132,6 +5542,16 @@
         }
       }
     },
+    "Weekend Warrior" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "周末战士"
+          }
+        }
+      }
+    },
     "Weekly" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5232,6 +5652,26 @@
         }
       }
     },
+    "You did %@ of your year in a single day." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在一天内用掉了全年的 %@。"
+          }
+        }
+      }
+    },
+    "You didn’t stop for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你连续 %@没有停下。"
+          }
+        }
+      }
+    },
     "You have no rate limit resets" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5242,12 +5682,102 @@
         }
       }
     },
+    "You kept going for %lld days in a row." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你连续坚持了 %lld 天。"
+          }
+        }
+      }
+    },
+    "You never settled on one provider." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你从不只用一家提供商。"
+          }
+        }
+      }
+    },
+    "You started with %@ and ended with %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你以 %1$@ 开始，以 %2$@ 结束。"
+          }
+        }
+      }
+    },
+    "You used %@ tokens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你用了 %@ Token。"
+          }
+        }
+      }
+    },
+    "You worked on %lld machines." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 %lld 台设备上工作。"
+          }
+        }
+      }
+    },
+    "You’re busiest at %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 %@ 最忙。"
+          }
+        }
+      }
+    },
+    "You’re the %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你是%@。"
+          }
+        }
+      }
+    },
+    "Your %@ Wrapped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 %@ 年度回顾"
+          }
+        }
+      }
+    },
     "Your AI Limits at a Glance" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 限额，一目了然"
+          }
+        }
+      }
+    },
+    "Your longest streak, %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你最长的连续使用：%@。"
           }
         }
       }
@@ -5278,6 +5808,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前用量还无需重置"
+          }
+        }
+      }
+    },
+    "Your year in AI." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 AI 之年。"
           }
         }
       }
