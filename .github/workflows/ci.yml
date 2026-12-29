@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tool_version:
+        description: "Version to build the Linux and Windows tool as, to try its updates"
+        default: dev
 
 permissions:
   contents: read
@@ -127,7 +131,7 @@ jobs:
     name: Linux and Windows Tool
     uses: ./.github/workflows/tool.yml
     with:
-      version: dev
+      version: ${{ inputs.tool_version || 'dev' }}
 
   # Branch protection requires the "Build and Test" check, so this job keeps that name and passes only
   # when every check above passed.
