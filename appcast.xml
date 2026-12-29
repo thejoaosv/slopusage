@@ -3,6 +3,26 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.12.3</title>
+            <pubDate>Tue, 29 Dec 2026 19:04:46 +0000</pubDate>
+            <sparkle:version>968</sparkle:version>
+            <sparkle:shortVersionString>0.12.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### Changed
+- The blue arrow button at the bottom of the panel now shows for every update: this Mac, your other machines, or both. One click updates all of them, and SlopUsage restarts on this Mac last.
+- The **Update Available** banner no longer covers the dashboard. To read what's new before you install, use **Check for Updates…** in the gear menu.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.12.2...v0.12.3](https://github.com/thejoaosv/slopusage/compare/v0.12.2...v0.12.3)
+
+- [196f01c](https://github.com/thejoaosv/slopusage/commit/196f01c52648957a242f9b534434158355caf352) Offer every update from the footer button, and drop the banner by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.12.3/SlopUsage-0.12.3.dmg" length="22380269" type="application/octet-stream" sparkle:edSignature="2zvuDxZZ3mbXlTtUefvr0Zyj3PF9rOWANtQSRhk2UjVvST3DYMmpPsKurr2EXJ2NgW47WMqdqCOB9vcvlnbYDg=="/>
+        </item>
+        <item>
             <title>0.12.2</title>
             <pubDate>Tue, 29 Dec 2026 18:31:18 +0000</pubDate>
             <sparkle:version>967</sparkle:version>
