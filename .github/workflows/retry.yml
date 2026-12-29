@@ -1,0 +1,48 @@
+# Reruns CI and Release when GitHub found no runner for a job. GitHub gives up on a job after about 15
+# minutes without a Mac ("The job was not acquired by Runner of type hosted"), which says nothing about
+# the code. Any other failure is left alone.
+name: Retry Without Runner
+
+on:
+  workflow_run:
+    workflows: ["CI", "Release"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    # This job follows its own reruns to the end, so they don't need another one.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Rerun the jobs that got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+        run: |
+          for retry in 1 2 3 4 5; do
+            view="$(gh run view "$RUN")"
+            if ! grep -q "not acquired by Runner" <<< "$view"; then
+              echo "Not a missing runner, so there is nothing to retry."
+              exit 0
+            fi
+            echo "Retry $retry"
+            gh run rerun "$RUN" --failed
+            sleep 60
+            until [ "$(gh run view "$RUN" --json status --jq .status)" = completed ]; do sleep 60; done
+            if [ "$(gh run view "$RUN" --json conclusion --jq .conclusion)" = success ]; then
+              # GitHub may not start deploy-pages.yml after a rerun that a workflow asked for.
+              if [ "$WORKFLOW" = Release ]; then gh workflow run deploy-pages.yml --ref main; fi
+              exit 0
+            fi
+          done
+          echo "Still no runner after 5 retries." >&2
+          exit 1

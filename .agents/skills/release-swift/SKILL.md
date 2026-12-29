@@ -82,7 +82,7 @@ git push origin v{version}
 gh run watch
 ```
 
-CI publishes the draft with the DMG attached. If the run fails, the draft stays a draft: fix the cause and rerun the Release workflow for the tag.
+CI publishes the draft with the DMG attached. If the run fails, the draft stays a draft: fix the cause and rerun the Release workflow for the tag. When GitHub had no Mac for the job ("not acquired by Runner"), `retry.yml` reruns it by itself, up to five times.
 
 ### 7. Verify (never leave a draft)
 
