@@ -17,13 +17,12 @@ struct PopoverFooter: View {
                 HStack(alignment: .center, spacing: 8) {
                     footerIdentity
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if popover.dashboardTab == .allUsage {
-                        if !layout.customizableGroups.isEmpty { customizeButton }
-                    } else if popover.dashboardTab == .stats {
-                        if !container.stats.snapshot.isEmpty { copyStatsButton }
-                    } else if liveBoard.hasRows {
-                        copyPriorityButton
-                    }
+                        .overlay(alignment: .trailing) {
+                            ZStack { if hasTabAction { tabButton.transition(.opacity) } }
+                                .animation(Motion.navigation, value: popover.dashboardTab)
+                        }
+                        // The button animates its width alone, while the footer jumps with the panel's height.
+                        .geometryGroup()
                     optionsMenu
                 }
                 .padding(.horizontal, 4)
@@ -63,45 +62,20 @@ struct PopoverFooter: View {
         dataStore.priorityBoard(in: layout.displayGroups, now: Date(), hidingEmails: !container.hideFromScreenShare.isEnabled)
     }
 
-    /// Copies the Priority tab as a picture. It reads the live board when clicked.
-    private var copyPriorityButton: some View {
-        Button {
-            guard ShareCardRenderer.copy(PriorityShareCard(
-                board: liveBoard, now: Date(), appearance: colorScheme, blursAccountNames: container.hideFromScreenShare.isEnabled
-            ), named: "priority") else { return }
-            popover.shareNotice.present()
-        } label: {
-            Image(systemName: "doc.on.doc")
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 26, height: 26)
-                .glassControl(in: Circle())
-                .contentShape(Circle())
+    private var hasTabAction: Bool {
+        switch popover.dashboardTab {
+        case .allUsage: !layout.customizableGroups.isEmpty
+        case .stats: !container.stats.snapshot.isEmpty
+        case .priority: liveBoard.hasRows
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Copy Priority Screenshot")
     }
 
-    /// Copies the Stats tab as a picture.
-    private var copyStatsButton: some View {
-        Button {
-            guard ShareCardRenderer.copy(StatsShareCard(
-                snapshot: container.stats.snapshot, focus: container.stats.metricFocus, appearance: colorScheme
-            ), named: "stats") else { return }
-            popover.shareNotice.present()
-        } label: {
-            Image(systemName: "doc.on.doc")
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 26, height: 26)
-                .glassControl(in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Copy Stats Screenshot")
-    }
-
-    private var customizeButton: some View {
+    /// Customize on All Usage, and a copy of the tab as a picture on the others. It is one button, so its
+    /// glass stretches from tab to tab. A new one per tab flashes as its glass appears.
+    private var tabButton: some View {
+        let customizes = popover.dashboardTab == .allUsage
         let editing = popover.isCustomizing
-        return Button { popover.isCustomizing.toggle() } label: {
+        return Button(action: performTabAction) {
             // Both titles size the capsule so Done stays under the pointer in every language.
             ZStack {
                 Label("Customize", systemImage: "switch.2")
@@ -112,15 +86,48 @@ struct PopoverFooter: View {
                     .opacity(editing ? 1 : 0)
             }
             .font(.system(size: 12, weight: .medium))
+            .fixedSize()
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .opacity(customizes ? 1 : 0)
+            .frame(width: customizes ? nil : 26, height: 26)
+            .overlay {
+                Image(systemName: "doc.on.doc")
+                    .font(.system(size: 12, weight: .semibold))
+                    .opacity(customizes ? 0 : 1)
+            }
+            .clipShape(Capsule())
             .glassControl(in: Capsule(), tint: editing ? .accentColor : nil)
             .contentShape(Capsule())
             .animation(Motion.modeSwitch, value: editing)
         }
         .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(editing ? Text("Done") : Text("Customize"))
+        .accessibilityLabel(tabActionLabel)
+    }
+
+    private var tabActionLabel: Text {
+        switch popover.dashboardTab {
+        case .allUsage: popover.isCustomizing ? Text("Done") : Text("Customize")
+        case .stats: Text("Copy Stats Screenshot")
+        case .priority: Text("Copy Priority Screenshot")
+        }
+    }
+
+    /// The pictures are drawn from what is live when clicked.
+    private func performTabAction() {
+        let copied: Bool
+        switch popover.dashboardTab {
+        case .allUsage:
+            return popover.isCustomizing.toggle()
+        case .stats:
+            copied = ShareCardRenderer.copy(StatsShareCard(
+                snapshot: container.stats.snapshot, focus: container.stats.metricFocus, appearance: colorScheme
+            ), named: "stats")
+        case .priority:
+            copied = ShareCardRenderer.copy(PriorityShareCard(
+                board: liveBoard, now: Date(), appearance: colorScheme, blursAccountNames: container.hideFromScreenShare.isEnabled
+            ), named: "priority")
+        }
+        if copied { popover.shareNotice.present() }
     }
 
     /// The Options pull-down behind a round button. Check for Updates… stays listed on every build and
