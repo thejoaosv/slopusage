@@ -54,6 +54,17 @@ extension View {
         modifier(CardSurfaceModifier())
     }
 
+    /// The floating controls' surface: Liquid Glass, or a flat fill before macOS 26. Cards stay flat, since
+    /// glass on glass muddies both.
+    @ViewBuilder
+    func glassControl(in shape: some Shape, tint: Color? = nil) -> some View {
+        if #available(macOS 26, *) {
+            glassEffect(.regular.tint(tint).interactive(), in: shape)
+        } else {
+            background(tint ?? Theme.controlFill, in: shape)
+        }
+    }
+
     func liftedRowSurface() -> some View {
         cardSurface()
             .overlay { Theme.cardShape.strokeBorder(.separator, lineWidth: 0.5) }
@@ -68,6 +79,23 @@ extension View {
             .scrollContentBackground(.hidden)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, -16)
+    }
+}
+
+/// What the panel's content sits on: Liquid Glass that lets a little of the screen through, washed with
+/// the panel's color so text stays readable. It is solid with Reduce Transparency on, and before macOS 27,
+/// where the top bar hides what scrolls under it behind that same solid color.
+struct PanelBackdrop: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if #available(macOS 27, *), !reduceTransparency {
+            // Glass tint alone leaves text hard to read over a busy screen, so wash it with the panel's color.
+            Theme.panelBody.opacity(0.7)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: MenuBarPanel.cornerRadius, style: .continuous))
+        } else {
+            Theme.panelBody
+        }
     }
 }
 

@@ -258,4 +258,51 @@ final class StatsAggregatorTests: XCTestCase {
         // Month labels should exist for the 16-week span.
         XCTAssertGreaterThanOrEqual(grid.weeks.compactMap(\.monthLabel).count, 3)
     }
+
+    @MainActor
+    func testHeatmapDetailKeepsOneHeightAcrossDaysAndMetrics() throws {
+        let daily = [
+            StatsDailyPoint(
+                day: "2026-04-15",
+                tokens: 5_000_000,
+                costUsd: 8.0,
+                byProvider: [
+                    .claude: StatsProviderDayContribution(tokens: 3_000_000, costUsd: 5.0),
+                    .codex: StatsProviderDayContribution(tokens: 2_000_000, costUsd: 3.0)
+                ]
+            )
+        ]
+        var heights: Set<CGFloat> = []
+        for metric in StatsHeatmapMetric.allCases {
+            for points in [daily, []] {
+                let grid = StatsHeatmapGrid.build(
+                    daily: points, metric: metric, referenceDate: date("2026-04-15"), calendar: utcCalendar
+                )
+                let cells = grid.weeks.flatMap(\.cells)
+                let used = cells.first { $0.day == "2026-04-15" }
+                let unused = try XCTUnwrap(cells.first { $0.day == "2026-04-14" })
+                for inspected in [nil, used, unused] {
+                    let detail = StatsHeatmapDetail(grid: grid, inspected: inspected).frame(width: 300)
+                    heights.insert(NSHostingView(rootView: detail).fittingSize.height)
+                }
+            }
+        }
+        XCTAssertEqual(heights.count, 1, "Hovering a day must not move the cards below: \(heights)")
+    }
+
+    @MainActor
+    func testHeatmapHoverHasNoGapsBetweenDays() {
+        let grid = StatsHeatmapGrid.build(daily: [], metric: .tokens, referenceDate: date("2026-04-15"), calendar: utcCalendar)
+        let pitch: CGFloat = 20
+        let width = pitch * CGFloat(grid.weeks.count) - 2.5
+        func day(_ x: CGFloat, _ y: CGFloat) -> String? {
+            StatsHeatmapCard.day(at: CGPoint(x: x, y: y), width: width, weeks: grid.weeks)
+        }
+        for x in stride(from: 0, to: width, by: 0.5) where Int((x + 1.25) / pitch) < grid.weeks.count - 1 {
+            XCTAssertNotNil(day(x, 12.5), "no day at x \(x)")
+        }
+        XCTAssertEqual(day(pitch + 5, 14 + 5), grid.weeks[1].cells[1].day)
+        XCTAssertNil(day(width - 1, 6 * 14 + 5), "days after today have nothing to show")
+        XCTAssertNil(day(width + 30, 5))
+    }
 }

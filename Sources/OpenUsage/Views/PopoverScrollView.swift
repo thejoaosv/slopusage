@@ -15,10 +15,10 @@ struct PopoverScrollView<Content: View>: View {
 }
 
 extension View {
-    /// Sets `top` and `bottom` over a scrolling page of the panel. Content scrolls cleanly under the
-    /// top bar, which hides it. Content under the bottom bar blurs behind it: from macOS 27 with the
-    /// system's soft scroll edge effect, before it with frosted glass. Nothing is drawn behind the bottom
-    /// bar while nothing is under it. While the panel isn't yet at the page's height, the bottom bar
+    /// Sets `top` and `bottom` over a scrolling page of the panel. From macOS 27 content under either bar
+    /// blurs behind it with the system's soft scroll edge effect, since the panel is see-through. Before
+    /// it, the top bar hides content behind the panel's color and the bottom bar frosts it. Nothing is
+    /// drawn behind the bottom bar while nothing is under it. While the panel isn't yet at the page's height, the bottom bar
     /// hides what is under it behind the panel's color.
     func panelBars(@ViewBuilder top: () -> some View, @ViewBuilder bottom: () -> some View) -> some View {
         modifier(PanelBars(top: top(), bottom: bottom()))
@@ -32,6 +32,7 @@ private struct PanelBars<Top: View, Bottom: View>: ViewModifier {
     let top: Top
     let bottom: Bottom
     @State private var underBottom: CGFloat = 0
+    @State private var isUnderTop = false
     /// Whether the panel is at another height than this page's. A tab switch draws its new rows a frame
     /// before the panel takes their height, and in that frame they would show through the bottom bar.
     @State private var isResizing = false
@@ -52,22 +53,30 @@ private struct PanelBars<Top: View, Bottom: View>: ViewModifier {
             } action: { _, resizing in
                 isResizing = resizing
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                top.background(Theme.panelBody)
-            }
         let footer = bottom.background { if isResizing { Theme.panelBody } }
         if #available(macOS 27, *) {
             barred
-                .safeAreaBar(edge: .bottom, spacing: 0) { footer }
-                .scrollEdgeEffectStyle(.soft, for: .bottom)
-                .scrollEdgeEffectHidden(true, for: underBottom > 0 ? .top : .vertical)
-        } else {
-            barred.safeAreaInset(edge: .bottom, spacing: 0) {
-                footer.background {
-                    FooterFrost(opacity: underBottom)
-                        .padding(.top, -FooterFrost.reach)
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top > 0.5
+                } action: { _, under in
+                    isUnderTop = under
                 }
-            }
+                .safeAreaBar(edge: .top, spacing: 0) { top }
+                .safeAreaBar(edge: .bottom, spacing: 0) { footer }
+                .scrollEdgeEffectStyle(.soft, for: .vertical)
+                .scrollEdgeEffectHidden(!isUnderTop, for: .top)
+                .scrollEdgeEffectHidden(underBottom == 0, for: .bottom)
+        } else {
+            barred
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    top.background(Theme.panelBody)
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    footer.background {
+                        FooterFrost(opacity: underBottom)
+                            .padding(.top, -FooterFrost.reach)
+                    }
+                }
         }
     }
 }

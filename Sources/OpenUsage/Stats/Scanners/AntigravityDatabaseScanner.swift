@@ -75,7 +75,12 @@ enum AntigravityDatabaseScanner {
         }
         dirs.append(home.appendingPathComponent(".gemini/antigravity/conversations", isDirectory: true))
         dirs.append(home.appendingPathComponent(".gemini/antigravity/brain", isDirectory: true))
+        dirs.append(home.appendingPathComponent(".gemini/antigravity-cli/conversations", isDirectory: true))
         dirs.append(home.appendingPathComponent("Library/Application Support/Antigravity/conversations", isDirectory: true))
+        // T3 Code gives each Antigravity account a home of its own. Its sign-in sits beside `conversations`, so go no wider.
+        let t3Accounts = home.appendingPathComponent(".t3/userdata/providers/antigravity", isDirectory: true)
+        let accounts = (try? FileManager.default.contentsOfDirectory(at: t3Accounts, includingPropertiesForKeys: nil)) ?? []
+        dirs += accounts.map { $0.appendingPathComponent("antigravity-acp/conversations", isDirectory: true) }
         return dirs
     }
 
@@ -139,15 +144,8 @@ enum AntigravityDatabaseScanner {
     }
 
     static func readDatabase(_ dbURL: URL) -> [StatsRecord] {
-        var db: OpaquePointer?
-        guard sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nil) == SQLITE_OK,
-              let db
-        else {
-            if let db { sqlite3_close(db) }
-            return []
-        }
+        guard let db = openReadOnly(dbURL) else { return [] }
         defer { sqlite3_close(db) }
-        sqlite3_busy_timeout(db, 100)
 
         let tables = existingTables(in: db)
         guard tables.contains("gen_metadata") || tables.contains("steps") else { return [] }
@@ -233,6 +231,25 @@ enum AntigravityDatabaseScanner {
     }
 
     // MARK: - SQLite Helpers
+
+    /// A WAL database that Antigravity closed cleanly has no `-shm` file, and SQLite can't open it read-only
+    /// without one. Nothing is writing to it then, so read it as immutable.
+    private static func openReadOnly(_ url: URL) -> OpaquePointer? {
+        for query in ["mode=ro", "immutable=1"] {
+            var db: OpaquePointer?
+            let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_URI
+            var status = sqlite3_open_v2("\(url.absoluteString)?\(query)", &db, flags, nil)
+            if status == SQLITE_OK {
+                sqlite3_busy_timeout(db, 100)
+                // Opening is lazy: a missing `-shm` only shows on the first read.
+                status = sqlite3_exec(db, "SELECT 1 FROM sqlite_master LIMIT 1", nil, nil, nil)
+                if status == SQLITE_OK { return db }
+            }
+            sqlite3_close(db)
+            guard status == SQLITE_CANTOPEN else { return nil }
+        }
+        return nil
+    }
 
     private static func existingTables(in db: OpaquePointer) -> Set<String> {
         var stmt: OpaquePointer?

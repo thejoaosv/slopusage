@@ -14,7 +14,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
 - **Combined Data Sources**:
-  - Incremental local log & database scanning (toggleable in **Settings → Advanced**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity**, **Pi**, **Muse**, and **Grok**
+  - Incremental local log & database scanning (toggleable in **Settings → Advanced**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
   - Persistent disk storage of OpenUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
 - **Upstream Telemetry Disabled**: replaces upstream PostHog telemetry with a no-op sink.
 

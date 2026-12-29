@@ -12,6 +12,13 @@ extension EnvironmentValues {
 }
 
 extension View {
+    /// Rolls a text's characters to their new value when `value` changes. Only the text animates, so the
+    /// layout around it settles at once.
+    func smoothTextChange(_ value: some Equatable) -> some View {
+        contentTransition(.numericText())
+            .animation(Motion.navigation, value: value)
+    }
+
     func reduceAnimationsWhenRequested() -> some View {
         modifier(ReduceAnimationsModifier())
     }

@@ -74,7 +74,7 @@ struct PopoverFooter: View {
             Image(systemName: "doc.on.doc")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: 26, height: 26)
-                .background(Theme.controlFill, in: Circle())
+                .glassControl(in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -92,7 +92,7 @@ struct PopoverFooter: View {
             Image(systemName: "doc.on.doc")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: 26, height: 26)
-                .background(Theme.controlFill, in: Circle())
+                .glassControl(in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -114,7 +114,7 @@ struct PopoverFooter: View {
             .font(.system(size: 12, weight: .medium))
             .padding(.horizontal, 10)
             .frame(height: 26)
-            .background(editing ? Color.accentColor : Theme.controlFill, in: Capsule())
+            .glassControl(in: Capsule(), tint: editing ? .accentColor : nil)
             .contentShape(Capsule())
             .animation(Motion.modeSwitch, value: editing)
         }
@@ -164,7 +164,7 @@ struct PopoverFooter: View {
             Image(systemName: "gearshape")
                 .font(.system(size: 13, weight: .semibold))
                 .frame(width: 26, height: 26)
-                .background(Theme.controlFill, in: Circle())
+                .glassControl(in: Circle())
                 .contentShape(Circle())
         }
         .menuStyle(.button)

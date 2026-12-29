@@ -196,6 +196,36 @@ final class StatsScannersTests: XCTestCase {
         XCTAssertEqual(reloaded.files.count, 1)
     }
 
+    func testAntigravityScansCLIAndT3CodeAccountConversations() throws {
+        let t3Account = tempDir.appendingPathComponent(".t3/userdata/providers/antigravity/account-1")
+        try FileManager.default.createDirectory(at: t3Account, withIntermediateDirectories: true)
+
+        let paths = AntigravityDatabaseScanner.defaultDirectories(home: tempDir, environment: [:])
+            .map(\.path)
+        XCTAssertTrue(paths.contains { $0.hasSuffix("/.gemini/antigravity-cli/conversations") })
+        XCTAssertTrue(paths.contains { $0.hasSuffix("/.t3/userdata/providers/antigravity/account-1/antigravity-acp/conversations") })
+        XCTAssertFalse(paths.contains { $0.hasSuffix("account-1") }, "The account folder also holds its sign-in")
+    }
+
+    func testAntigravityReadsCleanlyClosedWALDatabase() throws {
+        let usage = protoVarint(2, 120) + protoVarint(3, 40)
+        let blob = protoBytes(1, protoVarint(3, 1026) + protoBytes(4, usage))
+        let hex = blob.map { String(format: "%02x", $0) }.joined()
+        let dbURL = tempDir.appendingPathComponent("closed #1.db")
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(dbURL.path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, """
+        PRAGMA journal_mode = WAL;
+        CREATE TABLE gen_metadata (idx INTEGER, data BLOB);
+        INSERT INTO gen_metadata VALUES (0, x'\(hex)');
+        PRAGMA wal_checkpoint(TRUNCATE);
+        """, nil, nil, nil), SQLITE_OK)
+        sqlite3_close(db)
+        for suffix in ["-wal", "-shm"] { try? FileManager.default.removeItem(atPath: dbURL.path + suffix) }
+
+        XCTAssertEqual(AntigravityDatabaseScanner.readDatabase(dbURL).map(\.tokens.total), [160])
+    }
+
     // MARK: - Protobuf Test Encoding Helpers
 
     private func encodeVarint(_ value: UInt64) -> Data {

@@ -34,7 +34,7 @@ struct DashboardView: View {
         return modeBody
             .frame(width: PanelMetrics.width)
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(Theme.panelBody)
+            .background { PanelBackdrop() }
             .modifier(PanelHeightModifier(from: slideStartHeight, to: animatedHeight, progress: slideProgress))
             .overlay(alignment: .topLeading) {
                 if let reorderLift {

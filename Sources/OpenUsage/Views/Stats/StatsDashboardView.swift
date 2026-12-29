@@ -127,6 +127,7 @@ private struct StatsHeroCard: View {
             HStack(spacing: 6) {
                 Text(headerTitle)
                     .font(.system(size: 11, weight: .semibold))
+                    .smoothTextChange(headerTitle)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if isScanning {
@@ -136,6 +137,7 @@ private struct StatsHeroCard: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                        .smoothTextChange(rate)
                 }
             }
 
@@ -144,12 +146,14 @@ private struct StatsHeroCard: View {
                     .font(.system(size: 28, weight: .semibold))
                     .tracking(-0.6)
                     .monospacedDigit()
+                    .smoothTextChange(snapshot.totalCostUsd)
                     .lineLimit(1)
 
                 HStack(spacing: 4) {
                     Text(verbatim: StatsFormat.tokens(snapshot.tokens.total))
                         .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
+                        .smoothTextChange(snapshot.tokens.total)
                     Text("tokens")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
@@ -160,6 +164,7 @@ private struct StatsHeroCard: View {
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
+                            .smoothTextChange(snapshot.activeDaysInRange)
                     }
                     if snapshot.totalSessions > 0 {
                         Text(verbatim: "·")
@@ -168,6 +173,7 @@ private struct StatsHeroCard: View {
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
+                            .smoothTextChange(snapshot.totalSessions)
                     }
                 }
                 .lineLimit(1)
@@ -179,6 +185,7 @@ private struct StatsHeroCard: View {
                         Label {
                             Text("\(StatsFormat.usd(snapshot.cacheSavingsUsd)) saved")
                                 .monospacedDigit()
+                                .smoothTextChange(snapshot.cacheSavingsUsd)
                         } icon: {
                             Image(systemName: "bolt.fill")
                                 .foregroundStyle(Theme.severityColor(.normal))
@@ -190,6 +197,7 @@ private struct StatsHeroCard: View {
                         Label {
                             Text("\(StatsFormat.percent(hitRate)) cached")
                                 .monospacedDigit()
+                                .smoothTextChange(hitRate)
                         } icon: {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .foregroundStyle(.secondary)
@@ -307,9 +315,11 @@ private struct StatsRecordsGrid: View {
                 .font(.system(size: 18, weight: .semibold))
                 .tracking(-0.3)
                 .monospacedDigit()
+                .smoothTextChange(value)
                 .lineLimit(1)
             Text(verbatim: subtitle)
                 .font(.system(size: 10.5))
+                .smoothTextChange(subtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -391,6 +401,7 @@ private struct StatsTokenMixBar: View {
                     Spacer(minLength: 4)
                     Text(verbatim: StatsFormat.tokens(part.count))
                         .monospacedDigit()
+                        .smoothTextChange(part.count)
                 }
                 .font(.system(size: 10.5))
                 .lineLimit(1)
