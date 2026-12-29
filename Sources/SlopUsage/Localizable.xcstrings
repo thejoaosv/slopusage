@@ -514,6 +514,16 @@
         }
       }
     },
+    "Add up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale 在统计中合计你所有电脑的使用量。只共享总量，绝不共享对话或项目名称。"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "zh-Hans" : {
@@ -590,6 +600,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一切正常"
+          }
+        }
+      }
+    },
+    "All Machines" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有设备"
           }
         }
       }
@@ -1020,6 +1040,16 @@
         }
       }
     },
+    "Combine Stats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并统计"
+          }
+        }
+      }
+    },
     "Command Line" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1060,6 +1090,16 @@
         }
       }
     },
+    "Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        }
+      }
+    },
     "Connecting…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1096,6 +1136,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在浏览器中继续。登录后此窗口会自动关闭。"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝"
           }
         }
       }
@@ -1150,6 +1200,16 @@
         }
       }
     },
+    "Copy Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝命令"
+          }
+        }
+      }
+    },
     "Copy Link" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1176,6 +1236,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制统计截图"
+          }
+        }
+      }
+    },
+    "Copy the Command for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝用于 %@ 的命令"
           }
         }
       }
@@ -1256,6 +1326,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "倒计时"
+          }
+        }
+      }
+    },
+    "Counting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在统计…"
           }
         }
       }
@@ -2166,6 +2246,26 @@
         }
       }
     },
+    "Machine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备"
+          }
+        }
+      }
+    },
+    "Machines" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备"
+          }
+        }
+      }
+    },
     "macOS couldn't prepare the authorization request." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2396,12 +2496,32 @@
         }
       }
     },
+    "Needs an Update" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要更新"
+          }
+        }
+      }
+    },
     "Needs Attention" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要处理"
+          }
+        }
+      }
+    },
+    "Needs Your Tailscale Login" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你的 Tailscale 登录名"
           }
         }
       }
@@ -2586,6 +2706,16 @@
         }
       }
     },
+    "Not Set Up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未设置"
+          }
+        }
+      }
+    },
     "Nothing is running out." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2632,6 +2762,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”通知"
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线"
+          }
+        }
+      }
+    },
+    "Offline, counted up to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线，已统计至 %@"
           }
         }
       }
@@ -3162,6 +3312,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在刷新"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 %@"
           }
         }
       }
@@ -4032,6 +4202,16 @@
         }
       }
     },
+    "Tailscale isn’t connected on this Mac. Install it from tailscale.com, sign in, and open Settings again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac 未连接 Tailscale。请从 tailscale.com 安装并登录，然后重新打开设置。"
+          }
+        }
+      }
+    },
     "Team request-based usage data unavailable. Try again later." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4392,6 +4572,16 @@
         }
       }
     },
+    "This Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac"
+          }
+        }
+      }
+    },
     "this month" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4468,6 +4658,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "时间格式"
+          }
+        }
+      }
+    },
+    "To add a machine, copy its command and run it there once. On a Mac, turn on Combine Stats in SlopUsage." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要添加设备，请拷贝对应的命令并在该设备上运行一次。如果是 Mac，请在 SlopUsage 中打开“合并统计”。"
           }
         }
       }

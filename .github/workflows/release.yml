@@ -26,7 +26,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  tool:
+    needs: version
+    uses: ./.github/workflows/tool.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      ref: ${{ needs.version.outputs.tag }}
+
   release:
+    needs: tool
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -147,13 +168,30 @@ jobs:
           SLOPUSAGE_BUILD: ${{ steps.meta.outputs.build }}
         run: ./script/release.sh
 
-      - name: Publish DMG to GitHub Releases
+      # The installers download these from the latest release.
+      - name: Get the Linux and Windows tool
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: tool-*
+          path: tool
+          merge-multiple: true
+
+      # The installed tools compare it with their own version.
+      - name: Write the tool's version
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: echo "$VERSION" > tool/slopusage-version.txt
+
+      - name: Publish DMG and tool to GitHub Releases
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: SlopUsage ${{ steps.meta.outputs.version }}
           prerelease: ${{ steps.meta.outputs.prerelease }}
-          files: dist/SlopUsage-${{ steps.meta.outputs.version }}.dmg
+          fail_on_unmatched_files: true
+          files: |
+            dist/SlopUsage-${{ steps.meta.outputs.version }}.dmg
+            tool/slopusage-*
 
       - name: Generate appcast with Sparkle
         env:
@@ -211,6 +249,7 @@ jobs:
         run: |
           mkdir -p public
           cp feed/appcast.xml public/appcast.xml
+          cp script/install.sh script/install.ps1 public/
 
       - name: Publish appcast to GitHub Pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453

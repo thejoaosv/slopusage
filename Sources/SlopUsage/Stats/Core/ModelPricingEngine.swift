@@ -276,7 +276,7 @@ struct ModelRateTable: Sendable {
     }
 
     private static func finiteDouble(_ value: Any?) -> Double? {
-        if let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+        if let number = value as? NSNumber, !TranscriptParseSupport.isBoolean(number) {
             let d = number.doubleValue
             return d.isFinite ? d : nil
         }
@@ -538,18 +538,19 @@ struct ModelRateTable: Sendable {
 actor ModelPricingLoader {
     private static let ttlSeconds: TimeInterval = 24 * 60 * 60
     private let cacheURL: URL
-    private let http: any HTTPClient
+    /// Downloads a URL, or returns nil when that fails.
+    private let fetch: @Sendable (URL) async -> Data?
     private let now: @Sendable () -> Date
     private var cachedTable: ModelRateTable?
     private var cachedFetchedAt: Date?
 
     init(
         cacheURL: URL = StatsStoragePaths.pricingCacheURL(),
-        http: any HTTPClient = URLSessionHTTPClient(),
+        fetch: @escaping @Sendable (URL) async -> Data?,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.cacheURL = cacheURL
-        self.http = http
+        self.fetch = fetch
         self.now = now
     }
 
@@ -588,13 +589,11 @@ actor ModelPricingLoader {
     }
 
     private func fetchRemote(at date: Date) async -> ModelRateTable? {
-        guard let response = try? await http.get(ModelRateTable.liteLLMURL, timeout: 15), response.isSuccess else {
-            return nil
-        }
-        let table = ModelRateTable.parseLiteLLM(data: response.body, source: .live)
+        guard let data = await fetch(ModelRateTable.liteLLMURL) else { return nil }
+        let table = ModelRateTable.parseLiteLLM(data: data, source: .live)
         guard table.count > 10 else { return nil }
         try? StatsStoragePaths.ensureParentDirectory(for: cacheURL)
-        try? response.body.write(to: cacheURL, options: .atomic)
+        try? data.write(to: cacheURL, options: .atomic)
         try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: cacheURL.path)
         return table
     }
@@ -603,7 +602,7 @@ actor ModelPricingLoader {
 enum StatsStoragePaths {
     static func baseDirectory(fileManager: FileManager = .default) -> URL {
         // Test containers build a real StatsStore, which would otherwise save fixtures into the user's own Stats.
-        if AppNotifications.isRunningUnderTests {
+        if NSClassFromString("XCTestCase") != nil {
             return fileManager.temporaryDirectory.appendingPathComponent("SlopUsageTests/Stats", isDirectory: true)
         }
         let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -617,6 +616,10 @@ enum StatsStoragePaths {
 
     static func scanCacheURL() -> URL {
         baseDirectory().appendingPathComponent("scan-cache-v1.json")
+    }
+
+    static func machinesURL() -> URL {
+        baseDirectory().appendingPathComponent("machines-v1.json")
     }
 
     static func apiHistoryURL() -> URL {

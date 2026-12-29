@@ -17,6 +17,9 @@ Keychain items, auth files, logs, databases, or environment variables.
   and is deleted with the hub. Hub accounts hold no token.
 - Account names, the layout, settings, and the last fetched usage live in the app's preferences.
 - Provider responses are never written to disk. Nothing syncs to iCloud.
+- [Combine Stats](machines.md#what-is-shared) is off by default. While it's on, your own machines read
+  each other's usage totals over Tailscale. Prompts, answers, file names and project names are never
+  shared.
 - The [`slopusage` command](cli.md) reads saved accounts and usage. It makes no network request
   and reads no Keychain item. `--refresh` asks the running app to fetch usage. Local macOS
   notifications carry account IDs and refresh status, not usage values or credentials.

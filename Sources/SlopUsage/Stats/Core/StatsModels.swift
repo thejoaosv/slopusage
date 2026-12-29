@@ -49,24 +49,6 @@ enum StatsProvider: String, CaseIterable, Codable, Hashable, Sendable {
         case .ollama: "ollama"
         }
     }
-
-    /// Maps a SlopUsage account's `ProviderKind` to its `StatsProvider`, when applicable.
-    init?(providerKind: ProviderKind) {
-        switch providerKind {
-        case .claude: self = .claude
-        case .codex: self = .codex
-        case .cursor: self = .cursor
-        case .copilot: self = .copilot
-        case .opencodeGo: self = .opencode
-        case .antigravity: self = .antigravity
-        case .muse: self = .muse
-        case .grok: self = .grok
-        case .openrouter: self = .openrouter
-        case .capy: self = .capy
-        case .ollama: self = .ollama
-        case .amp, .devin, .vercel, .zai: return nil
-        }
-    }
 }
 
 /// Token counts for one request, day, or aggregated window.
@@ -153,6 +135,8 @@ struct StatsRecord: Codable, Hashable, Sendable {
     let speed: UsageSpeed
     let modelCalls: Int
     let dedupeKey: String?
+    /// How many scanned records this one sums, when it came from `MachineUsage`. Nil means one.
+    let recordCount: Int?
 
     init(
         provider: StatsProvider,
@@ -165,7 +149,8 @@ struct StatsRecord: Codable, Hashable, Sendable {
         reportedCostUsd: Double? = nil,
         speed: UsageSpeed = .standard,
         modelCalls: Int = 1,
-        dedupeKey: String? = nil
+        dedupeKey: String? = nil,
+        recordCount: Int? = nil
     ) {
         self.provider = provider
         self.timestampMs = timestampMs
@@ -178,6 +163,7 @@ struct StatsRecord: Codable, Hashable, Sendable {
         self.speed = speed
         self.modelCalls = max(1, modelCalls)
         self.dedupeKey = dedupeKey
+        self.recordCount = recordCount
     }
 }
 
@@ -204,15 +190,6 @@ enum StatsTimeRange: String, CaseIterable, Codable, Hashable, Sendable {
     case days7
     case today
 
-    var label: String {
-        switch self {
-        case .allTime: String(localized: "All Time")
-        case .days30: String(localized: "30d")
-        case .days7: String(localized: "7d")
-        case .today: String(localized: "Today")
-        }
-    }
-
     /// Number of calendar days included, or nil for all time.
     var dayCount: Int? {
         switch self {
@@ -230,13 +207,6 @@ enum StatsMetricFocus: String, CaseIterable, Codable, Hashable, Sendable {
     case tokens
 
     static let defaultsKey = "statsMetricFocus"
-
-    var label: String {
-        switch self {
-        case .spend: String(localized: "Cost")
-        case .tokens: String(localized: "Tokens")
-        }
-    }
 }
 
 struct StatsStreak: Codable, Hashable, Sendable {
@@ -431,4 +401,22 @@ struct StatsSnapshot: Codable, Hashable, Sendable {
             pricingSource: .bundled
         )
     }
+}
+
+struct PersistedAPIMetric: Codable, Hashable, Sendable {
+    var tokens: TokenCounts
+    var spendUsd: Double?
+    var requests: Int
+
+    var isEmpty: Bool {
+        tokens.total == 0 && (spendUsd ?? 0) <= 0 && requests == 0
+    }
+}
+
+struct PersistedAPIDay: Codable, Hashable, Sendable {
+    let day: String
+    let provider: StatsProvider
+    let accountID: String
+    var totals: PersistedAPIMetric
+    var byModel: [String: PersistedAPIMetric]
 }

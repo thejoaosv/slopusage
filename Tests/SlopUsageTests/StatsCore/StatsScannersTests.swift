@@ -1,7 +1,15 @@
 import Foundation
-import SQLite3
 import XCTest
+#if canImport(SQLite3)
+import SQLite3
+#else
+import SwiftToolchainCSQLite
+#endif
+#if canImport(SlopUsage)
 @testable import SlopUsage
+#else
+@testable import SlopUsageTool
+#endif
 
 final class StatsScannersTests: XCTestCase {
     private var tempDir: URL!
@@ -13,6 +21,17 @@ final class StatsScannersTests: XCTestCase {
 
     override func tearDownWithError() throws {
         try? FileManager.default.removeItem(at: tempDir)
+    }
+
+    func testForEachLineKeepsMarkedLinesWholeAcrossChunks() throws {
+        // Longer than two read chunks, so its line end is in a later one than its start.
+        let long = "\"usage\" é" + String(repeating: "x", count: 2_500_000)
+        let file = tempDir.appendingPathComponent("lines.jsonl")
+        try Data("skipped\r\n\(long)\n\n\"usage\" windows\r\nskipped\n\"usage\" last".utf8).write(to: file)
+
+        var lines: [String] = []
+        TranscriptParseSupport.forEachLine(in: file, containingAny: ["\"usage\""]) { lines.append($0) }
+        XCTAssertEqual(lines, [long, "\"usage\" windows", "\"usage\" last"])
     }
 
     func testClaudeScannerParsesAssistantAdvisorAndSkipsSynthetic() throws {

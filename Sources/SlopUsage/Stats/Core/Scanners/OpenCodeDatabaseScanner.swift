@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#else
+import SwiftToolchainCSQLite
+#endif
 
 /// Scans OpenCode local SQLite database (`~/.local/share/opencode/opencode.db`) and legacy JSON message files.
 /// Uses macOS's built-in `libsqlite3` in read-only mode so it never locks or writes to OpenCode's storage.

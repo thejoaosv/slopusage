@@ -78,6 +78,12 @@ for permission. If notifications are off for SlopUsage, click **System Settings*
 open **Notifications → SlopUsage** and allow them. An alert notifies once per reset window. All but
 Use It or Lose It notify again once the limit recovers. Click a notification to open All Usage.
 
+## Machines
+
+- **Combine Stats.** Adds up the usage of all your computers in Stats, over Tailscale. Off by default.
+  Below it, each machine shows its state and, if it isn't set up, a command to copy. See
+  [Combine stats from several machines](machines.md).
+
 ## Privacy
 
 - **Privacy Mode.** Shows the app icon instead of your usage, and blurs account names in the panel,

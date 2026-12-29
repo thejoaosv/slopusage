@@ -121,7 +121,8 @@ enum StatsAggregator {
             reportedCostUsd: reportedCost,
             speed: a.speed,
             modelCalls: max(a.modelCalls, b.modelCalls),
-            dedupeKey: a.dedupeKey
+            dedupeKey: a.dedupeKey,
+            recordCount: a.recordCount.map { max($0, b.recordCount ?? 1) }
         )
     }
 
@@ -267,14 +268,15 @@ enum StatsAggregator {
             bucket.tokens = bucket.tokens.adding(record.tokens)
             bucket.costUsd += priced.costUsd
             if let savings = priced.cacheSavingsUsd { bucket.cacheSavingsUsd += savings }
+            let count = record.recordCount ?? 1
             if priced.costSource == .unpriced {
-                bucket.unpricedRecords += 1
+                bucket.unpricedRecords += count
                 bucket.unpricedTokens += record.tokens.total
             } else {
                 bucket.pricedTokens += record.tokens.total
             }
-            if priced.costSource == .providerReported { bucket.providerReportedRecords += 1 }
-            bucket.records += 1
+            if priced.costSource == .providerReported { bucket.providerReportedRecords += count }
+            bucket.records += count
             if !record.sessionId.isEmpty {
                 bucket.sessions.insert(record.sessionId)
                 if inSelectedRange(day) {

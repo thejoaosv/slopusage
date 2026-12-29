@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#else
+import SwiftToolchainCSQLite
+#endif
 
 /// Scans Antigravity local conversation SQLite databases (`gen_metadata` / `steps` protobuf blobs).
 /// Ported from t3code's `antigravityUsageReader.ts`, using macOS's `libsqlite3` in read-only mode

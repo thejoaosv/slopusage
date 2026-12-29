@@ -1,0 +1,127 @@
+import Foundation
+import Observation
+
+/// Whose usage the Stats tab shows.
+enum StatsScope: Hashable, RawRepresentable, Sendable {
+    case allMachines
+    case thisMac
+    /// One other machine, by `Machine.id`.
+    case machine(String)
+
+    private static let machinePrefix = "machine:"
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "allMachines": self = .allMachines
+        case "thisMac": self = .thisMac
+        case _ where rawValue.hasPrefix(Self.machinePrefix): self = .machine(String(rawValue.dropFirst(Self.machinePrefix.count)))
+        default: return nil
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .allMachines: "allMachines"
+        case .thisMac: "thisMac"
+        case .machine(let id): Self.machinePrefix + id
+        }
+    }
+}
+
+/// Shares this Mac's usage with the user's other machines over Tailscale, and collects theirs.
+/// Off until the user turns it on: until then nothing listens and nothing is asked.
+@MainActor
+@Observable
+final class MachineSharing {
+    static let enabledKey = "statsMachineSharingEnabled"
+
+    private(set) var isEnabled: Bool
+    private(set) var machines: [Machine] = []
+    /// False once a refresh found no Tailscale on this Mac.
+    private(set) var isConnected = true
+    /// Called when `isEnabled` or `machines` changes.
+    @ObservationIgnored var didChange: () -> Void = {}
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let directory: MachineDirectory
+    @ObservationIgnored private let makeServer: @MainActor () -> MachineServer?
+    @ObservationIgnored private var server: MachineServer?
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
+
+    init(defaults: UserDefaults, directory: MachineDirectory, makeServer: @escaping @MainActor () -> MachineServer?) {
+        self.defaults = defaults
+        self.directory = directory
+        self.makeServer = makeServer
+        isEnabled = defaults.bool(forKey: Self.enabledKey)
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        guard enabled != isEnabled else { return }
+        defaults.set(enabled, forKey: Self.enabledKey)
+        isEnabled = enabled
+        if enabled {
+            start()
+        } else {
+            stop()
+        }
+        didChange()
+    }
+
+    /// Does nothing while sharing is off.
+    func start() {
+        guard isEnabled, server == nil else { return }
+        server = makeServer()
+        server?.start()
+        refresh()
+    }
+
+    func stop() {
+        server?.stop()
+        server = nil
+        refreshing?.cancel()
+        refreshing = nil
+        machines = []
+        isConnected = true
+    }
+
+    /// Asks every machine again. The last known usage shows at once.
+    func refresh() {
+        guard isEnabled, refreshing == nil else { return }
+        refreshing = Task {
+            if machines.isEmpty { update(await directory.saved()) }
+            // A first count can take minutes, so a machine still at it is asked again.
+            for _ in 0..<40 {
+                let result = await directory.refresh()
+                guard !Task.isCancelled else { return }
+                isConnected = result.isConnected
+                update(result.machines)
+                guard result.machines.contains(where: { $0.state == .counting }) else { break }
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { return }
+            }
+            refreshing = nil
+        }
+    }
+
+    /// Forgets the usage of a machine that no longer answers.
+    func remove(_ machine: Machine) {
+        Task { update(await directory.remove(machine.id)) }
+    }
+
+    private func update(_ machines: [Machine]) {
+        guard isEnabled, machines != self.machines else { return }
+        self.machines = machines
+        didChange()
+    }
+}
+
+extension Machine {
+    /// The command that sets this machine up, for the systems that have one.
+    var installCommand: String? {
+        switch os {
+        case "linux": "curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh"
+        case "windows": "irm https://thejoaosv.github.io/slopusage/install.ps1 | iex"
+        default: nil
+        }
+    }
+}

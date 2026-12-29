@@ -123,12 +123,18 @@ jobs:
       - name: Verify production excludes development sample data
         run: ./script/verify_no_demo.sh .build/release/SlopUsage .build/release/slopusage-cli
 
+  tool:
+    name: Linux and Windows Tool
+    uses: ./.github/workflows/tool.yml
+    with:
+      version: dev
+
   # Branch protection requires the "Build and Test" check, so this job keeps that name and passes only
   # when every check above passed.
   check:
     name: Build and Test
     if: always()
-    needs: [test, development, production]
+    needs: [test, development, production, tool]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -18,6 +18,10 @@ struct StatsDashboardView: View {
                 selectsOnPress: true
             )
 
+            if !stats.otherMachines.isEmpty {
+                StatsMachinePicker(machines: stats.otherMachines, scope: $stats.scope)
+            }
+
             if stats.snapshot.isEmpty {
                 emptyState
             } else {
@@ -72,6 +76,72 @@ struct StatsDashboardView: View {
         .padding(.vertical, 28)
         .padding(.horizontal, 16)
         .cardSurface()
+    }
+}
+
+/// Picks all machines or one of them. A menu, because names are long and there can be many.
+private struct StatsMachinePicker: View {
+    let machines: [Machine]
+    @Binding var scope: StatsScope
+
+    var body: some View {
+        Menu {
+            Picker("Machine", selection: $scope) {
+                Label("All Machines", systemImage: "square.stack.3d.up").tag(StatsScope.allMachines)
+                Label("This Mac", systemImage: "laptopcomputer").tag(StatsScope.thisMac)
+                Divider()
+                ForEach(machines) { machine in
+                    Label { Text(verbatim: machine.name) } icon: { Image(systemName: machine.symbol) }
+                        .tag(StatsScope.machine(machine.id))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .foregroundStyle(.secondary)
+                Text(verbatim: name)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .frame(height: 24)
+            .background(Theme.controlFill, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .accessibilityLabel("Machine")
+        .accessibilityValue(name)
+    }
+
+    private var machine: Machine? {
+        guard case .machine(let id) = scope else { return nil }
+        return machines.first { $0.id == id }
+    }
+
+    private var name: String {
+        machine?.name ?? (scope == .thisMac ? String(localized: "This Mac") : String(localized: "All Machines"))
+    }
+
+    private var symbol: String {
+        machine?.symbol ?? (scope == .thisMac ? "laptopcomputer" : "square.stack.3d.up")
+    }
+}
+
+private extension Machine {
+    var symbol: String {
+        switch os {
+        case "linux": "server.rack"
+        case "windows": "pc"
+        default: "desktopcomputer"
+        }
     }
 }
 

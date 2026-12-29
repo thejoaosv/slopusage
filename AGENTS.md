@@ -53,6 +53,9 @@ on the `tauri-legacy` branch. `main` ships via `.github/workflows/release.yml` (
   may average provider percents, at the owner's request.
 - Never rebuild `AppContainer` or the status item on an account change; the account observer swaps
   runtimes in place.
+- `Sources/SlopUsage/Stats/Core` also builds on Linux and Windows, as the `slopusage` tool
+  (`Sources/SlopUsageTool`). Keep app code and macOS-only APIs out of it. After changing it, also run
+  `SLOPUSAGE_TOOL=1 script/test_quiet.sh --scratch-path .build/tool`.
 - See `docs/` for behavior docs and the developer docs (architecture overview, adding a provider).
 
 ## Providers

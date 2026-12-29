@@ -1,10 +1,14 @@
 # Architecture
 
-SlopUsage is a SwiftPM package with three targets:
+SlopUsage is a SwiftPM package with three targets on macOS:
 
 - `SlopUsage`: the library, where everything lives.
 - `SlopUsageApp`: a thin executable.
 - `SlopUsageCLI`: the `slopusage` command, shipped at `Contents/Helpers/slopusage`.
+
+On Linux and Windows the package is one target, `SlopUsageTool`: the
+[tool that shares a machine's stats](machines.md#for-developers), built from `SlopUsage/Stats/Core`.
+Code in that folder can't use the rest of the app or anything only macOS has.
 
 It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status item and panel.
 
@@ -23,6 +27,7 @@ It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status ite
 | `LayoutStore` | Order, hidden readings, menu bar selections and settings, and undo history. |
 | `PopoverState` | The popover's screen and sheets. |
 | `WidgetDataStore` | Each account's runtime and latest snapshot, refresh errors, and display settings. |
+| `StatsStore` | The Stats tab's usage, and `MachineSharing`, which exchanges it with the user's other machines. |
 | `AccountRenameStore` | Which account name is being edited. |
 | `HideFromScreenShareSetting` | The Privacy Mode switch. |
 

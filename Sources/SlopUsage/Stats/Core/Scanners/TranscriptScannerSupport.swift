@@ -30,13 +30,22 @@ enum TranscriptParseSupport {
     }
 
     static func finiteDouble(_ value: Any?) -> Double? {
-        if let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+        if let number = value as? NSNumber, !isBoolean(number) {
             let d = number.doubleValue
             return d.isFinite ? d : nil
         }
         if let d = value as? Double, d.isFinite { return d }
         if let i = value as? Int { return Double(i) }
         return nil
+    }
+
+    static func isBoolean(_ number: NSNumber) -> Bool {
+        #if canImport(Darwin)
+        CFGetTypeID(number) == CFBooleanGetTypeID()
+        #else
+        // JSON numbers are never one byte wide here; booleans always are.
+        String(cString: number.objCType) == "c"
+        #endif
     }
 
     static func nonEmptyString(_ value: Any?) -> String? {
@@ -79,53 +88,41 @@ enum TranscriptParseSupport {
         return results.sorted { $0.path < $1.path }
     }
 
-    /// Reads UTF-8 lines from `fileURL` one chunk at a time without loading multi-hundred-MB files into one String.
-    static func forEachLine(in fileURL: URL, body: (String) -> Void) {
+    /// Reads the UTF-8 lines of `fileURL` that contain a marker, one chunk at a time: logs reach hundreds of
+    /// megabytes, and most lines have no usage in them.
+    static func forEachLine(in fileURL: URL, containingAny markers: [String], body: (String) -> Void) {
         guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return }
         defer { try? handle.close() }
 
-        let newline: UInt8 = 0x0A
-        let carriageReturn: UInt8 = 0x0D
-        var buffer = Data()
-        let chunkSize = 256 * 1024
-
-        while true {
-            let chunk: Data
-            do {
-                guard let read = try handle.read(upToCount: chunkSize), !read.isEmpty else { break }
-                chunk = read
-            } catch {
-                break
-            }
-            buffer.append(chunk)
-
-            var searchStart = buffer.startIndex
-            while let newlineIndex = buffer[searchStart...].firstIndex(of: newline) {
-                var lineEnd = newlineIndex
-                if lineEnd > searchStart, buffer[buffer.index(before: lineEnd)] == carriageReturn {
-                    lineEnd = buffer.index(before: lineEnd)
-                }
-                if lineEnd > searchStart,
-                   let line = String(data: buffer[searchStart..<lineEnd], encoding: .utf8) {
-                    body(line)
-                }
-                searchStart = buffer.index(after: newlineIndex)
-            }
-            if searchStart > buffer.startIndex {
-                buffer.removeSubrange(buffer.startIndex..<searchStart)
-            }
+        let markers = markers.map { Data($0.utf8) }
+        func visit(_ line: Data) {
+            guard markers.contains(where: { line.range(of: $0) != nil }),
+                  let text = String(data: line.last == 0x0D ? line.dropLast() : line, encoding: .utf8)
+            else { return }
+            body(text)
         }
 
-        if !buffer.isEmpty, let line = String(data: buffer, encoding: .utf8) {
-            body(line)
-        }
-    }
-
-    static func lineContainsAnyMarker(_ line: String, markers: [String]) -> Bool {
-        for marker in markers where line.contains(marker) {
+        // The start of a line whose end isn't read yet.
+        var rest = Data()
+        /// False at the end of the file.
+        func visitChunk() -> Bool {
+            guard let chunk = try? handle.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            var start = chunk.startIndex
+            while let end = chunk[start...].firstIndex(of: 0x0A) {
+                visit(rest.isEmpty ? chunk[start..<end] : rest + chunk[start..<end])
+                rest = Data()
+                start = chunk.index(after: end)
+            }
+            rest += chunk[start...]
             return true
         }
-        return false
+        #if canImport(Darwin)
+        // Without a pool, everything Foundation makes while parsing stays in memory until the whole scan ends.
+        while autoreleasepool(invoking: visitChunk) {}
+        #else
+        while visitChunk() {}
+        #endif
+        visit(rest)
     }
 
     static func expandHome(_ path: String, home: URL) -> URL {

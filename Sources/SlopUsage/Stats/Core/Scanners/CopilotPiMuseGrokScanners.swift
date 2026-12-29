@@ -39,8 +39,7 @@ enum CopilotTranscriptScanner {
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL) { line in
-            guard TranscriptParseSupport.lineContainsAnyMarker(line, markers: markers) else { return }
+        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
             if let record = parseLine(line) { records.append(record) }
         }
         return records
@@ -135,8 +134,7 @@ enum PiTranscriptScanner {
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var sessionId = ""
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL) { line in
-            guard TranscriptParseSupport.lineContainsAnyMarker(line, markers: markers) else { return }
+        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
             if let record = parseLine(line, sessionId: &sessionId) { records.append(record) }
         }
         return records
@@ -256,8 +254,7 @@ enum MuseTranscriptScanner {
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL) { line in
-            guard TranscriptParseSupport.lineContainsAnyMarker(line, markers: markers) else { return }
+        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
             if let record = parseLine(line) { records.append(record) }
         }
         return records
@@ -365,8 +362,7 @@ enum GrokTranscriptScanner {
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL) { line in
-            guard TranscriptParseSupport.lineContainsAnyMarker(line, markers: markers) else { return }
+        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
             records.append(contentsOf: parseLine(line))
         }
         return records

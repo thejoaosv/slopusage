@@ -2,24 +2,6 @@ import Foundation
 
 /// Persists daily `UsageHistory` observations from SlopUsage's provider APIs (Cursor, OpenRouter,
 /// Capy, Ollama, Codex) so historical days older than a provider's 30-day window accumulate over time.
-struct PersistedAPIMetric: Codable, Hashable, Sendable {
-    var tokens: TokenCounts
-    var spendUsd: Double?
-    var requests: Int
-
-    var isEmpty: Bool {
-        tokens.total == 0 && (spendUsd ?? 0) <= 0 && requests == 0
-    }
-}
-
-struct PersistedAPIDay: Codable, Hashable, Sendable {
-    let day: String
-    let provider: StatsProvider
-    let accountID: String
-    var totals: PersistedAPIMetric
-    var byModel: [String: PersistedAPIMetric]
-}
-
 struct PersistedAPIHistoryFile: Codable, Sendable {
     static let currentVersion = 1
     var version: Int = Self.currentVersion

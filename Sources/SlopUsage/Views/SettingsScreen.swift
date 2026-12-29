@@ -105,13 +105,13 @@ struct SettingsScreen: View {
             picker("Show Usage As", selection: $dataStore.meterStyle, options: WidgetDisplayMode.allCases.map { ($0, $0.label) })
             picker("Reset Times", selection: $dataStore.resetDisplayMode, options: ResetDisplayMode.allCases.map { ($0, $0.label) })
             Toggle(isOn: $dataStore.showsPaceMarks) {
-                titled("Pace Marks", info: "Where usage would be at an even pace")
+                Self.titled("Pace Marks", info: "Where usage would be at an even pace")
             }
         }
         Section("Menu Bar") {
             picker("Max Accounts Shown", selection: $layout.menuBarLimit, options: MenuBarLimit.allCases.map { ($0, $0.label) })
             Toggle(isOn: $layout.menuBarPriorityOnly) {
-                titled("Show Priority Only", info: "Show only limits that need attention\nbased on your set thresholds.")
+                Self.titled("Show Priority Only", info: "Show only limits that need attention\nbased on your set thresholds.")
             }
         }
         Section {
@@ -127,7 +127,7 @@ struct SettingsScreen: View {
                 }
             }
         } header: {
-            titled("Unify Accounts", info: "Show usage limits as if all accounts were one")
+            Self.titled("Unify Accounts", info: "Show usage limits as if all accounts were one")
         }
     }
 
@@ -195,7 +195,7 @@ struct SettingsScreen: View {
         #endif
         Section {
             Toggle(isOn: $stats.localScanningEnabled) {
-                titled("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
+                Self.titled("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
             }
             HStack {
                 Text("Usage Stats")
@@ -209,9 +209,10 @@ struct SettingsScreen: View {
         } header: {
             Text("Stats")
         }
+        MachineSettings(sharing: stats.sharing)
         Section {
             Toggle(isOn: $hideFromScreenShare.isEnabled) {
-                titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
+                Self.titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
             }
         } header: {
             Text("Privacy")
@@ -228,7 +229,7 @@ struct SettingsScreen: View {
                         .foregroundStyle(.secondary)
                 }
             } label: {
-                titled("Terminal Helper", info: "Adds a global slopusage command that prints the usage the app last fetched.")
+                Self.titled("Terminal Helper", info: "Adds a global slopusage command that prints the usage the app last fetched.")
             }
         } header: {
             Text("Command Line")
@@ -245,7 +246,7 @@ struct SettingsScreen: View {
             Picker(selection: $logLevel) {
                 ForEach(LogLevelSetting.allCases, id: \.self) { Text($0.label).tag($0) }
             } label: {
-                titled("Log Level", info: "How much detail SlopUsage writes to the macOS log. Choose Debug while you reproduce a problem.")
+                Self.titled("Log Level", info: "How much detail SlopUsage writes to the macOS log. Choose Debug while you reproduce a problem.")
             }
         } header: {
             Text("Debug")
@@ -281,7 +282,7 @@ struct SettingsScreen: View {
         HStack {
             HStack(spacing: 8) {
                 mark().frame(width: 8)
-                titled(title, info: info)
+                Self.titled(title, info: info)
             }
             Spacer()
             Toggle(String(localized: "\(String(localized: title)) in Priority"), isOn: priority ?? .constant(true))
@@ -298,7 +299,7 @@ struct SettingsScreen: View {
     }
 
     /// A row's title followed by an info icon that shows what the row does on hover.
-    private func titled(_ title: LocalizedStringResource, info: LocalizedStringResource) -> some View {
+    static func titled(_ title: LocalizedStringResource, info: LocalizedStringResource) -> some View {
         HStack(spacing: 4) {
             Text(title)
             Image(systemName: "info.circle")
@@ -314,7 +315,7 @@ struct SettingsScreen: View {
 }
 
 /// Shows text that is already in the app's language, such as an error, exactly as given.
-private struct SettingsNote: View {
+struct SettingsNote: View {
     let text: String
 
     init(_ text: String) {

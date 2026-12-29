@@ -48,8 +48,7 @@ enum ClaudeTranscriptScanner {
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var results: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL) { line in
-            guard TranscriptParseSupport.lineContainsAnyMarker(line, markers: markers) else { return }
+        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
             results.append(contentsOf: parseLine(line))
         }
         return results

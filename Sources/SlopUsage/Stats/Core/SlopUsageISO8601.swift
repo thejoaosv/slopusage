@@ -6,7 +6,7 @@ enum SlopUsageISO8601 {
     }
 
     static func date(from value: String) -> Date? {
-        var s = value.trimmed
+        var s = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasSuffix(" UTC") { s = s.dropLast(4) + "Z" }
         if let match = s.prefixMatch(of: /(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})?/) {
             let (_, day, time, digits, zone) = match.output

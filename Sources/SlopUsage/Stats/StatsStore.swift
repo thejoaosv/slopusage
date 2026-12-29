@@ -1,55 +1,6 @@
 import Foundation
 import Observation
 
-/// Background actor that runs incremental local transcript & database scans off the main actor.
-actor StatsScannerActor {
-    private let cacheURL: URL
-
-    init(cacheURL: URL = StatsStoragePaths.scanCacheURL()) {
-        self.cacheURL = cacheURL
-    }
-
-    struct ScanOutput: Sendable {
-        let records: [StatsRecord]
-        let sources: [StatsSourceReport]
-    }
-
-    func scanAll(ignoreCache: Bool = false) -> ScanOutput {
-        var cache = ignoreCache ? StatsScanCache() : StatsScanCache.load(from: cacheURL)
-        let outputs: [LocalProviderScanOutput] = [
-            ClaudeTranscriptScanner.scan(cache: &cache),
-            CodexTranscriptScanner.scan(cache: &cache),
-            CopilotTranscriptScanner.scan(cache: &cache),
-            OpenCodeDatabaseScanner.scan(cache: &cache),
-            AntigravityDatabaseScanner.scan(cache: &cache),
-            PiTranscriptScanner.scan(cache: &cache),
-            MuseTranscriptScanner.scan(cache: &cache),
-            GrokTranscriptScanner.scan(cache: &cache)
-        ]
-
-        var activePaths = Set<String>()
-        var allRecords: [StatsRecord] = []
-        var sources: [StatsSourceReport] = []
-
-        for output in outputs {
-            activePaths.formUnion(output.visitedPaths)
-            allRecords.append(contentsOf: output.records)
-            if output.scannedFiles > 0 || !output.records.isEmpty {
-                sources.append(StatsSourceReport(
-                    provider: output.provider,
-                    origin: .localLogs,
-                    scannedFiles: output.scannedFiles,
-                    records: output.records.count
-                ))
-            }
-        }
-
-        cache.prune(keeping: activePaths)
-        cache.save(to: cacheURL)
-        return ScanOutput(records: allRecords, sources: sources)
-    }
-}
-
 /// Observable store powering the Stats tab: orchestrates local scanning, LiteLLM API pricing,
 /// persisted SlopUsage API histories, and range/metric switching.
 @MainActor
@@ -57,11 +8,13 @@ actor StatsScannerActor {
 final class StatsStore {
     static let localScanningEnabledKey = "statsLocalScanningEnabled"
     static let selectedRangeKey = "statsSelectedRange"
+    static let scopeKey = "statsScope"
 
     private let defaults: UserDefaults
     private let scanner: StatsScannerActor
     private let pricingLoader: ModelPricingLoader
     let apiHistoryStore: PersistedProviderHistoryStore
+    let sharing: MachineSharing
     private let now: () -> Date
     private let calendar: Calendar
 
@@ -71,6 +24,8 @@ final class StatsStore {
 
     /// Cached raw scan result so switching time ranges (`All Time` / `30d` / `7d` / `Today`) is instantaneous.
     @ObservationIgnored private var latestLocalRecords: [StatsRecord] = []
+    /// `latestLocalRecords` in the form other machines share, so a chat that is on two machines counts once.
+    @ObservationIgnored private var condensedLocalRecords: [StatsRecord]?
     @ObservationIgnored private var latestLocalSources: [StatsSourceReport] = []
     @ObservationIgnored private var latestAPIHistory: [PersistedAPIDay] = []
     @ObservationIgnored private var latestRateTable: ModelRateTable = .bundled
@@ -86,6 +41,7 @@ final class StatsStore {
                 Task { await refresh(force: true) }
             } else {
                 latestLocalRecords = []
+                condensedLocalRecords = nil
                 latestLocalSources = []
                 recomputeSnapshot()
             }
@@ -99,6 +55,25 @@ final class StatsStore {
         }
     }
 
+    /// All machines while the chosen one has nothing to show, as after it is removed.
+    var scope: StatsScope {
+        get {
+            if case .machine(let id) = chosenScope, !otherMachines.contains(where: { $0.id == id }) { return .allMachines }
+            return chosenScope
+        }
+        set {
+            chosenScope = newValue
+            defaults.set(newValue.rawValue, forKey: Self.scopeKey)
+            recomputeSnapshot()
+        }
+    }
+    private var chosenScope: StatsScope
+
+    /// The machines with usage to show. Without any, there is no scope to choose.
+    var otherMachines: [Machine] {
+        sharing.machines.filter { $0.usage?.rows.isEmpty == false }
+    }
+
     var metricFocus: StatsMetricFocus {
         didSet {
             defaults.set(metricFocus.rawValue, forKey: StatsMetricFocus.defaultsKey)
@@ -110,20 +85,38 @@ final class StatsStore {
         http: any HTTPClient = URLSessionHTTPClient(),
         scanner: StatsScannerActor = StatsScannerActor(),
         apiHistoryStore: PersistedProviderHistoryStore = PersistedProviderHistoryStore(),
+        sharing: MachineSharing? = nil,
         now: @escaping () -> Date = Date.init,
         calendar: Calendar = .current
     ) {
         self.defaults = defaults
         self.scanner = scanner
-        self.pricingLoader = ModelPricingLoader(http: http, now: { Date() })
+        self.pricingLoader = ModelPricingLoader(fetch: { url in
+            guard let response = try? await http.get(url, timeout: 15), response.isSuccess else { return nil }
+            return response.body
+        })
         self.apiHistoryStore = apiHistoryStore
         self.now = now
         self.calendar = calendar
         let initialRange = defaults.enumValue(forKey: Self.selectedRangeKey, default: StatsTimeRange.allTime)
         self.selectedRange = initialRange
         self.metricFocus = defaults.enumValue(forKey: StatsMetricFocus.defaultsKey, default: StatsMetricFocus.spend)
+        self.chosenScope = defaults.enumValue(forKey: Self.scopeKey, default: StatsScope.allMachines)
         self.localScanningEnabled = defaults.bool(forKey: Self.localScanningEnabledKey, default: true)
         self.snapshot = .empty(range: initialRange, at: now())
+        // UserDefaults is safe to read from any thread; it just isn't marked so.
+        nonisolated(unsafe) let settings = defaults
+        self.sharing = sharing ?? MachineSharing(defaults: defaults, directory: MachineDirectory()) {
+            // The setting is read for each count, so turning log scanning off also stops sharing the logs.
+            MachineServer(source: SharedUsageSource { source in
+                Task { @MainActor in
+                    let scans = settings.bool(forKey: Self.localScanningEnabledKey, default: true)
+                    source.publish(scans ? await scanner.scanAll().records : [])
+                }
+            })
+        }
+        self.sharing.didChange = { [weak self] in self?.recomputeSnapshot() }
+        self.sharing.start()
     }
 
     /// Feeds a freshly fetched provider `UsageHistory` into persistent storage and updates stats.
@@ -147,6 +140,7 @@ final class StatsStore {
 
     func refresh(force: Bool = false, ignoreCache: Bool = false, refreshPricing: Bool = false) async {
         guard !isUsingSyntheticRecords else { return }
+        sharing.refresh()
         if let running = scanTask {
             guard force else { return }
             await running.value
@@ -173,6 +167,7 @@ final class StatsStore {
             let history = await historyTask
 
             latestLocalRecords = scanOutput.records
+            condensedLocalRecords = nil
             latestLocalSources = scanOutput.sources
             latestAPIHistory = history
             latestRateTable = rates
@@ -192,6 +187,7 @@ final class StatsStore {
     ) {
         isUsingSyntheticRecords = true
         latestLocalRecords = records
+        condensedLocalRecords = nil
         latestLocalSources = sources
         latestAPIHistory = apiHistory
         latestRateTable = rates
@@ -200,10 +196,35 @@ final class StatsStore {
     }
 
     private func recomputeSnapshot() {
+        var records = latestLocalRecords
+        var sources = latestLocalSources
+        var apiHistory = latestAPIHistory
+        let shown = switch scope {
+        case .allMachines: otherMachines
+        case .thisMac: [Machine]()
+        case .machine(let id): otherMachines.filter { $0.id == id }
+        }
+        if !shown.isEmpty {
+            let others = shown.flatMap { $0.usage?.statsRecords ?? [] }
+            let otherSources = Dictionary(grouping: others, by: \.provider).map {
+                StatsSourceReport(provider: $0.key, origin: .localLogs, scannedFiles: 0, records: $0.value.count)
+            }
+            if scope == .allMachines {
+                let condensed = condensedLocalRecords ?? MachineUsage(records: latestLocalRecords).statsRecords
+                condensedLocalRecords = condensed
+                records = condensed + others
+                sources += otherSources
+            } else {
+                records = others
+                sources = otherSources
+                // It belongs to the accounts, not to one machine.
+                apiHistory = []
+            }
+        }
         snapshot = StatsAggregator.aggregate(
-            localRecords: latestLocalRecords,
-            apiHistory: latestAPIHistory,
-            sources: latestLocalSources,
+            localRecords: records,
+            apiHistory: apiHistory,
+            sources: sources,
             rates: latestRateTable,
             range: selectedRange,
             now: now(),

@@ -1,0 +1,215 @@
+import Foundation
+import XCTest
+#if canImport(SlopUsage)
+@testable import SlopUsage
+#else
+@testable import SlopUsageTool
+#endif
+
+final class MachineSharingTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }
+
+    private func record(
+        _ id: String, chat: String = "chat", model: String = "claude-opus-4-6", minutesAgo: Int = 0, input: Int = 1_000, cost: Double? = nil
+    ) -> StatsRecord {
+        StatsRecord(
+            provider: .claude, timestampMs: Int64(now.timeIntervalSince1970 * 1_000) - Int64(minutesAgo) * 60_000, model: model,
+            sessionId: chat, tokens: TokenCounts(uncachedInput: input, cachedInput: 50, cacheCreation: 20, output: 300, reasoning: 100),
+            cacheCreation1hTokens: 5, reportedCostUsd: cost, dedupeKey: id
+        )
+    }
+
+    private func aggregate(_ records: [StatsRecord]) -> StatsSnapshot {
+        StatsAggregator.aggregate(localRecords: records, apiHistory: [], sources: [], rates: .bundled, range: .allTime, now: now, calendar: calendar)
+    }
+
+    private func sharedAndReceived(_ records: [StatsRecord]) throws -> [StatsRecord] {
+        try JSONDecoder().decode(MachineUsage.self, from: JSONEncoder().encode(MachineUsage(records: records))).statsRecords
+    }
+
+    // MARK: Usage
+
+    func testSharedUsageGivesTheSameTotalsAsTheLogs() throws {
+        let records = [
+            record("a"), record("a"), record("b", minutesAgo: 1), record("c", chat: "other", minutesAgo: 90),
+            record("d", model: "claude-haiku-4-5", minutesAgo: 60 * 24 * 3), record("e", input: 250_000), record("f", cost: 1.25)
+        ]
+        let direct = aggregate(records)
+        let shared = aggregate(try sharedAndReceived(records))
+
+        XCTAssertEqual(shared.tokens, direct.tokens)
+        XCTAssertEqual(shared.totalCostUsd, direct.totalCostUsd, accuracy: 0.000_001)
+        XCTAssertGreaterThan(direct.totalCostUsd, 1.25)
+        XCTAssertEqual(shared.totalSessions, direct.totalSessions)
+        XCTAssertEqual(shared.streak, direct.streak)
+    }
+
+    func testAChatOnTwoMachinesCountsOnceAndDifferentChatsAdd() throws {
+        let synced = [record("a"), record("b", chat: "other")]
+        let once = try sharedAndReceived(synced)
+        XCTAssertEqual(aggregate(once + once).tokens, aggregate(once).tokens)
+
+        let elsewhere = try sharedAndReceived([record("c", chat: "third")])
+        XCTAssertEqual(aggregate(once + elsewhere).tokens.total, aggregate(synced).tokens.total + elsewhere[0].tokens.total)
+    }
+
+    func testSharedUsageNamesNoChat() throws {
+        let body = String(decoding: try JSONEncoder().encode(MachineUsage(records: [record("private-key", chat: "private-chat")])), as: UTF8.self)
+        XCTAssertFalse(body.contains("private"))
+    }
+
+    func testImpossibleCountsAndUnknownProvidersAreLeftOut() throws {
+        func rows(_ change: (inout [String: Any]) -> Void) throws -> Int {
+            let data = try JSONEncoder().encode(MachineUsage(records: [record("a")]))
+            var usage = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            var row = try XCTUnwrap((usage["rows"] as? [[String: Any]])?.first)
+            change(&row)
+            usage["rows"] = [row]
+            return try JSONDecoder().decode(MachineUsage.self, from: JSONSerialization.data(withJSONObject: usage)).statsRecords.count
+        }
+        XCTAssertEqual(try rows { _ in }, 1)
+        XCTAssertEqual(try rows { $0["input"] = -1 }, 0)
+        XCTAssertEqual(try rows { $0["input"] = Int.max }, 0)
+        XCTAssertEqual(try rows { $0["slot"] = Int64.max }, 0)
+        XCTAssertEqual(try rows { $0["provider"] = "somethingNew" }, 0)
+    }
+
+    // MARK: Tailscale
+
+    private let statusJSON = Data("""
+    {"BackendState":"Running",
+     "Self":{"ID":"n1","HostName":"mac","DNSName":"mac.tail1.ts.net.","OS":"macOS","UserID":7,"TailscaleIPs":["fd7a::1","100.64.0.1"]},
+     "Peer":{
+      "a":{"ID":"n2","HostName":"server","DNSName":"server.tail1.ts.net.","OS":"linux","UserID":7,"Online":true},
+      "b":{"ID":"n3","HostName":"localhost","DNSName":"phone.tail1.ts.net.","OS":"iOS","UserID":7,"Online":true},
+      "c":{"ID":"n4","HostName":"friend","DNSName":"friend.tail2.ts.net.","OS":"linux","UserID":8,"Online":true},
+      "d":{"ID":"n5","HostName":"tagged","DNSName":"tagged.tail1.ts.net.","OS":"linux","UserID":9,"Tags":["tag:server"],"Online":false},
+      "e":{"ID":"n6","HostName":"exit","DNSName":"exit.mullvad.ts.net.","OS":"linux","UserID":9,"Tags":["tag:mullvad-exit-node"],"Online":true}}}
+    """.utf8)
+
+    func testOnlyTheUsersComputersAreAsked() throws {
+        let status = try XCTUnwrap(Tailscale.parseStatus(statusJSON))
+        XCTAssertEqual(status.address, "100.64.0.1")
+        XCTAssertFalse(status.isTagged)
+        XCTAssertEqual(status.peers.map(\.host), ["server.tail1.ts.net", "tagged.tail1.ts.net"])
+        XCTAssertEqual(status.peers.map(\.isOnline), [true, false])
+        XCTAssertNil(Tailscale.parseStatus(Data(#"{"BackendState":"Stopped"}"#.utf8)))
+    }
+
+    func testOnlyTheOwnerIsAnswered() throws {
+        let owner = try XCTUnwrap(Tailscale.parseOwner(Data(#"{"Node":{},"UserProfile":{"ID":7,"LoginName":"Me@example.com"}}"#.utf8)))
+        let other = Tailscale.Owner(userID: 8, login: "other@example.com")
+        let status = Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: false, peers: [])
+        let tagged = Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: true, peers: [])
+
+        XCTAssertTrue(MachineServer.allows(owner, on: status, allowedLogin: nil))
+        XCTAssertFalse(MachineServer.allows(other, on: status, allowedLogin: nil))
+        XCTAssertFalse(MachineServer.allows(nil, on: status, allowedLogin: nil))
+        XCTAssertFalse(MachineServer.allows(owner, on: tagged, allowedLogin: nil))
+        XCTAssertTrue(MachineServer.allows(owner, on: tagged, allowedLogin: "me@example.com"))
+        XCTAssertFalse(MachineServer.allows(other, on: tagged, allowedLogin: "me@example.com"))
+    }
+
+    // MARK: Server
+
+    private func answer(_ server: MachineServer, _ head: String, isAllowed: Bool = true) -> String {
+        String(decoding: server.respond(to: head, isAllowed: { isAllowed }), as: UTF8.self)
+    }
+
+    func testServerAnswersOnlyAllowedCallersAndSkipsUnchangedUsage() throws {
+        let records = [record("a")]
+        let source = SharedUsageSource { $0.publish(records) }
+        let server = MachineServer(source: source)
+        let request = "GET /v1/usage HTTP/1.1\r\nHost: server.tail1.ts.net:47613\r\n"
+
+        XCTAssertTrue(answer(server, request + "\r\n", isAllowed: false).hasPrefix("HTTP/1.1 403"))
+        XCTAssertTrue(answer(server, "GET /other HTTP/1.1\r\nHost: 100.64.0.1\r\n\r\n").hasPrefix("HTTP/1.1 404"))
+        XCTAssertTrue(answer(server, "POST /v1/usage HTTP/1.1\r\nHost: 100.64.0.1\r\n\r\n").hasPrefix("HTTP/1.1 400"))
+        XCTAssertTrue(answer(server, "").hasPrefix("HTTP/1.1 400"))
+        // A web page that points its own name here.
+        XCTAssertTrue(answer(server, "GET /v1/usage HTTP/1.1\r\nHost: example.com:47613\r\n\r\n").hasPrefix("HTTP/1.1 400"))
+
+        XCTAssertTrue(answer(server, request + "\r\n").hasPrefix("HTTP/1.1 200"))
+        let tag = try XCTUnwrap(source.latest(patience: 0)?.tag)
+        XCTAssertTrue(answer(server, request + "If-None-Match: \(tag)\r\n\r\n").hasPrefix("HTTP/1.1 304"))
+    }
+
+    func testAFirstCountThatIsStillRunningGivesNothingYet() {
+        XCTAssertNil(SharedUsageSource { _ in }.latest(patience: 0.05))
+    }
+
+    func testSocketCarriesARequestAndStopsWhenClosed() async throws {
+        let port = UInt16.random(in: 50_000...60_000)
+        let listener = try XCTUnwrap(TCPSocket.listen(address: "127.0.0.1", port: port))
+        let ended = expectation(description: "The server loop ends")
+        let records = [record("a")]
+        let server = MachineServer(source: SharedUsageSource { $0.publish(records) })
+        Thread {
+            while let (connection, peer) = listener.accept() {
+                XCTAssertTrue(peer.hasPrefix("127.0.0.1:"))
+                connection.send(server.respond(to: String(decoding: connection.receive(upTo: 4_096), as: UTF8.self), isAllowed: { true }))
+                connection.close()
+            }
+            ended.fulfill()
+        }.start()
+
+        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)\(MachineServer.path)"))
+        let first = await MachineDirectory.download(url, tag: nil)
+        XCTAssertEqual(first?.status, 200)
+        XCTAssertEqual(try JSONDecoder().decode(MachineUsage.self, from: XCTUnwrap(first?.body)).statsRecords.count, 1)
+        let second = await MachineDirectory.download(url, tag: first?.tag)
+        XCTAssertEqual(second?.status, 304)
+
+        listener.close()
+        await fulfillment(of: [ended], timeout: 5)
+    }
+
+    // MARK: Directory
+
+    func testAMachineThatIsOffKeepsItsLastUsageUntilRemoved() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)/machines.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let body = try JSONEncoder().encode(MachineUsage(records: [record("a")]))
+
+        func status(_ peers: [Tailscale.Peer]) -> Tailscale.Status {
+            Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: false, peers: peers)
+        }
+        func peer(isOnline: Bool) -> Tailscale.Peer {
+            Tailscale.Peer(id: "n2", name: "server", host: "server.tail1.ts.net", os: "linux", isOnline: isOnline)
+        }
+        func directory(_ peers: [Tailscale.Peer], _ answer: (status: Int, tag: String?, body: Data)?) -> MachineDirectory {
+            let status = status(peers)
+            return MachineDirectory(fileURL: file, network: { status }, fetch: { _, _ in answer })
+        }
+
+        let unset = await directory([peer(isOnline: true)], nil).refresh()
+        XCTAssertEqual(unset.machines.map(\.state), [.notSetUp])
+        let ready = await directory([peer(isOnline: true)], (200, "\"t\"", body)).refresh()
+        XCTAssertEqual(ready.machines.map(\.state), [.ready])
+        let newer = await directory([peer(isOnline: true)], (200, nil, Data(#"{"version":2,"rows":[]}"#.utf8))).refresh()
+        XCTAssertEqual(newer.machines.map(\.state), [.incompatible])
+        let off = await directory([peer(isOnline: false)], nil).refresh()
+        XCTAssertEqual(off.machines.map(\.state), [.offline])
+        XCTAssertEqual(off.machines.first?.usage?.statsRecords.count, 1)
+
+        let gone = directory([], nil)
+        let left = await gone.refresh()
+        XCTAssertEqual(left.machines.compactMap(\.usage).count, 1)
+        let removed = await gone.remove("n2")
+        XCTAssertTrue(removed.isEmpty)
+        let reopened = await directory([], nil).saved()
+        XCTAssertTrue(reopened.isEmpty)
+    }
+
+    func testRefreshSaysWhenTailscaleIsNotConnected() async {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)/machines.json")
+        let directory = MachineDirectory(fileURL: file, network: { nil }, fetch: { _, _ in nil })
+        let result = await directory.refresh()
+        XCTAssertFalse(result.isConnected)
+    }
+}

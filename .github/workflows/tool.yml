@@ -1,0 +1,85 @@
+name: Tool
+
+# Tests and builds `slopusage`, the Linux and Windows tool. CI runs it on every change, and a release
+# publishes what it builds.
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      ref:
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    container: swift:6.4.4
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Test
+        run: swift test
+
+      # One file with everything in it, so it runs on any distribution.
+      - name: Install the Static Linux SDK
+        run: >
+          swift sdk install
+          https://download.swift.org/swift-6.4.4-release/static-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
+          --checksum 3360d7f1266fa76c74dd5ab91faab000486d536b3fcebea7166e36580c398e2c
+
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: script/build_tool.sh "$VERSION"
+
+      - name: Check it starts
+        run: |
+          tar -xzf dist/slopusage-linux-x86_64.tar.gz -C /tmp
+          /tmp/slopusage version
+          /tmp/slopusage stats
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tool-linux
+          path: dist/slopusage-linux-*
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: compnerd/gha-setup-swift@9ff1ee4c44888c5817fc14d1b257ac8cabb4935f
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+
+      - name: Test
+        run: swift test
+
+      # It also starts the built tool.
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: script/build_tool.ps1 $env:VERSION
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tool-windows
+          path: dist/slopusage-windows-*
+          if-no-files-found: error
