@@ -3,6 +3,27 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.10.1</title>
+            <pubDate>Tue, 29 Dec 2026 12:02:36 +0000</pubDate>
+            <sparkle:version>961</sparkle:version>
+            <sparkle:shortVersionString>0.10.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### Improved
+- **Easier to find settings**: Settings has a new **Stats** tab, with Machines at the top and local log scanning below it. Both were in Advanced.
+- Privacy Mode is now in General, and Theme and Time Format are in Display.
+- New screenshots of every main tab in the README.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.10.0...v0.10.1](https://github.com/thejoaosv/slopusage/compare/v0.10.0...v0.10.1)
+
+- [f11d06a](https://github.com/thejoaosv/slopusage/commit/f11d06a24b456495d6055a4119a560d247ee7c7e) Give Stats and Machines their own Settings tab, and retake the screenshots by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.10.1/SlopUsage-0.10.1.dmg" length="19889596" type="application/octet-stream" sparkle:edSignature="CqG/HjwytETQE4ckVLfpMUfs5v2b7ryGBb3jb8uIfY7hdvUc/RVwLeezUlyy2ac/bwc0SIjB7NlAyR4TCbK7Cw=="/>
+        </item>
+        <item>
             <title>0.10.0</title>
             <pubDate>Tue, 29 Dec 2026 11:06:26 +0000</pubDate>
             <sparkle:version>960</sparkle:version>
