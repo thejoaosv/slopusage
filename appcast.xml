@@ -3,6 +3,26 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.12.2</title>
+            <pubDate>Tue, 29 Dec 2026 18:31:18 +0000</pubDate>
+            <sparkle:version>967</sparkle:version>
+            <sparkle:shortVersionString>0.12.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### New
+- When another of your machines runs an older SlopUsage, a blue arrow button shows at the bottom of the panel. Click it to update them all, and **Machines** opens to show how each one goes.
+- Opening the panel now checks which version your machines run, so an outdated one shows within seconds.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.12.1...v0.12.2](https://github.com/thejoaosv/slopusage/compare/v0.12.1...v0.12.2)
+
+- [b2b6083](https://github.com/thejoaosv/slopusage/commit/b2b60834a24e1ea135c7a31dcbe2778ecd29f3e2) Offer to update the other machines from the footer by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.12.2/SlopUsage-0.12.2.dmg" length="22421135" type="application/octet-stream" sparkle:edSignature="IY9BDOW6l9qCWAEFdkg2LXWkv1s+dpEmlwSkAJhlXgYAughfxGFbSlOrf9dYAQ/TnLDstDdfzdhNNIibcAGxDA=="/>
+        </item>
+        <item>
             <title>0.12.1</title>
             <pubDate>Tue, 29 Dec 2026 17:25:31 +0000</pubDate>
             <sparkle:version>966</sparkle:version>
