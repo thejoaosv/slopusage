@@ -1,0 +1,32 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>SlopUsage</title>
+        <item>
+            <title>0.9.0</title>
+            <pubDate>Tue, 29 Dec 2026 02:56:54 +0000</pubDate>
+            <sparkle:version>955</sparkle:version>
+            <sparkle:shortVersionString>0.9.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[The first release of SlopUsage, a fork of [OpenUsage](https://github.com/robinebers/openusage) 0.8.3.
+
+### New
+- **Stats tab**: streaks, tokens, spend at API prices, peak days, your most used providers and models, and a 16-week heatmap.
+- **Local logs**: Stats counts Claude Code, Codex, GitHub Copilot CLI, OpenCode, Antigravity, Pi, Muse and Grok. You can turn this off in Settings → Advanced.
+- **Stats card**: copy a picture of your stats to share.
+- **Liquid Glass**: glass footer buttons and tab selector on macOS 26, plus a slightly see-through panel on macOS 27.
+- **New name and logo**.
+
+### Changed
+- Removed all analytics and crash reporting.
+
+### Good to know
+- SlopUsage installs next to OpenUsage and doesn't take over its accounts, so add yours again in the app.
+- The first Stats scan can take several minutes if you have a lot of logs.
+- Requires macOS 15 or later, on Apple silicon or Intel.
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.9.0/SlopUsage-0.9.0.dmg" length="19268610" type="application/octet-stream" sparkle:edSignature="7aNxoR8RgSlnm7rWxaW/oSXT3/pGY2gTwBVTyn4CGIRQyh2nNz73GczcQXp5ygJSu2tzVoUHuGYP1qHseiRWAQ=="/>
+        </item>
+    </channel>
+</rss>
