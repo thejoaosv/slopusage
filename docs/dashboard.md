@@ -166,6 +166,8 @@ opens the update window, and ✕ hides the card until the next check. See
   like `dev (abc1234)`.
 - On Priority, a button copies the tab as a PNG, leaving emails out the same way.
 - **Customize** appears only on All Usage. Use it to hide and reorder rows.
+- A blue arrow button appears when another of your machines runs an older SlopUsage. Click it to
+  [update them all](machines.md#update-all-at-once).
 - The gear menu has **Accounts**, **Settings**, **Check for Updates…**, **Report an Issue…**,
   **About SlopUsage**, and **Quit SlopUsage**.
 

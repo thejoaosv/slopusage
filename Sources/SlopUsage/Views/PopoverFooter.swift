@@ -18,14 +18,23 @@ struct PopoverFooter: View {
                     footerIdentity
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .overlay(alignment: .trailing) {
-                            ZStack { if hasTabAction { tabButton.transition(.opacity) } }
-                                .animation(Motion.navigation, value: popover.dashboardTab)
+                            HStack(spacing: 8) {
+                                if offersMachineUpdate { machineUpdateButton.transition(.opacity) }
+                                if hasTabAction { tabButton.transition(.opacity) }
+                            }
+                            .animation(Motion.navigation, value: popover.dashboardTab)
+                            .animation(Motion.navigation, value: offersMachineUpdate)
                         }
                         // The button animates its width alone, while the footer jumps with the panel's height.
                         .geometryGroup()
                     optionsMenu
                 }
                 .padding(.horizontal, 4)
+                .task(id: popover.popoverShown) {
+                    guard popover.popoverShown else { return }
+                    container.stats.sharing.refresh()
+                    await container.machineUpdates.check()
+                }
             } else if screen == .accounts, popover.accountsPage == .list {
                 addAccountButton
                     .transition(.asymmetric(insertion: .opacity.animation(Motion.navigation), removal: .identity))
@@ -60,6 +69,32 @@ struct PopoverFooter: View {
 
     private var liveBoard: PriorityBoard {
         dataStore.priorityBoard(in: layout.displayGroups, now: Date(), hidingEmails: !container.hideFromScreenShare.isEnabled)
+    }
+
+    /// The update banner updates the other machines too, so only one of the two shows.
+    private var offersMachineUpdate: Bool {
+        let updates = container.machineUpdates
+        return updates.isRunning || (!updates.outdated.isEmpty && updater.availableUpdateVersion == nil)
+    }
+
+    private var machineUpdateButton: some View {
+        let updating = container.machineUpdates.isRunning
+        return Button { container.updateAllMachines() } label: {
+            Group {
+                if updating {
+                    MotionAwareProgressView(controlSize: .mini)
+                } else {
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+            }
+            .frame(width: 26, height: 26)
+            .glassControl(in: Circle(), tint: updating ? nil : .accentColor)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(updating ? "Updating SlopUsage…" : "Update All Machines")
     }
 
     private var hasTabAction: Bool {

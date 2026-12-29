@@ -172,6 +172,12 @@ final class AppContainer {
         await stats.refresh(force: true)
     }
 
+    /// Opens Machines, which shows how each update goes. While one runs, that is all it does.
+    func updateAllMachines() {
+        popover.toggle(.machines)
+        Task { await machineUpdates.updateAll() }
+    }
+
     func startRefreshing() {
         guard refreshTask == nil else { return }
         // The loop holds what it reads, never the container, so releasing the container ends it.

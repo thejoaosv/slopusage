@@ -46,8 +46,11 @@ version. A machine's **…** menu can:
 
 When a machine runs an older version, **Machines** shows **Update Available**. **Update All** updates
 every machine that is on at the same time, each showing its own progress. This Mac goes last, because
-SlopUsage restarts to update. The dashboard's update banner offers the same as **Update All Machines**
-when other machines are behind too.
+SlopUsage restarts to update.
+
+The dashboard offers the same. A blue arrow button at the bottom shows when only other machines are
+behind, and opens **Machines** as it starts the update. When this Mac is behind too, the update banner
+has **Update All Machines** instead.
 
 - A machine that fails says why, and the others carry on. After five minutes without the new version, it
   counts as failed.

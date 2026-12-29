@@ -325,6 +325,42 @@ extension DashboardLiveLayoutTests {
         try await waitUntil { self.control("Install Update", in: host, role: .button) != nil }
     }
 
+    func testTheFooterUpdatesOtherMachinesWhileThisMacIsUpToDate() async throws {
+        NSApplication.shared.setValue(true, forKey: "accessibilityEnhancedUserInterface")
+        addTeardownBlock { @MainActor in NSApp.setValue(false, forKey: "accessibilityEnhancedUserInterface") }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let peer = Tailscale.Peer(id: "a", name: "server", host: "a", os: "linux", isOnline: true)
+        let status = Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: false, peers: [peer])
+        let directory = MachineDirectory(fileURL: folder.appendingPathComponent("machines.json"), network: { status }, fetch: {
+            .init(status: $0.httpMethod == "POST" ? 501 : 503, version: "1.0.0")
+        })
+        let defaults = isolatedDefaults()
+        let app = AppContainer(
+            accounts: AccountStore(defaults: defaults, vault: InMemoryCredentialVault()), defaults: defaults,
+            http: RoutingHTTPClient { _ in HTTPResponse(statusCode: 200, headers: [:], body: Data("2.0.0".utf8)) },
+            sharing: MachineSharing(defaults: defaults, directory: directory, makeServer: { _ in nil })
+        )
+        app.stats.sharing.setEnabled(true)
+        let updater = UpdaterController()
+        let footer = PopoverFooter(screen: .dashboard)
+            .frame(width: PanelMetrics.width)
+            .slopUsageEnvironment(app, updater: updater)
+            .animationReduction(true)
+        let (_, host) = show(footer)
+        app.popover.popoverShown = true
+        try await waitUntil { self.control("Update All Machines", in: host, role: .button) != nil }
+
+        updater.availableUpdateVersion = "2.0.0"
+        try await waitUntil { self.control("Update All Machines", in: host) == nil }
+        updater.availableUpdateVersion = nil
+        try await waitUntil { self.control("Update All Machines", in: host) != nil }
+
+        try press("Update All Machines", in: host, role: .button)
+        XCTAssertEqual(app.popover.screen, .machines)
+        try await waitUntil { if case .failed = app.machineUpdates.phases["a"] { true } else { false } }
+    }
+
     func testCustomizeShowsAndHidesRowsAndKeepsHiddenOnesListed() async throws {
         let (app, personal, _, _) = try menuBarFixture()
         let layout = app.layout
