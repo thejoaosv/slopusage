@@ -308,24 +308,7 @@ extension DashboardLiveLayoutTests {
         XCTAssertNotNil(control("Customize", in: host), "It is where hidden rows are shown again.")
     }
 
-    func testCustomizeHidesAPendingUpdateUntilDone() async throws {
-        let (app, _, _, _) = try menuBarFixture()
-        let updater = UpdaterController()
-        updater.availableUpdateVersion = "0.8.1"
-        let dashboard = DashboardView()
-            .defaultAppStorage(isolatedDefaults())
-            .slopUsageEnvironment(app, updater: updater)
-            .animationReduction(true)
-        let (_, host) = show(dashboard, in: .titled, size: CGSize(width: PanelMetrics.width, height: 600))
-        try await waitUntil { self.control("Install Update", in: host, role: .button) != nil }
-        try press("Customize", in: host, role: .button)
-        try await waitUntil { self.control("Install Update", in: host) == nil && self.control("Weekly", in: host, role: .checkBox) != nil }
-        XCTAssertEqual(updater.availableUpdateVersion, "0.8.1")
-        try press("Done", in: host, role: .button)
-        try await waitUntil { self.control("Install Update", in: host, role: .button) != nil }
-    }
-
-    func testTheFooterUpdatesOtherMachinesWhileThisMacIsUpToDate() async throws {
+    func testTheFooterOffersAnUpdateWhicheverMachineIsBehind() async throws {
         NSApplication.shared.setValue(true, forKey: "accessibilityEnhancedUserInterface")
         addTeardownBlock { @MainActor in NSApp.setValue(false, forKey: "accessibilityEnhancedUserInterface") }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)")
@@ -341,24 +324,42 @@ extension DashboardLiveLayoutTests {
             http: RoutingHTTPClient { _ in HTTPResponse(statusCode: 200, headers: [:], body: Data("2.0.0".utf8)) },
             sharing: MachineSharing(defaults: defaults, directory: directory, makeServer: { _ in nil })
         )
-        app.stats.sharing.setEnabled(true)
         let updater = UpdaterController()
+        var updatedThisMac = false
+        app.machineUpdates.canUpdateThisMac = { true }
+        app.machineUpdates.hasFoundUpdate = { updater.availableUpdateVersion != nil }
+        app.machineUpdates.updateThisMac = { _ in updatedThisMac = true }
         let footer = PopoverFooter(screen: .dashboard)
             .frame(width: PanelMetrics.width)
             .slopUsageEnvironment(app, updater: updater)
             .animationReduction(true)
         let (_, host) = show(footer)
         app.popover.popoverShown = true
-        try await waitUntil { self.control("Update All Machines", in: host, role: .button) != nil }
+        try await waitUntil { self.control("Options", in: host) != nil }
+        func offers(_ name: String) -> Bool { control(name, in: host, role: .button) != nil }
+        XCTAssertFalse(offers("Update") || offers("Update All Machines"))
 
         updater.availableUpdateVersion = "2.0.0"
-        try await waitUntil { self.control("Update All Machines", in: host) == nil }
-        updater.availableUpdateVersion = nil
-        try await waitUntil { self.control("Update All Machines", in: host) != nil }
+        try await waitUntil { offers("Update") }
 
+        app.stats.sharing.setEnabled(true)
+        app.popover.popoverShown = false
+        try await Task.sleep(for: .milliseconds(80))
+        app.popover.popoverShown = true
+        try await waitUntil { offers("Update All Machines") }
+
+        updater.availableUpdateVersion = nil
+        app.machineUpdates.canUpdateThisMac = { false }
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(offers("Update All Machines"), "Only the other machine is behind.")
+
+        updater.availableUpdateVersion = "2.0.0"
+        app.machineUpdates.canUpdateThisMac = { true }
         try press("Update All Machines", in: host, role: .button)
         XCTAssertEqual(app.popover.screen, .machines)
-        try await waitUntil { if case .failed = app.machineUpdates.phases["a"] { true } else { false } }
+        try await waitUntil { updatedThisMac }
+        XCTAssertNotNil(app.machineUpdates.phases["a"], "The other machine was asked first.")
+        try await waitUntil { offers("Updating SlopUsage…") }
     }
 
     func testCustomizeShowsAndHidesRowsAndKeepsHiddenOnesListed() async throws {

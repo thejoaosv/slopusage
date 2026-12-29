@@ -3,8 +3,8 @@ import SwiftUI
 import XCTest
 @testable import SlopUsage
 
-/// Where the app offers updates: the Options menu's Check for Updates…, the Settings Updates section, and
-/// the dashboard's Update Available banner.
+/// Where the app offers updates: the Options menu's Check for Updates…, and the Settings Updates section.
+/// The footer's update button is in `DashboardLiveLayoutTests`.
 @MainActor
 final class UpdateControlsTests: QuietWindowTestCase {
     /// Opens the real menu, which shows on a screen for one pass of its tracking loop.
@@ -27,12 +27,6 @@ final class UpdateControlsTests: QuietWindowTestCase {
             XCTAssertEqual(switches.count, 3, "Launch at Login, Check Automatically and Beta Updates (active: \(active))")
             XCTAssertEqual(switches.dropFirst().map(\.isEnabled), [active, active], "the update switches follow isActive")
         }
-    }
-
-    func testTheDashboardShowsTheBannerForAnAvailableUpdate() async throws {
-        let without = try await dashboardHeight(availableUpdate: nil)
-        let with = try await dashboardHeight(availableUpdate: "0.8.1")
-        XCTAssertGreaterThan(with - without, 60, "the Update Available banner tops the dashboard")
     }
 
     /// Clicks the footer's round Options button and reads the menu AppKit tracks. The click blocks in the
@@ -87,29 +81,5 @@ final class UpdateControlsTests: QuietWindowTestCase {
         try await Task.sleep(for: .milliseconds(200))
         host.layoutSubtreeIfNeeded()
         return controls(in: host).filter { $0 is NSSwitch }
-    }
-
-    private func dashboardHeight(availableUpdate: String?) async throws -> CGFloat {
-        let container = makeContainer()
-        let updater = UpdaterController()
-        updater.availableUpdateVersion = availableUpdate
-        let dashboard = DashboardView()
-            .environment(\.reduceAnimations, true)
-            .slopUsageEnvironment(container, updater: updater)
-        return try await documentHeight(of: dashboard)
-    }
-
-    private func documentHeight(of view: some View) async throws -> CGFloat {
-        let (window, host) = show(view, size: CGSize(width: PanelMetrics.width, height: 500))
-        defer { window.close() }
-        var height: CGFloat = 0
-        try await waitUntil {
-            host.layoutSubtreeIfNeeded()
-            height = scrollViews(in: host).first?.documentView?.frame.height ?? 0
-            return height > 0
-        }
-        try await Task.sleep(for: .milliseconds(200))
-        host.layoutSubtreeIfNeeded()
-        return scrollViews(in: host).first?.documentView?.frame.height ?? height
     }
 }

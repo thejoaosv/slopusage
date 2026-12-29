@@ -1720,16 +1720,6 @@
         }
       }
     },
-    "Dismiss" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭"
-          }
-        }
-      }
-    },
     "Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2272,16 +2262,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请安装 Antigravity CLI（agy）1.5.22 或更高版本后重试。"
-          }
-        }
-      }
-    },
-    "Install Update" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "安装更新"
           }
         }
       }
@@ -4432,16 +4412,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SlopUsage %@"
-          }
-        }
-      }
-    },
-    "SlopUsage %@ is ready to download." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage %@ 已可下载。"
           }
         }
       }

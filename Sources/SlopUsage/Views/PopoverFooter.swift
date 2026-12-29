@@ -19,11 +19,11 @@ struct PopoverFooter: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .overlay(alignment: .trailing) {
                             HStack(spacing: 8) {
-                                if offersMachineUpdate { machineUpdateButton.transition(.opacity) }
+                                if offersUpdate { updateButton.transition(.opacity) }
                                 if hasTabAction { tabButton.transition(.opacity) }
                             }
                             .animation(Motion.navigation, value: popover.dashboardTab)
-                            .animation(Motion.navigation, value: offersMachineUpdate)
+                            .animation(Motion.navigation, value: offersUpdate)
                         }
                         // The button animates its width alone, while the footer jumps with the panel's height.
                         .geometryGroup()
@@ -71,14 +71,12 @@ struct PopoverFooter: View {
         dataStore.priorityBoard(in: layout.displayGroups, now: Date(), hidingEmails: !container.hideFromScreenShare.isEnabled)
     }
 
-    /// The update banner updates the other machines too, so only one of the two shows.
-    private var offersMachineUpdate: Bool {
-        let updates = container.machineUpdates
-        return updates.isRunning || (!updates.outdated.isEmpty && updater.availableUpdateVersion == nil)
+    private var offersUpdate: Bool {
+        container.machineUpdates.isUpdating || container.machineUpdates.hasUpdates
     }
 
-    private var machineUpdateButton: some View {
-        let updating = container.machineUpdates.isRunning
+    private var updateButton: some View {
+        let updating = container.machineUpdates.isUpdating
         return Button { container.updateAllMachines() } label: {
             Group {
                 if updating {
@@ -94,7 +92,7 @@ struct PopoverFooter: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(updating ? "Updating SlopUsage…" : "Update All Machines")
+        .accessibilityLabel(updating ? "Updating SlopUsage…" : container.machineUpdates.outdated.isEmpty ? "Update" : "Update All Machines")
     }
 
     private var hasTabAction: Bool {

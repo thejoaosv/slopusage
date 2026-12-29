@@ -23,8 +23,6 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
     private var driver: UserDriver?
     private var canCheckObservation: AnyCancellable?
     @ObservationIgnored private var installFailed: ((String) -> Void)?
-    /// The version whose banner the user closed. A newer one shows again.
-    @ObservationIgnored private var closedVersion: String?
 
     var isActive = false
     var canCheckForUpdates = false
@@ -99,16 +97,10 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
         return true
     }
 
-    /// Shows the banner for an update a scheduled check found.
-    func offer(_ version: String) {
-        guard version != closedVersion else { return }
+    /// Shows the footer's update button and the menu bar's dot for an update a scheduled check found.
+    private func offer(_ version: String) {
         availableUpdateVersion = version
-        AppLog.info(.updates, "scheduled check found \(version); showing in-app banner")
-    }
-
-    func closeBanner() {
-        closedVersion = availableUpdateVersion
-        availableUpdateVersion = nil
+        AppLog.info(.updates, "scheduled check found \(version); offering it in the app")
     }
 
     /// The app runs as an accessory (no Dock icon), so Sparkle's update window would open behind
@@ -165,12 +157,6 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
         }
     }
 
-    nonisolated func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
-        MainActor.assumeIsolated {
-            availableUpdateVersion = nil
-        }
-    }
-
     nonisolated func standardUserDriverWillFinishUpdateSession() {
         MainActor.assumeIsolated {
             NSApp.setActivationPolicy(.accessory)
@@ -180,7 +166,7 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
 }
 
 /// Sparkle's own windows, except that the user may have already said yes, and that an update a scheduled
-/// check found only shows the banner: for a dockless app macOS would put Sparkle's window behind everything.
+/// check found only shows in the app: for a dockless app macOS would put Sparkle's window behind everything.
 private final class UserDriver: SPUStandardUserDriver {
     var foundInBackground: (String) -> Void = { _ in }
     private var installsWithoutAsking = false

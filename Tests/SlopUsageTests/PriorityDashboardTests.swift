@@ -15,7 +15,7 @@ final class PriorityDashboardTests: QuietWindowTestCase {
     }
 
     /// The popover with accounts tall enough to scroll, where only the last one has a limit in trouble.
-    private func hostDashboard(tab: DashboardTab, pendingUpdate: String? = nil) -> Hosted {
+    private func hostDashboard(tab: DashboardTab) -> Hosted {
         let defaults = isolatedDefaults()
         let store = AccountStore(defaults: defaults, vault: InMemoryCredentialVault())
         let accounts = ["One", "Two", "Three", "Four", "Five", "Six"].map {
@@ -32,13 +32,11 @@ final class PriorityDashboardTests: QuietWindowTestCase {
             )
         }
         let frames = ReorderFrames()
-        let updater = UpdaterController()
-        updater.availableUpdateVersion = pendingUpdate
         let view = DashboardView()
             .defaultAppStorage(defaults)
             .onPreferenceChange(ReorderFramePreferenceKey.self) { frames.byID = $0 }
             .environment(\.reduceAnimations, true)
-            .slopUsageEnvironment(container, updater: updater)
+            .slopUsageEnvironment(container, updater: UpdaterController())
             .environment(\.colorScheme, .light)
         let (window, host) = show(view, in: .titled, size: CGSize(width: PanelMetrics.width, height: 300))
         return Hosted(window: window, host: host, defaults: defaults, popover: container.popover, frames: frames, accounts: accounts)
@@ -55,15 +53,7 @@ final class PriorityDashboardTests: QuietWindowTestCase {
     }
 
     func testCustomizingKeepsTheSameReadingInView() async throws {
-        try await assertReadingStaysInView(pendingUpdate: nil)
-    }
-
-    func testCustomizingKeepsTheSameReadingInViewWithAPendingUpdate() async throws {
-        try await assertReadingStaysInView(pendingUpdate: "0.8.1")
-    }
-
-    private func assertReadingStaysInView(pendingUpdate: String?) async throws {
-        let hosted = hostDashboard(tab: .allUsage, pendingUpdate: pendingUpdate)
+        let hosted = hostDashboard(tab: .allUsage)
         let reading = hosted.accounts[3] + ".weekly"
         try await waitUntil { hosted.frames.byID[reading] != nil }
         let top = try XCTUnwrap(hosted.frames.byID[reading]).minY

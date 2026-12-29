@@ -152,13 +152,6 @@ Screenshot**, to copy a PNG of its card. On one account in a card of several, it
 account. Emails are left out, or every account name is blurred with
 [Privacy Mode](privacy.md#privacy-mode) on.
 
-## Update banner
-
-When a scheduled check finds a new version, an **Update Available** card shows above the provider
-cards. **Customize** hides it until you click **Done**. **Install Update**
-opens the update window, and ✕ hides the card until the next check. See
-[Updates](updates.md).
-
 ## Footer
 
 - **SlopUsage** and the version, like `SlopUsage 0.8.0`, sit over **Next update in …**, which counts
@@ -166,8 +159,9 @@ opens the update window, and ✕ hides the card until the next check. See
   like `dev (abc1234)`.
 - On Priority, a button copies the tab as a PNG, leaving emails out the same way.
 - **Customize** appears only on All Usage. Use it to hide and reorder rows.
-- A blue arrow button appears when another of your machines runs an older SlopUsage. Click it to
-  [update them all](machines.md#update-all-at-once).
+- A blue arrow button appears when SlopUsage has an update for this Mac, for another of your
+  [machines](machines.md#update-all-at-once), or for both. Click it to update all of them. See
+  [Updates](updates.md).
 - The gear menu has **Accounts**, **Settings**, **Check for Updates…**, **Report an Issue…**,
   **About SlopUsage**, and **Quit SlopUsage**.
 

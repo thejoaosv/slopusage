@@ -95,7 +95,7 @@ private struct MachineUpdateCard: View {
     let updates: MachineUpdates
 
     var body: some View {
-        if updates.isRunning || updates.thisMacPhase == .updating {
+        if updates.isUpdating {
             let waitsForOthers = updates.isRunning && updates.includesThisMac
             DashboardBannerCard(
                 symbol: "arrow.down.circle",

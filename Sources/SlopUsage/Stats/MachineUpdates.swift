@@ -54,6 +54,9 @@ final class MachineUpdates {
         return hasFoundUpdate() || latest.map { ReleaseVersion.isNewer($0, than: currentVersion) } == true
     }
 
+    var hasUpdates: Bool { isThisMacOutdated || !outdated.isEmpty }
+    var isUpdating: Bool { isRunning || thisMacPhase == .updating }
+
     func isOutdated(_ machine: Machine) -> Bool {
         guard let latest, let version = machine.version, [.ready, .counting, .incompatible].contains(machine.state) else { return false }
         return ReleaseVersion.isNewer(latest, than: version)

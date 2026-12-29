@@ -7,8 +7,6 @@ struct DashboardContentView: View {
     @Binding var scrollPosition: ScrollPosition
     @State private var scrollOffset: CGFloat = 0
 
-    @Environment(UpdaterController.self) private var updater
-
     /// Half the space on each side of the content: it and the bar beside it each hold this much.
     static let barGap: CGFloat = 7
 
@@ -22,11 +20,6 @@ struct DashboardContentView: View {
         PopoverScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
-                    if !customizing, let version = updater.availableUpdateVersion {
-                        UpdateBannerCard(version: version)
-                            .padding(.bottom, PanelMetrics.sectionSpacing)
-                            .transition(.scale(scale: 0.95).combined(with: .opacity))
-                    }
                     if !customizing { WrappedBanner() }
                 }
                 .onGeometryChange(for: BannerLayout.self) {
@@ -37,7 +30,6 @@ struct DashboardContentView: View {
                 }
                 widgetContent
             }
-            .animation(Motion.spring, value: updater.availableUpdateVersion)
             .padding(.horizontal, PanelMetrics.margin)
             .padding(.vertical, Self.barGap)
             .frame(maxWidth: .infinity, alignment: .leading)
