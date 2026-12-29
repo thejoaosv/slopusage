@@ -45,7 +45,7 @@ struct TCPSocket: Sendable {
         let result = TCPSocket(handle: handle)
         #if os(Windows)
         // On Windows, reusing an address would let another program take over the port.
-        result.set(SO_EXCLUSIVEADDRUSE, Int32(1))
+        result.set(~SO_REUSEADDR, Int32(1)) // SO_EXCLUSIVEADDRUSE, a macro Swift can't import.
         #else
         result.set(SO_REUSEADDR, Int32(1))
         #endif
@@ -121,7 +121,7 @@ struct TCPSocket: Sendable {
                 #elseif canImport(Darwin)
                 let count = Darwin.send(handle, start, bytes.count - sent, 0)
                 #elseif canImport(Glibc)
-                let count = Glibc.send(handle, start, bytes.count - sent, Int32(MSG_NOSIGNAL.rawValue))
+                let count = Glibc.send(handle, start, bytes.count - sent, Int32(MSG_NOSIGNAL))
                 #else
                 let count = Musl.send(handle, start, bytes.count - sent, Int32(MSG_NOSIGNAL))
                 #endif
