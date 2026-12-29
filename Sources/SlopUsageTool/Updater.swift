@@ -1,9 +1,8 @@
 import Foundation
 
-/// Keeps the installed tool current by running the installer again, the same way the user did.
+/// Keeps the installed tool current. On Linux it runs the installer again, the same way the user did.
 enum Updater {
     private static let testURL = ProcessInfo.processInfo.environment["SLOPUSAGE_DOWNLOAD_URL"]
-    private static let installers = testURL ?? "https://thejoaosv.github.io/slopusage"
 
     /// The installer restarts the tool through systemd. Without it, a new version would never start.
     static let isSupported: Bool = {
@@ -22,6 +21,9 @@ enum Updater {
         guard isSupported else { return }
         Task.detached(priority: .utility) {
             try? await Task.sleep(for: .seconds(10 * 60))
+            #if os(Windows)
+            WindowsUpdate.cleanUp()
+            #endif
             while true {
                 await check(allowedLogin: allowedLogin)
                 try? await Task.sleep(for: .seconds(6 * 60 * 60))
@@ -42,7 +44,7 @@ enum Updater {
         }
         guard isFirst else { return }
         AppLog.warn(.cache, "updating from \(ToolVersion.current) to \(latest)")
-        install(allowedLogin: allowedLogin)
+        await install(latest, allowedLogin: allowedLogin)
     }
 
     /// A Tailscale login, which goes into the installer's command line.
@@ -53,29 +55,42 @@ enum Updater {
         }
     }
 
-    /// Starts the installer, which stops this process once the new version is in place.
-    private static func install(allowedLogin: String?) {
-        let process = Process()
-        #if os(Windows)
-        let script = "& ([scriptblock]::Create((irm '\(installers)/install.ps1' -UseBasicParsing)))"
-            + (allowedLogin.map { " -Allow '\($0)'" } ?? "")
-        let encoded = Data(script.utf16.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }).base64EncodedString()
-        let system = ProcessInfo.processInfo.environment["SystemRoot"] ?? "C:\\Windows"
-        process.executableURL = URL(fileURLWithPath: system + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
-        // Through a second PowerShell, because Windows ends a process's own children with it.
-        process.arguments = ["-NoProfile", "-Command", """
-        Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','\(encoded)'
-        """]
-        #else
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", #"curl -fsSL "$0" | sh -s -- "$@""#, "\(installers)/install.sh"]
-            + (allowedLogin.map { ["--allow", $0] } ?? [])
-        #endif
+    /// Moves files one by one, because Windows can't rename the folder of a program that is running. When one
+    /// can't move, the old files go back.
+    static func replaceFiles(in folder: URL, with new: URL, movingOldTo old: URL) throws {
+        let files = FileManager.default
+        var moves: [(from: URL, to: URL)] = []
+        func move(from source: URL, to target: URL) throws {
+            for name in try files.contentsOfDirectory(atPath: source.path) {
+                let move = (from: source.appendingPathComponent(name), to: target.appendingPathComponent(name))
+                try files.moveItem(at: move.from, to: move.to)
+                moves.append(move)
+            }
+        }
         do {
+            try move(from: folder, to: old)
+            try move(from: new, to: folder)
+        } catch {
+            for move in moves.reversed() { try? files.moveItem(at: move.to, to: move.from) }
+            throw error
+        }
+    }
+
+    /// Installs the newest version and starts it in place of this one.
+    private static func install(_ version: String, allowedLogin: String?) async {
+        do {
+            #if os(Windows)
+            try await WindowsUpdate.install(version, from: testURL ?? "https://github.com/thejoaosv/slopusage/releases/latest/download", allowedLogin: allowedLogin)
+            #else
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", #"curl -fsSL "$0" | sh -s -- "$@""#, "\(testURL ?? "https://thejoaosv.github.io/slopusage")/install.sh"]
+                + (allowedLogin.map { ["--allow", $0] } ?? [])
             try process.run()
             process.waitUntilExit()
+            #endif
         } catch {
-            AppLog.warn(.cache, "the update didn't start: \(error.logDescription)")
+            AppLog.warn(.cache, "the update failed: \(error.logDescription)")
         }
     }
 }

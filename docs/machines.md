@@ -29,7 +29,8 @@ The command installs `slopusage`, a small tool that starts with the machine and 
 background. It counts again only when one of your machines asks.
 
 It updates itself: ten minutes after it starts and every six hours, it looks for a new stable release and
-runs the same command again. On a Linux machine without systemd, run the command yourself.
+installs it. On a Linux machine without systemd, run the command again yourself. Do the same once on a
+Windows PC with 0.12.3 or older, where Microsoft Defender can block the update.
 
 ## Manage your machines
 
