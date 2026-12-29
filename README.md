@@ -15,7 +15,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
 - **Combined Data Sources**:
   - Incremental local log & database scanning (toggleable in **Settings → Advanced**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
-  - Persistent disk storage of OpenUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
+  - Persistent disk storage of SlopUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
 - **Upstream Telemetry Disabled**: replaces upstream PostHog telemetry with a no-op sink.
 
 ---
@@ -38,18 +38,14 @@ The beta keeps a separate layout so you can go back.
 
 ## Installation
 
-- **Homebrew:**
+SlopUsage has no published releases yet. Build it from source, then move `dist/SlopUsage.app` to your
+Applications folder:
 
-  ```sh
-  brew install --cask openusage
-  ```
+```sh
+BUNDLE_ID=com.thejoaosv.slopusage ./script/build_and_run.sh build
+```
 
-- **Direct download:** grab the latest universal DMG from the
-  [releases page](https://github.com/robinebers/openusage/releases/latest), open it, and drag
-  OpenUsage to your Applications folder.
-
-The app updates itself with signed, notarized [Sparkle](docs/updates.md) updates. Requires macOS 15
-(Sequoia) or later, on Apple Silicon or Intel.
+Requires macOS 15 (Sequoia) or later, on Apple Silicon or Intel.
 
 ## Supported Providers
 
@@ -58,7 +54,7 @@ The app updates itself with signed, notarized [Sparkle](docs/updates.md) updates
 - **[Grok Build](docs/providers.md#grok-build)**: total usage, model usage, extra usage, requests, credits, daily spend and tokens
 - **[Amp](docs/providers.md#amp)**: agent usage, orb hours, Amp Free, credits
 - **[Antigravity](docs/providers.md#antigravity)**: Gemini, Argon, and Claude/GPT limits via `agy` 1.5.22 or later.
-  OpenUsage supports mise installs. Each account uses its own private CLI profile.
+  SlopUsage supports mise installs. Each account uses its own private CLI profile.
 - **[Capy](docs/providers.md#capy)**: organization credits, reviews, machine minutes, and daily API value, tokens and top models
 - **[Copilot](docs/providers.md#copilot)**: credits, extra usage, chat, completions, organization billing, GitHub Enterprise on GHE.com
 - **[Devin](docs/providers.md#devin)**: daily and weekly quota, extra usage
@@ -72,9 +68,9 @@ The app updates itself with signed, notarized [Sparkle](docs/updates.md) updates
 - **[CLIProxyAPI hubs](docs/cliproxyapi.md)**: every Claude, ChatGPT, Devin, and Grok login on
   a [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) server
 
-Add your accounts from the app's Accounts screen. OpenUsage never reads other tools' credentials,
-files, or logs. See [Accounts](docs/accounts.md). Coming from 0.7.x? See
-[Upgrading from 0.7.x](docs/settings.md#upgrading-from-07x).
+Add your accounts from the app's Accounts screen. SlopUsage never reads other tools'
+credentials. The Stats tab reads their local usage logs, which you can turn off in Settings → Advanced.
+See [Accounts](docs/accounts.md). Coming from 0.7.x? See [Upgrading from 0.7.x](docs/settings.md#upgrading-from-07x).
 
 ## Features
 
@@ -98,7 +94,7 @@ files, or logs. See [Accounts](docs/accounts.md). Coming from 0.7.x? See
 - **Global shortcut.** Toggle the panel from anywhere.
 - **Languages.** Follows your macOS language; English and Simplified Chinese are supported.
 - **[Command line](docs/cli.md).** Print cached usage for enabled accounts as JSON. With
-  `openusage --refresh`, the running app reuses readings less than 60 seconds old and updates older ones.
+  `slopusage --refresh`, the running app reuses readings less than 60 seconds old and updates older ones.
   The command warns you when a provider's rate limit prevents an update.
 - **[Automatic updates](docs/updates.md).** Signed, notarized updates, with an optional beta channel.
 - **[Proxy support](docs/proxy.md).** Route provider requests through a SOCKS5, HTTP, or HTTPS proxy.
@@ -120,7 +116,7 @@ How everything works is in [docs/](docs/README.md).
 ./script/build_and_run.sh   # build and launch the dev app from dist/
 ```
 
-The dev app has its own bundle identifier, so it runs beside an installed OpenUsage. See
+The dev app has its own bundle identifier, so it runs beside an installed SlopUsage. See
 [debugging](docs/debugging.md).
 
 [AGENTS.md](AGENTS.md) has the build and test commands and the conventions. To learn the code, read
@@ -181,7 +177,7 @@ Pull requests are issue-first:
 3. Open your PR with `Fixes #123`.
 
 Automation closes external PRs that skip this. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report
-security issues privately per [SECURITY.md](SECURITY.md). The OpenUsage name and logo are covered by
-the [trademark policy](TRADEMARK.md).
+security issues privately per [SECURITY.md](SECURITY.md). The OpenUsage name and logo belong to the
+upstream project and are covered by its [trademark policy](TRADEMARK.md).
 
 </details>

@@ -2,7 +2,7 @@
 
 In **All Usage**, click **Customize** beside the gear to edit the list in place.
 
-- Check the readings you want to see. OpenUsage saves changes immediately.
+- Check the readings you want to see. SlopUsage saves changes immediately.
 - Drag providers, accounts, or readings to change their order in All Usage and the menu bar.
 - Click **Open Settings** to go to [Settings → Display](settings.md#menu-bar). Going back returns
   you to All Usage with your choices saved.
@@ -18,9 +18,9 @@ In **Settings → Display → Menu Bar**, choose **1** through **5** or **All**.
 The default is **3**. Session and Weekly from the same account count as one.
 [Unified accounts](dashboard.md#unify-multiple-accounts) also count as one.
 
-OpenUsage takes the first accounts in All Usage order with readings to show, after
+SlopUsage takes the first accounts in All Usage order with readings to show, after
 applying **Show Priority Only**. To show an account first, drag it higher in
-**Customize**. If space is tight, OpenUsage keeps the first readings that fit. If adding
+**Customize**. If space is tight, SlopUsage keeps the first readings that fit. If adding
 more crowds the item out, it keeps the shorter list until there’s more room or the
 readings change. Your choices stay checked.
 
@@ -37,7 +37,7 @@ checked reading qualifies, the menu bar shows just the app icon.
 
 ## What appears
 
-For a new account, OpenUsage shows whichever of these readings your plan reports.
+For a new account, SlopUsage shows whichever of these readings your plan reports.
 If Claude reports only Weekly, it appears on its own. If Session becomes available, both appear.
 
 | Provider | Starting readings |
@@ -55,10 +55,10 @@ If Claude reports only Weekly, it appears on its own. If Session becomes availab
 | OpenRouter | Balance |
 | Vercel | Session and Monthly |
 
-If none of these readings are available, OpenUsage shows the first available limit or
+If none of these readings are available, SlopUsage shows the first available limit or
 balance in the provider’s usual order. You can also select history and reset counts.
 
-Once you edit an account’s checkboxes, OpenUsage remembers exactly those choices. Unchecking
+Once you edit an account’s checkboxes, SlopUsage remembers exactly those choices. Unchecking
 everything leaves just the app icon. A selected reading that’s temporarily unavailable shows
 a dash. A different limit running low still appears on [Priority](dashboard.md#priority)
 and can send a [notification](settings.md#alerts) if enabled.
@@ -68,11 +68,11 @@ move right. A value without a partner appears larger. Full names are available i
 and through VoiceOver.
 
 If you have several accounts with one provider, the menu bar icons show account initials.
-If initials repeat, OpenUsage uses a second letter or a number.
+If initials repeat, SlopUsage uses a second letter or a number.
 
 [Privacy Mode](privacy.md#privacy-mode) shows just the app icon while sharing or recording.
 An available [update](updates.md) adds a dot to the app icon, which appears on the left.
-Right-click or Control-click the menu bar item for **Settings** and **Quit OpenUsage**.
+Right-click or Control-click the menu bar item for **Settings** and **Quit SlopUsage**.
 
 ## Upgrading from 0.8.1
 

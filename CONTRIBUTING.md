@@ -1,6 +1,6 @@
-# Contributing to OpenUsage
+# Contributing to SlopUsage
 
-**OpenUsage is issue-first. An external pull request is closed automatically, without review, unless it links an open issue that a maintainer has labeled `approved` and assigned to the PR's author.**
+**SlopUsage is issue-first. An external pull request is closed automatically, without review, unless it links an open issue that a maintainer has labeled `approved` and assigned to the PR's author.**
 
 By design, most external pull requests are closed. It's not personal — it keeps a small, focused project sane. Read this entire document before opening a PR.
 
@@ -20,7 +20,7 @@ A PR that adds more than 1,000 lines receives an automatic warning encouraging a
 
 ## Philosophy
 
-OpenUsage is highly opinionated. It focuses on clean design, fast performance, and a great user experience. The feature set is intentionally limited to core functionality: tracking AI coding subscription usage, nothing more. Contributions that try to expand that scope, add unnecessary complexity, or compromise the UX will be closed.
+SlopUsage is highly opinionated. It focuses on clean design, fast performance, and a great user experience. The feature set is intentionally limited to core functionality: tracking AI coding subscription usage, nothing more. Contributions that try to expand that scope, add unnecessary complexity, or compromise the UX will be closed.
 
 ## Ground Rules
 
@@ -29,7 +29,7 @@ OpenUsage is highly opinionated. It focuses on clean design, fast performance, a
 - Test your changes. If it touches UI, include before/after screenshots; maintainers check them during review.
 - Keep it simple. Don't over-engineer.
 - One PR per concern. Don't bundle unrelated changes.
-- Match the existing design language. OpenUsage has a specific look and feel — [AGENTS.md](AGENTS.md) documents the display conventions.
+- Match the existing design language. SlopUsage has a specific look and feel — [AGENTS.md](AGENTS.md) documents the display conventions.
 
 ## License Agreement
 
@@ -41,7 +41,7 @@ By submitting a pull request, you agree that your contribution is licensed under
 
 Follow [docs/adding-a-provider.md](docs/adding-a-provider.md).
 
-You can also [open an issue](https://github.com/robinebers/openusage/issues/new?template=new_provider.yml) to request a provider without building it yourself.
+You can also [open an issue](https://github.com/thejoaosv/slopusage/issues/new?template=new_provider.yml) to request a provider without building it yourself.
 
 ### Fix a bug
 
@@ -51,7 +51,7 @@ You can also [open an issue](https://github.com/robinebers/openusage/issues/new?
 
 ### Request a feature
 
-[Open an issue](https://github.com/robinebers/openusage/issues/new?template=feature_request.yml) and make your case.
+[Open an issue](https://github.com/thejoaosv/slopusage/issues/new?template=feature_request.yml) and make your case.
 
 ## What Gets Accepted
 
@@ -76,13 +76,10 @@ You can also [open an issue](https://github.com/robinebers/openusage/issues/new?
 
 ## Maintainers
 
-- [@robinebers](https://github.com/robinebers) (lead)
-- [@validatedev](https://github.com/validatedev)
-- [@davidarny](https://github.com/davidarny)
+- [@thejoaosv](https://github.com/thejoaosv)
 
-All PRs require approval from at least 2 maintainers before merging.
-Release tags (`v*`) are owner-managed and can only be created by [@robinebers](https://github.com/robinebers).
+Release tags (`v*`) are owner-managed and can only be created by [@thejoaosv](https://github.com/thejoaosv).
 
 ## Questions?
 
-Open a [bug report](https://github.com/robinebers/openusage/issues/new?template=bug_report.yml) or [feature request](https://github.com/robinebers/openusage/issues/new?template=feature_request.yml) using the issue templates.
+Open a [bug report](https://github.com/thejoaosv/slopusage/issues/new?template=bug_report.yml) or [feature request](https://github.com/thejoaosv/slopusage/issues/new?template=feature_request.yml) using the issue templates.

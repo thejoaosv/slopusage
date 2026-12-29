@@ -51,7 +51,7 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           mkdir -p test-feed
-          echo "Test build $VERSION." > "test-feed/OpenUsage-$VERSION.md"
+          echo "Test build $VERSION." > "test-feed/SlopUsage-$VERSION.md"
 
       - name: Import Developer ID certificate
         uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c
@@ -78,7 +78,7 @@ jobs:
           NOTARY_APPLE_ID: ${{ secrets.APPLE_ID }}
           NOTARY_APP_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           NOTARY_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          OPENUSAGE_VERSION: ${{ steps.meta.outputs.version }}
+          SLOPUSAGE_VERSION: ${{ steps.meta.outputs.version }}
         run: ./script/release.sh
 
       # A private feed that lists only this DMG, for testing the in-app update on one Mac. Sparkle reads a
@@ -87,7 +87,7 @@ jobs:
       # skill). No --channel puts the item on the default channel, which stable and beta users both see.
       - name: Generate test appcast
         env:
-          DMG: OpenUsage-${{ steps.meta.outputs.version }}.dmg
+          DMG: SlopUsage-${{ steps.meta.outputs.version }}.dmg
         run: |
           GA="$(find .build/artifacts -type f -name generate_appcast 2>/dev/null | head -n1)"
           [ -x "$GA" ] || { echo "generate_appcast not found under .build/artifacts" >&2; exit 1; }
@@ -107,7 +107,7 @@ jobs:
       - name: Upload DMG
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: dist/OpenUsage-${{ steps.meta.outputs.version }}.dmg
+          path: dist/SlopUsage-${{ steps.meta.outputs.version }}.dmg
           archive: false
           if-no-files-found: error
 

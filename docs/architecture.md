@@ -1,16 +1,16 @@
 # Architecture
 
-OpenUsage is a SwiftPM package with three targets:
+SlopUsage is a SwiftPM package with three targets:
 
-- `OpenUsage`: the library, where everything lives.
-- `OpenUsageApp`: a thin executable.
-- `OpenUsageCLI`: the `openusage` command, shipped at `Contents/Helpers/openusage`.
+- `SlopUsage`: the library, where everything lives.
+- `SlopUsageApp`: a thin executable.
+- `SlopUsageCLI`: the `slopusage` command, shipped at `Contents/Helpers/slopusage`.
 
 It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status item and panel.
 
 ## Composition root
 
-`AppDelegate` (`App/OpenUsageApp.swift`) builds `AppContainer`, starts the refresh loop, creates
+`AppDelegate` (`App/SlopUsageApp.swift`) builds `AppContainer`, starts the refresh loop, creates
 `StatusItemController`, and starts Sparkle. It also imports the OpenRouter and Z.ai keys 0.7.x saved
 (`Stores/APIKeyV1Files.swift`).
 
@@ -64,8 +64,8 @@ Provider folders usually pair an HTTP usage client with a mapper. Antigravity ma
 (a runtime extension) live in the provider's folder.
 
 `WidgetDataStore` turns snapshots into data for the views. `LayoutPersistence` saves the layout
-under `openusage.layout.v3`. On first launch it copies the 0.8.1 layout and menu bar limit.
-It leaves `openusage.layout.v2`, `menuBarLimit`, and `menuBarAlwaysShows` untouched for downgrade.
+under `slopusage.layout.v3`. On first launch it copies the 0.8.1 layout and menu bar limit.
+It leaves `slopusage.layout.v2`, `menuBarLimit`, and `menuBarAlwaysShows` untouched for downgrade.
 
 ## Refresh loop
 
@@ -82,8 +82,8 @@ It leaves `openusage.layout.v2`, `menuBarLimit`, and `menuBarAlwaysShows` untouc
 
 ## Command line
 
-`OpenUsageCLI` finds the app bundle it ships inside and hands off to `UsageReader`, which reads
-the stored accounts and the snapshot cache. `LimitsEnvelope` writes the `openusage.limits.v2`
+`SlopUsageCLI` finds the app bundle it ships inside and hands off to `UsageReader`, which reads
+the stored accounts and the snapshot cache. `LimitsEnvelope` writes the `slopusage.limits.v2`
 JSON from each account's metric declarations. The command never opens the Keychain.
 
 With `--refresh`, the helper and app both use `UsageReader` to select enabled accounts. The
@@ -115,5 +115,5 @@ shares in-flight reads and applies a 60-second cache window without forcing a fu
   check for updates. See [Updates](updates.md).
 - `PostHogTelemetrySink` sends the anonymous daily ping, crash reports, and optional daily account
   counts by provider. Events name providers, never accounts. See [Privacy](privacy.md).
-- `AppLog` writes to unified logging (subsystem `OpenUsage`). It drops lines below the level set in
+- `AppLog` writes to unified logging (subsystem `SlopUsage`). It drops lines below the level set in
   Settings and redacts every message with `LogRedaction`. See [Debugging](debugging.md).

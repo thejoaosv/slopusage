@@ -1,14 +1,14 @@
 # Command line
 
-`openusage` prints the usage the app last fetched, as JSON, and exits. By default it reads the
+`slopusage` prints the usage the app last fetched, as JSON, and exits. By default it reads the
 cache without asking for a refresh. It never signs in, reads a credential, or launches the app.
 The app fetches accounts every 5 minutes.
 
 ```sh
-openusage                  # every account
-openusage codex            # every ChatGPT account (the provider id stays codex)
-openusage codex@1a2b3c4d   # one account, by its id
-openusage codex --refresh  # update ChatGPT accounts first
+slopusage                  # every account
+slopusage codex            # every ChatGPT account (the provider id stays codex)
+slopusage codex@1a2b3c4d   # one account, by its id
+slopusage codex --refresh  # update ChatGPT accounts first
 ```
 
 - The argument is an account id (the `providers` key in the output) or a provider kind from the
@@ -33,9 +33,9 @@ If the refresh fails or times out, the last fetched values still print, with a w
 ## Install on `PATH`
 
 - **Settings → Advanced → Command Line → Install…** asks for an administrator password, then links
-  `/usr/local/bin/openusage` to the helper inside OpenUsage. App updates update the command too.
-- Install replaces a link left by another copy of OpenUsage, such as the one 0.7.x installed.
-- **Uninstall** removes the link. A file at that path that OpenUsage didn't install is left alone, and
+  `/usr/local/bin/slopusage` to the helper inside SlopUsage. App updates update the command too.
+- Install replaces a link left by another copy of SlopUsage, such as the one 0.7.x installed.
+- **Uninstall** removes the link. A file at that path that SlopUsage didn't install is left alone, and
   the setting reads **Unavailable**.
 
 ## Exit codes
@@ -44,14 +44,14 @@ If the refresh fails or times out, the last fetched values still print, with a w
 |---|---|
 | 0 | Printed. With `--refresh`, the app refreshed or reused a reading under its 60-second rule for every selected account. All those readings are in the updated cache. |
 | 2 | Invalid arguments, or a provider argument that names no account. |
-| 4 | Nothing fetched yet for the named accounts. Open OpenUsage and add, enable, or refresh an account. The empty envelope still prints. Also returned when the app's settings can't be opened. Takes precedence over 5. |
+| 4 | Nothing fetched yet for the named accounts. Open SlopUsage and add, enable, or refresh an account. The empty envelope still prints. Also returned when the app's settings can't be opened. Takes precedence over 5. |
 | 5 | Refresh unavailable or incomplete: the app didn't answer in time, a read failed or is waiting to retry, or a reading is missing from the updated cache. |
 
 ## Output
 
 ```json
 {
-  "schema": "openusage.limits.v2",
+  "schema": "slopusage.limits.v2",
   "generatedAt": "2026-07-13T01:40:00.000Z",
   "providers": {
     "codex@1a2b3c4d": {

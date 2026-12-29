@@ -3,7 +3,7 @@
 How each provider signs in and what its card shows.
 
 - Every value comes from the provider. The one estimate is ChatGPT's credits, at 4¢ each.
-- OpenUsage computes no spend from logs and applies no model pricing. A metric the provider does not
+- SlopUsage computes no spend from logs and applies no model pricing. A metric the provider does not
   report stays hidden. [All Usage](dashboard.md#all-usage) lists the ones that show at zero.
 
 | Provider | Sign-in | Card shows |
@@ -27,28 +27,28 @@ How each provider signs in and what its card shows.
 
 ## What you grant
 
-OpenUsage stores the OAuth tokens it manages in its Keychain. A refresh asks for the original scopes,
+SlopUsage stores the OAuth tokens it manages in its Keychain. A refresh asks for the original scopes,
 except for Claude, which asks for today's scopes and falls back to the old ones when Anthropic refuses.
 
 | Provider | Scopes requested | Notes |
 |---|---|---|
-| Claude | `user:profile`, `user:inference` | Anthropic only lets a token with `user:inference` spend a reset, so OpenUsage asks for it. That scope also lets the token run Claude on your plan; OpenUsage never does. The token cannot create API keys or reach Claude Code sessions, MCP servers, or uploads. |
+| Claude | `user:profile`, `user:inference` | Anthropic only lets a token with `user:inference` spend a reset, so SlopUsage asks for it. That scope also lets the token run Claude on your plan; SlopUsage never does. The token cannot create API keys or reach Claude Code sessions, MCP servers, or uploads. |
 | ChatGPT | `openid profile email offline_access` | Plain OpenID Connect. The email names the account. |
 | Grok Build | none | Grok Build's sign-in returns a dashboard session with no scopes. |
-| Amp | none | The same device sign-in the Amp CLI uses. The token lasts five minutes, so OpenUsage renews it before each read. |
+| Amp | none | The same device sign-in the Amp CLI uses. The token lasts five minutes, so SlopUsage renews it before each read. |
 | Antigravity | Managed by `agy` | The official CLI signs in with Google and manages the token. |
-| Copilot | `read:user` (ignored by GitHub) | GitHub ignores the scopes a GitHub App asks for, so OpenUsage cannot narrow the token. It reads only your login and your quota with it. |
+| Copilot | `read:user` (ignored by GitHub) | GitHub ignores the scopes a GitHub App asks for, so SlopUsage cannot narrow the token. It reads only your login and your quota with it. |
 | Copilot organization | none; you create the token | A fine-grained personal access token with Organization permissions, Administration, Read-only, from an organization owner or billing manager. |
-| Devin | none | The same sign-in the Devin CLI uses, so the session token it returns can do what the CLI can. OpenUsage only reads your quota with it. |
-| Grok | `openid email offline_access grok-cli:access` | OpenUsage doesn't ask for `api:access`, which would let the token run Grok models. |
+| Devin | none | The same sign-in the Devin CLI uses, so the session token it returns can do what the CLI can. SlopUsage only reads your quota with it. |
+| Grok | `openid email offline_access grok-cli:access` | SlopUsage doesn't ask for `api:access`, which would let the token run Grok models. |
 | OpenCode Console | none | The same device sign-in the OpenCode CLI uses to connect a Console account, scoped to the workspace you pick. |
-| Vercel | `openid offline_access` | The same device sign-in fx, Vercel's coding agent, uses. OpenUsage reads your team list, default team and AI Gateway credits to find a Token Pass. |
-| Muse Code | none | Meta's device sign-in takes no scopes. The usage read also returns the account's Model API key, which OpenUsage never reads or stores. |
+| Vercel | `openid offline_access` | The same device sign-in fx, Vercel's coding agent, uses. SlopUsage reads your team list, default team and AI Gateway credits to find a Token Pass. |
+| Muse Code | none | Meta's device sign-in takes no scopes. The usage read also returns the account's Model API key, which SlopUsage never reads or stores. |
 
 A narrower grant applies the next time you add an account. To get it for an existing account, remove
 the account and add it again.
 
-A Claude account signed in before OpenUsage asked for `user:inference` keeps reading usage, but
+A Claude account signed in before SlopUsage asked for `user:inference` keeps reading usage, but
 Anthropic refuses its reset claims with HTTP 401. The resets popover then asks you to remove the account
 and add it again.
 
@@ -131,15 +131,15 @@ How the history is read:
 ## Antigravity
 
 - [Install Google's Antigravity CLI](https://antigravity.google/docs/cli/getting-started)
-  (`agy` 1.5.22 or later). OpenUsage checks `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`.
+  (`agy` 1.5.22 or later). SlopUsage checks `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`.
   For mise installs, it then checks `~/.local/share/mise/installs/antigravity-cli/global/agy`
   followed by `~/.local/share/mise/installs/antigravity-cli/latest/agy`. It skips the mise shim.
-- Choose **Antigravity** in Accounts, sign in with Google, and paste the code into OpenUsage.
+- Choose **Antigravity** in Accounts, sign in with Google, and paste the code into SlopUsage.
   If the browser stays closed, choose **Open Browser** or **Copy Link**.
 - Each account gets a private CLI profile. The CLI's `cli.log` link can stay in place between
-  refreshes, and OpenUsage deletes the CLI's older logs before each run.
+  refreshes, and SlopUsage deletes the CLI's older logs before each run.
   [Older accounts need to sign in again](accounts.md#sign-in-again).
-- OpenUsage runs `agy usage --json` at sign-in, every 5 minutes, and on **⌘R**. The last reading
+- SlopUsage runs `agy usage --json` at sign-in, every 5 minutes, and on **⌘R**. The last reading
   stays visible between refreshes.
 - Gemini and Other (Claude and GPT) each have five-hour and weekly limits when reported. Argon Weekly appears
   only when Google reports a separate allowance. An unused window can have no reset time.
@@ -181,7 +181,7 @@ beyond the included pool).
 ## Devin
 
 - Sign in to Devin in the browser that opens. The sheet closes when you're signed in.
-- OpenUsage reads usage from `server.codeium.com`, the Devin CLI's default server.
+- SlopUsage reads usage from `server.codeium.com`, the Devin CLI's default server.
 - Extra Usage shows the balance whenever Windsurf reports one, even `$0 left`. Windsurf leaves out a
   zero balance, and then the row hides.
 - A plan that hides its daily quota shows it in the Weekly row when the plan has no weekly quota.
@@ -255,11 +255,11 @@ The right-click menu adds a **Credits** link.
 
 ## Vercel
 
-- Sign in with a Vercel device code, the sign-in fx uses. Token Pass belongs to a team, so OpenUsage
+- Sign in with a Vercel device code, the sign-in fx uses. Token Pass belongs to a team, so SlopUsage
   checks up to 20 teams, four at a time. It checks your default team first, even if it is missing
   from the first 100 listed. Teams requiring renewed SAML or MFA are skipped. If your default team
-  has no pass, OpenUsage picks the first listed team with one. It uses the team name when available
-  and the team ID otherwise. If Vercel returns a 404 for your profile, OpenUsage checks teams
+  has no pass, SlopUsage picks the first listed team with one. It uses the team name when available
+  and the team ID otherwise. If Vercel returns a 404 for your profile, SlopUsage checks teams
   in the order Vercel lists them. For other profile errors, retry sign-in. If a team needs
   renewed SAML or MFA and no accessible team has a pass, use that team’s AI Gateway API key.
 - To track a different team, choose **Use an API Key** and paste an AI Gateway API key created on that
