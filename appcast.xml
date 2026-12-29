@@ -3,6 +3,25 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.12.1</title>
+            <pubDate>Tue, 29 Dec 2026 17:25:31 +0000</pubDate>
+            <sparkle:version>966</sparkle:version>
+            <sparkle:shortVersionString>0.12.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### Fixed
+- The button beside the gear no longer flashes when you switch tabs. It stretches smoothly from the copy button to **Customize** and back.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.12.0...v0.12.1](https://github.com/thejoaosv/slopusage/compare/v0.12.0...v0.12.1)
+
+- [9d3b13d](https://github.com/thejoaosv/slopusage/commit/9d3b13da8e8b4a933389036d0a4a2840b04ab617) Stretch the footer button between tabs instead of replacing it by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.12.1/SlopUsage-0.12.1.dmg" length="21575634" type="application/octet-stream" sparkle:edSignature="vxgggH25SMu4IotRHjX25lINjmKOOCvO8zUw2Eii79c1CASFpgPY34YsDU8PPFcvbYD6tP1CLH89dr0BDsMeAA=="/>
+        </item>
+        <item>
             <title>0.12.0</title>
             <pubDate>Tue, 29 Dec 2026 15:10:13 +0000</pubDate>
             <sparkle:version>965</sparkle:version>
