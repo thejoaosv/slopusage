@@ -1,22 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    " %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " %@"
-          }
-        }
-      }
-    },
     " · %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : " · %@"
+          }
+        }
+      }
+    },
+    " %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " %@"
           }
         }
       }
@@ -30,16 +30,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 账户"
-          }
-        }
-      }
-    },
-    "%@ Replace it on the account's page." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@请在账户页面中替换。"
           }
         }
       }
@@ -154,6 +144,16 @@
         }
       }
     },
+    "%@ Replace it on the account's page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@请在账户页面中替换。"
+          }
+        }
+      }
+    },
     "%@ saved" : {
       "localizations" : {
         "zh-Hans" : {
@@ -204,16 +204,6 @@
         }
       }
     },
-    "%lld Days Ending %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "截至 %2$@，共 %1$lld 天"
-          }
-        }
-      }
-    },
     "%lld available" : {
       "localizations" : {
         "zh-Hans" : {
@@ -224,12 +214,32 @@
         }
       }
     },
+    "%lld Days Ending %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截至 %2$@，共 %1$lld 天"
+          }
+        }
+      }
+    },
     "%lld sessions" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 次会话"
+          }
+        }
+      }
+    },
+    "%lld/%lldd active" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活跃 %1$lld/%2$lld 天"
           }
         }
       }
@@ -250,16 +260,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前周期剩余额度不超过 %lld%%。"
-          }
-        }
-      }
-    },
-    "%lld/%lldd active" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活跃 %1$lld/%2$lld 天"
           }
         }
       }
@@ -314,6 +314,76 @@
         }
       }
     },
+    "^[%lld account](inflect: true)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个账户"
+          }
+        }
+      }
+    },
+    "^[%lld Account](inflect: true)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个账户"
+          }
+        }
+      }
+    },
+    "^[%lld login](inflect: true) SlopUsage doesn’t support yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有 %lld 个 SlopUsage 暂不支持的登录项"
+          }
+        }
+      }
+    },
+    "~%lld%% left at reset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置时约剩余 %lld%%"
+          }
+        }
+      }
+    },
+    "~%lld%% over limit at reset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置时约超出限额 %lld%%"
+          }
+        }
+      }
+    },
+    "~%lld%% used at reset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置时约已用 %lld%%"
+          }
+        }
+      }
+    },
+    "7d" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7天"
+          }
+        }
+      }
+    },
     "12-hour" : {
       "localizations" : {
         "zh-Hans" : {
@@ -344,32 +414,22 @@
         }
       }
     },
-    "7d" : {
+    "a reset expires within 7 days" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "7天"
+            "value" : "有重置将在 7 天内过期"
           }
         }
       }
     },
-    "API Key" : {
+    "a reset expires within 48 hours" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API 密钥"
-          }
-        }
-      }
-    },
-    "API Keys" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 密钥"
+            "value" : "有重置将在 48 小时内过期"
           }
         }
       }
@@ -434,22 +494,22 @@
         }
       }
     },
-    "Add New Account" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加新账户"
-          }
-        }
-      }
-    },
     "Add an Account" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加账户"
+          }
+        }
+      }
+    },
+    "Add New Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加新账户"
           }
         }
       }
@@ -514,6 +574,16 @@
         }
       }
     },
+    "All accounts are disabled. Turn one back on in Accounts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有账户均已停用。请在“账户”中重新启用一个。"
+          }
+        }
+      }
+    },
     "All Clear" : {
       "localizations" : {
         "zh-Hans" : {
@@ -544,16 +614,6 @@
         }
       }
     },
-    "All accounts are disabled. Turn one back on in Accounts." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有账户均已停用。请在“账户”中重新启用一个。"
-          }
-        }
-      }
-    },
     "All-Time API Spend" : {
       "localizations" : {
         "zh-Hans" : {
@@ -564,9 +624,6 @@
         }
       }
     },
-    "Amp Free" : {
-      "shouldTranslate" : false
-    },
     "Amp device sign-in was denied." : {
       "localizations" : {
         "zh-Hans" : {
@@ -576,6 +633,9 @@
           }
         }
       }
+    },
+    "Amp Free" : {
+      "shouldTranslate" : false
     },
     "Antigravity CLI couldn’t complete the request. Try again." : {
       "localizations" : {
@@ -603,6 +663,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法登录 Antigravity。请重新登录。"
+          }
+        }
+      }
+    },
+    "API Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 密钥"
+          }
+        }
+      }
+    },
+    "API Keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 密钥"
           }
         }
       }
@@ -657,6 +737,16 @@
         }
       }
     },
+    "available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用"
+          }
+        }
+      }
+    },
     "Avg %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -666,9 +756,6 @@
           }
         }
       }
-    },
-    "BYOK" : {
-      "shouldTranslate" : false
     },
     "Back" : {
       "localizations" : {
@@ -686,6 +773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "余额"
+          }
+        }
+      }
+    },
+    "Based on [OpenUsage](https://github.com/robinebers/openusage) by Robin Ebers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 Robin Ebers 的 [OpenUsage](https://github.com/robinebers/openusage)"
           }
         }
       }
@@ -740,15 +837,8 @@
         }
       }
     },
-    "CLIProxyAPI" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CLIProxyAPI"
-          }
-        }
-      }
+    "BYOK" : {
+      "shouldTranslate" : false
     },
     "Cache Read" : {
       "localizations" : {
@@ -770,6 +860,16 @@
         }
       }
     },
+    "Can’t reach the CLIProxyAPI hub at %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 CLIProxyAPI Hub（%@）。"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "zh-Hans" : {
@@ -780,12 +880,12 @@
         }
       }
     },
-    "Can’t reach the CLIProxyAPI hub at %@." : {
+    "cap" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接 CLIProxyAPI Hub（%@）。"
+            "value" : "上限"
           }
         }
       }
@@ -896,6 +996,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先使用“%@”。本次未扣除重置次数。"
+          }
+        }
+      }
+    },
+    "CLIProxyAPI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLIProxyAPI"
           }
         }
       }
@@ -1110,6 +1220,16 @@
         }
       }
     },
+    "Couldn’t reach %@. Check the address and your connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 %@。请检查地址和网络连接。"
+          }
+        }
+      }
+    },
     "Couldn't remove the terminal helper: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1126,16 +1246,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法重置用量。请重试。"
-          }
-        }
-      }
-    },
-    "Couldn’t reach %@. Check the address and your connection." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接 %@。请检查地址和网络连接。"
           }
         }
       }
@@ -1160,22 +1270,22 @@
         }
       }
     },
-    "Created by [Robin Ebers](https://itsbyrob.in/x)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作者：[Robin Ebers](https://itsbyrob.in/x)"
-          }
-        }
-      }
-    },
     "Credit Limit" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "积分限额"
+          }
+        }
+      }
+    },
+    "credits" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "积分"
           }
         }
       }
@@ -1480,6 +1590,16 @@
         }
       }
     },
+    "events" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个事件"
+          }
+        }
+      }
+    },
     "Every metric is hidden. Turn them back on in Accounts." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1496,6 +1616,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "精确时间"
+          }
+        }
+      }
+    },
+    "expires in %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@后过期"
+          }
+        }
+      }
+    },
+    "expiring" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将过期"
           }
         }
       }
@@ -1643,6 +1783,16 @@
         }
       }
     },
+    "github.com" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "github.com"
+          }
+        }
+      }
+    },
     "Global Shortcut" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1686,16 +1836,6 @@
         }
       }
     },
-    "Help Make SlopUsage Better" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帮助改进 SlopUsage"
-          }
-        }
-      }
-    },
     "Hide" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1726,12 +1866,42 @@
         }
       }
     },
+    "https://hub.example.com" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://hub.example.com"
+          }
+        }
+      }
+    },
     "Immediately reset your usage limits. This can't be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即重置你的用量限额。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "in %lld days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（近 %lld 天）"
+          }
+        }
+      }
+    },
+    "in prior %lld days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（截至昨天的 %lld 天）"
           }
         }
       }
@@ -1826,6 +1996,16 @@
         }
       }
     },
+    "Last 7 Days API Spend" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近 7 天 API 估算花费"
+          }
+        }
+      }
+    },
     "Last 16 Weeks" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1842,16 +2022,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 30 天 API 估算花费"
-          }
-        }
-      }
-    },
-    "Last 7 Days API Spend" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "近 7 天 API 估算花费"
           }
         }
       }
@@ -1886,6 +2056,16 @@
         }
       }
     },
+    "left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余"
+          }
+        }
+      }
+    },
     "Left" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1916,22 +2096,22 @@
         }
       }
     },
-    "Limit Resets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "限额重置"
-          }
-        }
-      }
-    },
     "Limit reached" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已达限额"
+          }
+        }
+      }
+    },
+    "Limit Resets" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "限额重置"
           }
         }
       }
@@ -1986,12 +2166,52 @@
         }
       }
     },
-    "Maintained also by [Mert](https://github.com/validatedev) & [David](https://github.com/davidarny)" : {
+    "macOS couldn't prepare the authorization request." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共同维护者：[Mert](https://github.com/validatedev) 和 [David](https://github.com/davidarny)"
+            "value" : "macOS 无法准备授权请求。"
+          }
+        }
+      }
+    },
+    "macOS is keeping SlopUsage from the CLIProxyAPI hub at %@. Allow SlopUsage under System Settings → Privacy & Security → Local Network." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 阻止了 SlopUsage 访问 CLIProxyAPI Hub（%@）。请在“系统设置”→“隐私与安全性”→“本地网络”中允许 SlopUsage。"
+          }
+        }
+      }
+    },
+    "macOS rejected the authorization request." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 拒绝了授权请求。"
+          }
+        }
+      }
+    },
+    "macOS wouldn't update Launch at Login. Check System Settings → Login Items." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 未能更新“登录时启动”。请检查“系统设置”→“登录项”。"
+          }
+        }
+      }
+    },
+    "Maintained by [TheJoaoSV](https://github.com/thejoaosv)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "维护者：[TheJoaoSV](https://github.com/thejoaosv)"
           }
         }
       }
@@ -2226,46 +2446,6 @@
         }
       }
     },
-    "No Muse Code subscription on this account." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此账户没有 Muse Code 订阅。"
-          }
-        }
-      }
-    },
-    "No OpenCode Go subscription on this account." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此账户没有 OpenCode Go 订阅。"
-          }
-        }
-      }
-    },
-    "No Reported Limits" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服务商未报告任何用量上限"
-          }
-        }
-      }
-    },
-    "No Usage Data Yet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无用量数据"
-          }
-        }
-      }
-    },
     "No active GLM Coding Plan. Subscribe at z.ai/subscribe to see usage." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2316,6 +2496,26 @@
         }
       }
     },
+    "No Muse Code subscription on this account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户没有 Muse Code 订阅。"
+          }
+        }
+      }
+    },
+    "No OpenCode Go subscription on this account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户没有 OpenCode Go 订阅。"
+          }
+        }
+      }
+    },
     "No priced usage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2336,6 +2536,16 @@
         }
       }
     },
+    "No Reported Limits" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务商未报告任何用量上限"
+          }
+        }
+      }
+    },
     "No token usage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2352,6 +2562,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无用量"
+          }
+        }
+      }
+    },
+    "No Usage Data Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无用量数据"
           }
         }
       }
@@ -2512,156 +2732,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode 设备登录被拒绝。"
-          }
-        }
-      }
-    },
-    "SlopUsage" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage"
-          }
-        }
-      }
-    },
-    "SlopUsage %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage %@"
-          }
-        }
-      }
-    },
-    "SlopUsage %@ is ready to download." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage %@ 已可下载。"
-          }
-        }
-      }
-    },
-    "SlopUsage can’t confirm the saved Vercel team. Add the account again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 无法确认已保存的 Vercel 团队。请重新添加账户。"
-          }
-        }
-      }
-    },
-    "SlopUsage checked only the first %lld Vercel teams. Use an AI Gateway API key for another team." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 仅检查了前 %lld 个 Vercel 团队。如需使用其他团队，请使用 AI Gateway API 密钥。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn't check the saved sign-in for %@. Check Keychain access and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 无法读取 %@ 已保存的登录信息。请检查钥匙串访问权限后重试。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn't use its Keychain item for this account (%@)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 无法使用此账户的钥匙串项目（%@）。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again or use an AI Gateway API key." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 未能检查每个 Vercel 团队是否有 Token Pass。请点击“重试”，或使用 AI Gateway API 密钥。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 未能检查每个 Vercel 团队是否有 Token Pass。请点击“重试”。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn’t create a private Antigravity sign-in folder." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 无法创建 Antigravity 专用登录文件夹。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn’t remove the private Antigravity sign-in folder." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 无法移除 Antigravity 专用登录文件夹。"
-          }
-        }
-      }
-    },
-    "SlopUsage couldn’t save this hub’s logins in the Keychain. It tries again when Accounts opens." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 无法将此 Hub 的登录凭据保存到钥匙串，下次打开“账户”时会自动重试。"
-          }
-        }
-      }
-    },
-    "SlopUsage no longer reads your local accounts automatically. Add back any account you'd like it to track. Even multiple of the same provider!" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 不再自动读取本地账户。请重新添加要监控的账户，同一服务商也支持添加多个！"
-          }
-        }
-      }
-    },
-    "SlopUsage tracks however many accounts you'd like to monitor. Just add them and they'll show right up, even multiple of the same provider!" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 支持监控任意数量的账户。添加后即可查看用量，同一服务商也支持添加多个！"
-          }
-        }
-      }
-    },
-    "SlopUsage works with GitHub Enterprise on GHE.com. Enter an address like octocorp.ghe.com." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SlopUsage 支持 GHE.com 上的 GitHub Enterprise。请输入类似 octocorp.ghe.com 的地址。"
           }
         }
       }
@@ -3196,6 +3266,16 @@
         }
       }
     },
+    "requests" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次请求"
+          }
+        }
+      }
+    },
     "Requests" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3256,22 +3336,22 @@
         }
       }
     },
-    "Reset Times" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置时间"
-          }
-        }
-      }
-    },
     "Reset claimed. Enjoy!" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "额度已重置，继续使用吧！"
+          }
+        }
+      }
+    },
+    "Reset Times" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置时间"
           }
         }
       }
@@ -3376,22 +3456,22 @@
         }
       }
     },
-    "Scan Now" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即扫描"
-          }
-        }
-      }
-    },
     "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "扫描本地 Claude Code、Codex、Copilot、OpenCode、Antigravity、Pi 和 Muse 日志以生成统计。"
+          }
+        }
+      }
+    },
+    "Scan Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即扫描"
           }
         }
       }
@@ -3456,36 +3536,6 @@
         }
       }
     },
-    "Share additional anonymous usage stats that tell the team where to improve." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共享额外匿名使用统计数据，帮助团队持续改进产品。"
-          }
-        }
-      }
-    },
-    "Show Priority Only" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅显示优先项目"
-          }
-        }
-      }
-    },
-    "Show Usage As" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用量显示方式"
-          }
-        }
-      }
-    },
     "Show details" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3526,6 +3576,26 @@
         }
       }
     },
+    "Show Priority Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示优先项目"
+          }
+        }
+      }
+    },
+    "Show Usage As" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用量显示方式"
+          }
+        }
+      }
+    },
     "Show usage limits as if all accounts were one" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3542,6 +3612,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示你所在组织的 Copilot 积分和支出。请使用组织所有者或账单管理员的细粒度个人访问令牌，并授予 Organization permissions → Administration → Read-only 权限。"
+          }
+        }
+      }
+    },
+    "Sign in again with the Antigravity CLI to read usage." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请通过 Antigravity CLI 重新登录以读取用量。"
           }
         }
       }
@@ -3566,36 +3646,6 @@
         }
       }
     },
-    "Sign In with %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 %@ 账户登录"
-          }
-        }
-      }
-    },
-    "Sign In with GitHub" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 GitHub 账户登录"
-          }
-        }
-      }
-    },
-    "Sign in again with the Antigravity CLI to read usage." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请通过 Antigravity CLI 重新登录以读取用量。"
-          }
-        }
-      }
-    },
     "Sign in to your %@ account, or enter an API key." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3612,6 +3662,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 GitHub 账户登录可查看个人用量，使用令牌可查看组织账单。"
+          }
+        }
+      }
+    },
+    "Sign In with %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 %@ 账户登录"
+          }
+        }
+      }
+    },
+    "Sign In with GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 GitHub 账户登录"
           }
         }
       }
@@ -3716,8 +3786,168 @@
         }
       }
     },
+    "SlopUsage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage"
+          }
+        }
+      }
+    },
+    "SlopUsage %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage %@"
+          }
+        }
+      }
+    },
+    "SlopUsage %@ is ready to download." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage %@ 已可下载。"
+          }
+        }
+      }
+    },
+    "SlopUsage can’t confirm the saved Vercel team. Add the account again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 无法确认已保存的 Vercel 团队。请重新添加账户。"
+          }
+        }
+      }
+    },
+    "SlopUsage checked only the first %lld Vercel teams. Use an AI Gateway API key for another team." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 仅检查了前 %lld 个 Vercel 团队。如需使用其他团队，请使用 AI Gateway API 密钥。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again or use an AI Gateway API key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 未能检查每个 Vercel 团队是否有 Token Pass。请点击“重试”，或使用 AI Gateway API 密钥。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 未能检查每个 Vercel 团队是否有 Token Pass。请点击“重试”。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn't check the saved sign-in for %@. Check Keychain access and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 无法读取 %@ 已保存的登录信息。请检查钥匙串访问权限后重试。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn’t create a private Antigravity sign-in folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 无法创建 Antigravity 专用登录文件夹。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn’t remove the private Antigravity sign-in folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 无法移除 Antigravity 专用登录文件夹。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn’t save this hub’s logins in the Keychain. It tries again when Accounts opens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 无法将此 Hub 的登录凭据保存到钥匙串，下次打开“账户”时会自动重试。"
+          }
+        }
+      }
+    },
+    "SlopUsage couldn't use its Keychain item for this account (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 无法使用此账户的钥匙串项目（%@）。"
+          }
+        }
+      }
+    },
+    "SlopUsage no longer reads your local accounts automatically. Add back any account you'd like it to track. Even multiple of the same provider!" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 不再自动读取本地账户。请重新添加要监控的账户，同一服务商也支持添加多个！"
+          }
+        }
+      }
+    },
+    "SlopUsage tracks however many accounts you'd like to monitor. Just add them and they'll show right up, even multiple of the same provider!" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 支持监控任意数量的账户。添加后即可查看用量，同一服务商也支持添加多个！"
+          }
+        }
+      }
+    },
+    "SlopUsage works with GitHub Enterprise on GHE.com. Enter an address like octocorp.ghe.com." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 支持 GHE.com 上的 GitHub Enterprise。请输入类似 octocorp.ghe.com 的地址。"
+          }
+        }
+      }
+    },
     "Sonnet" : {
       "shouldTranslate" : false
+    },
+    "soon" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将"
+          }
+        }
+      }
     },
     "Spark" : {
       "shouldTranslate" : false
@@ -3738,6 +3968,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "支出"
+          }
+        }
+      }
+    },
+    "spent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已花费"
           }
         }
       }
@@ -3792,22 +4032,22 @@
         }
       }
     },
-    "Team Spend" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "团队支出"
-          }
-        }
-      }
-    },
     "Team request-based usage data unavailable. Try again later." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "团队按请求计费的用量数据不可用。请稍后重试。"
+          }
+        }
+      }
+    },
+    "Team Spend" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "团队支出"
           }
         }
       }
@@ -3838,6 +4078,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你登录的是另一个账户。请登录当前账户，或选择“添加新账户”。"
+          }
+        }
+      }
+    },
+    "The authorization code was invalid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权码无效。"
+          }
+        }
+      }
+    },
+    "The bundled terminal helper couldn't be found. Reinstall SlopUsage and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到内置的终端助手。请重新安装 SlopUsage 后再试。"
           }
         }
       }
@@ -3938,26 +4198,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SlopUsage 无法解析 CLIProxyAPI Hub（%@）返回的登录列表。"
-          }
-        }
-      }
-    },
-    "The authorization code was invalid." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授权码无效。"
-          }
-        }
-      }
-    },
-    "The bundled terminal helper couldn't be found. Reinstall SlopUsage and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到内置的终端助手。请重新安装 SlopUsage 后再试。"
           }
         }
       }
@@ -4072,46 +4312,6 @@
         }
       }
     },
-    "This Copilot account’s saved domain isn’t a GHE.com address. Remove the account and add it again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Copilot 账户保存的域名不是 GHE.com 地址。请移除该账户后重新添加。"
-          }
-        }
-      }
-    },
-    "This Month" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月"
-          }
-        }
-      }
-    },
-    "This Vercel team has no Token Pass. Subscribe on the Token Pass tab in AI Gateway." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Vercel 团队没有 Token Pass。请在 AI Gateway 的 Token Pass 标签页订阅。"
-          }
-        }
-      }
-    },
-    "This Week" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本周"
-          }
-        }
-      }
-    },
     "This account is already added as %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4132,6 +4332,16 @@
         }
       }
     },
+    "This account’s sign-in changed while SlopUsage was checking it. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查期间该账户的登录状态发生了变化，请重试。"
+          }
+        }
+      }
+    },
     "This account's sign-in is missing from the Keychain. Sign in again from the account's page." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4142,12 +4352,12 @@
         }
       }
     },
-    "This account’s sign-in changed while SlopUsage was checking it. Try again." : {
+    "This Copilot account’s saved domain isn’t a GHE.com address. Remove the account and add it again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "检查期间该账户的登录状态发生了变化，请重试。"
+            "value" : "此 Copilot 账户保存的域名不是 GHE.com 地址。请移除该账户后重新添加。"
           }
         }
       }
@@ -4182,12 +4392,62 @@
         }
       }
     },
+    "this month" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（本月）"
+          }
+        }
+      }
+    },
+    "This Month" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月"
+          }
+        }
+      }
+    },
     "This sign-in can't use resets. Remove the account and add it again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前登录方式无法使用重置功能。请移除该账户后重新添加。"
+          }
+        }
+      }
+    },
+    "This Vercel team has no Token Pass. Subscribe on the Token Pass tab in AI Gateway." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Vercel 团队没有 Token Pass。请在 AI Gateway 的 Token Pass 标签页订阅。"
+          }
+        }
+      }
+    },
+    "this week" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（本周）"
+          }
+        }
+      }
+    },
+    "This Week" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本周"
           }
         }
       }
@@ -4208,6 +4468,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "时间格式"
+          }
+        }
+      }
+    },
+    "today" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（今天）"
           }
         }
       }
@@ -4238,6 +4508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "令牌"
+          }
+        }
+      }
+    },
+    "tokens" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
           }
         }
       }
@@ -4312,12 +4592,12 @@
         }
       }
     },
-    "URL" : {
+    "turns" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "URL"
+            "value" : "轮"
           }
         }
       }
@@ -4372,7 +4652,7 @@
         }
       }
     },
-    "Update Available" : {
+    "Update available" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4382,7 +4662,7 @@
         }
       }
     },
-    "Update available" : {
+    "Update Available" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4408,6 +4688,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在刷新…"
+          }
+        }
+      }
+    },
+    "URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL"
           }
         }
       }
@@ -4452,26 +4742,6 @@
         }
       }
     },
-    "Use Claude Code, Codex, Copilot, OpenCode, or add a provider account to see stats." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Claude Code、Codex、Copilot、OpenCode 或添加提供商账户以查看统计。"
-          }
-        }
-      }
-    },
-    "Use It or Lose It" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过期作废"
-          }
-        }
-      }
-    },
     "Use an API Key" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4482,12 +4752,32 @@
         }
       }
     },
+    "Use Claude Code, Codex, Copilot, OpenCode, or add a provider account to see stats." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Claude Code、Codex、Copilot、OpenCode 或添加提供商账户以查看统计。"
+          }
+        }
+      }
+    },
     "Use https for %@. SlopUsage uses http only for a hub on this Mac, your local network, or Tailscale." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请为 %@ 使用 https。SlopUsage 仅对本机、局域网或 Tailscale 上的 Hub 使用 http。"
+          }
+        }
+      }
+    },
+    "Use It or Lose It" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过期作废"
           }
         }
       }
@@ -4702,6 +4992,26 @@
         }
       }
     },
+    "xAI device sign-in failed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xAI 设备登录失败。"
+          }
+        }
+      }
+    },
+    "yesterday" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（昨天）"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4758,336 +5068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前用量还无需重置"
-          }
-        }
-      }
-    },
-    "^[%lld Account](inflect: true)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个账户"
-          }
-        }
-      }
-    },
-    "^[%lld account](inflect: true)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个账户"
-          }
-        }
-      }
-    },
-    "^[%lld login](inflect: true) SlopUsage doesn’t support yet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另有 %lld 个 SlopUsage 暂不支持的登录项"
-          }
-        }
-      }
-    },
-    "a reset expires within 48 hours" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有重置将在 48 小时内过期"
-          }
-        }
-      }
-    },
-    "a reset expires within 7 days" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有重置将在 7 天内过期"
-          }
-        }
-      }
-    },
-    "available" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可用"
-          }
-        }
-      }
-    },
-    "cap" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上限"
-          }
-        }
-      }
-    },
-    "credits" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "积分"
-          }
-        }
-      }
-    },
-    "events" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "个事件"
-          }
-        }
-      }
-    },
-    "expires in %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@后过期"
-          }
-        }
-      }
-    },
-    "expiring" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即将过期"
-          }
-        }
-      }
-    },
-    "github.com" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "github.com"
-          }
-        }
-      }
-    },
-    "https://hub.example.com" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https://hub.example.com"
-          }
-        }
-      }
-    },
-    "in %lld days" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（近 %lld 天）"
-          }
-        }
-      }
-    },
-    "in prior %lld days" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（截至昨天的 %lld 天）"
-          }
-        }
-      }
-    },
-    "left" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剩余"
-          }
-        }
-      }
-    },
-    "macOS couldn't prepare the authorization request." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 无法准备授权请求。"
-          }
-        }
-      }
-    },
-    "macOS is keeping SlopUsage from the CLIProxyAPI hub at %@. Allow SlopUsage under System Settings → Privacy & Security → Local Network." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 阻止了 SlopUsage 访问 CLIProxyAPI Hub（%@）。请在“系统设置”→“隐私与安全性”→“本地网络”中允许 SlopUsage。"
-          }
-        }
-      }
-    },
-    "macOS rejected the authorization request." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 拒绝了授权请求。"
-          }
-        }
-      }
-    },
-    "macOS wouldn't update Launch at Login. Check System Settings → Login Items." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 未能更新“登录时启动”。请检查“系统设置”→“登录项”。"
-          }
-        }
-      }
-    },
-    "requests" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次请求"
-          }
-        }
-      }
-    },
-    "soon" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即将"
-          }
-        }
-      }
-    },
-    "spent" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已花费"
-          }
-        }
-      }
-    },
-    "this month" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（本月）"
-          }
-        }
-      }
-    },
-    "this week" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（本周）"
-          }
-        }
-      }
-    },
-    "today" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（今天）"
-          }
-        }
-      }
-    },
-    "tokens" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Token"
-          }
-        }
-      }
-    },
-    "turns" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轮"
-          }
-        }
-      }
-    },
-    "xAI device sign-in failed." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "xAI 设备登录失败。"
-          }
-        }
-      }
-    },
-    "yesterday" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（昨天）"
-          }
-        }
-      }
-    },
-    "~%lld%% left at reset" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置时约剩余 %lld%%"
-          }
-        }
-      }
-    },
-    "~%lld%% over limit at reset" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置时约超出限额 %lld%%"
-          }
-        }
-      }
-    },
-    "~%lld%% used at reset" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置时约已用 %lld%%"
           }
         }
       }

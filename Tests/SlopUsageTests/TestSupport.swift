@@ -172,29 +172,16 @@ struct StubLogin: ProviderLogin {
     }
 }
 
-@MainActor
-final class RecordingTelemetrySink: TelemetrySink {
-    var events: [(name: String, properties: [String: Any])] = []
-    func capture(_ event: String, _ properties: [String: Any]) { events.append((event, properties)) }
-    func flush() {}
-    func events(named name: String) -> [[String: Any]] {
-        events.filter { $0.name == name }.map(\.properties)
-    }
-}
-
 extension AppContainer {
     static func forTesting(
         accounts: AccountStore,
         defaults: UserDefaults,
-        http: any HTTPClient = URLSessionHTTPClient(),
-        telemetry: RecordingTelemetrySink = RecordingTelemetrySink()
+        http: any HTTPClient = URLSessionHTTPClient()
     ) -> AppContainer {
         AppContainer(
             accounts: accounts,
             defaults: defaults,
-            http: http,
-            telemetry: telemetry,
-            telemetryDefaults: defaults
+            http: http
         )
     }
 }

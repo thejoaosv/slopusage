@@ -36,5 +36,4 @@ to a [CLIProxyAPI hub](cliproxyapi.md). These requests use separate settings:
 
 - [Antigravity](providers.md#antigravity) requests, which Google's CLI makes.
 - The sign-in page and its `localhost` callback, which use your browser's proxy settings.
-- [Update](updates.md) checks and the telemetry in [Privacy](privacy.md), which follow the macOS system
-  proxy settings.
+- [Update](updates.md) checks, which follow the macOS system proxy settings.

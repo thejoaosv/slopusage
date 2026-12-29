@@ -16,7 +16,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
 - **Combined Data Sources**:
   - Incremental local log & database scanning (toggleable in **Settings → Advanced**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
   - Persistent disk storage of SlopUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
-- **Upstream Telemetry Disabled**: replaces upstream PostHog telemetry with a no-op sink.
+- **No Telemetry**: the upstream analytics and crash reporting are removed.
 
 ---
 
@@ -32,9 +32,9 @@ Hidden readings keep their settings, even when you [unify accounts](docs/dashboa
 Upgrading from 0.8.1? [Priority pins for your current accounts carry over](docs/menu-bar.md#upgrading-from-081).
 The beta keeps a separate layout so you can go back.
 
-| All Usage | Customize |
+| Priority | All Usage |
 | --- | --- |
-| <img src="assets/menu-bar-all.png" alt="Claude, ChatGPT and Grok Build readings in All Usage" width="340"> | <img src="assets/menu-bar-customize.png" alt="Claude Session, Claude Weekly and Grok Build Credits checked for the menu bar" width="340"> |
+| <img src="assets/priority-light.jpg" alt="Pinned, running out and used up limits in Priority" width="400"> | <img src="assets/all-usage-light.jpg" alt="Claude, ChatGPT and Cursor limits in All Usage" width="400"> |
 
 ## Installation
 
@@ -149,8 +149,6 @@ The workflow needs these repository secrets (Settings → Secrets and variables 
 | `APPLE_TEAM_ID`              | your Apple Developer team ID                                          |
 | `SPARKLE_PUBLIC_KEY`         | base64 EdDSA public key, baked into the build as `SUPublicEDKey`      |
 | `SPARKLE_PRIVATE_KEY`        | base64 EdDSA private key used to sign the DMG                         |
-| `POSTHOG_CLI_API_KEY`        | PostHog personal API key used to upload dSYMs for crash symbolication |
-| `POSTHOG_CLI_PROJECT_ID`     | numeric PostHog project ID the dSYMs upload to                        |
 
 - Export the Developer ID Application certificate, with its private key, from Keychain Access as a
   `.p12`. Then run `base64 -i DeveloperID.p12 | pbcopy`.
@@ -158,10 +156,8 @@ The workflow needs these repository secrets (Settings → Secrets and variables 
   Passwords.
 - Generate the Sparkle key pair once with Sparkle's `generate_keys` tool. If the two keys don't match,
   signing is silently skipped.
-- The `POSTHOG_CLI_*` secrets only upload dSYMs so crash reports symbolicate. Without
-  `POSTHOG_CLI_API_KEY`, the workflow skips the upload with a warning and the release still ships.
-  The key comes from PostHog → Settings → Personal API keys, and the project ID is the number in your
-  project URL.
+- Before the first release, delete the `gh-pages` branch this fork inherited. It holds the update feed of
+  OpenUsage, and the workflow would add SlopUsage to it instead of starting a new one.
 - Keep the repository public, because Sparkle fetches the DMG and appcast anonymously. After the first
   release, confirm that Settings → Pages → Source is GitHub Actions; `deploy-pages.yml` publishes `gh-pages`.
 

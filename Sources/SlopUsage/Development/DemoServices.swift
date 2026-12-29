@@ -8,10 +8,4 @@ struct DemoHTTPClient: HTTPClient {
         throw ProviderError.unavailable("Provider connections are unavailable while Sample Data is on.")
     }
 }
-
-@MainActor
-final class DemoTelemetrySink: TelemetrySink {
-    func capture(_ event: String, _ properties: [String: Any]) {}
-    func flush() {}
-}
 #endif

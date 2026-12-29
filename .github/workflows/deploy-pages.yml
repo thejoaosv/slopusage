@@ -1,5 +1,4 @@
-# Deploys the gh-pages branch content (appcast.xml, and the pricing_supplement.json that installed
-# 0.7.x apps still fetch) to the live Pages site.
+# Deploys the gh-pages branch content (appcast.xml) to the live Pages site.
 #
 # The repo's Pages source is "GitHub Actions", not "Deploy from a branch": GitHub's legacy
 # branch-deploy pipeline repeatedly failed server-side ("Deployment failed, try again later",

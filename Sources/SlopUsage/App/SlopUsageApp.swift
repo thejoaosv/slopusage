@@ -43,7 +43,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         if singleInstanceLock != nil { FormerNamesMigration.run() }
         AppearanceSetting.applyCurrent()
         if singleInstanceLock != nil { AntigravityCLI().recoverInterruptedSignIns(defaults: .standard) }
-        let container = AppContainer(telemetry: NoopTelemetrySink(), telemetryDefaults: TelemetryRecorder.suite)
+        let container = AppContainer()
         start(container)
         Task { await APIKeyV1Files.importOnce(into: container.accounts) }
         statusItemController = StatusItemController(container: container, updater: updater)
@@ -59,9 +59,5 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             cliRefresh = CLIRefreshChannel(bundleIdentifier: bundleID)
             cliRefresh?.listen(store: container.dataStore)
         }
-    }
-
-    public func applicationWillTerminate(_ notification: Notification) {
-        container?.telemetry.flush()
     }
 }

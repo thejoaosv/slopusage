@@ -14,7 +14,7 @@ final class AntigravityIntegrationTests: XCTestCase {
         _ accounts: AccountStore, _ defaults: UserDefaults, usage: @escaping @Sendable (UUID) async throws -> Data
     ) -> AppContainer {
         AppContainer(
-            accounts: accounts, defaults: defaults, telemetry: RecordingTelemetrySink(), telemetryDefaults: defaults
+            accounts: accounts, defaults: defaults
         ) { current, existing in
             let runtimes = ProviderCatalog.make(
                 accounts: current, vault: accounts.credentialVault, hubKeys: InMemoryHubKeyVault(),

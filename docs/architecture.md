@@ -24,7 +24,6 @@ It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status ite
 | `PopoverState` | The popover's screen and sheets. |
 | `WidgetDataStore` | Each account's runtime and latest snapshot, refresh errors, and display settings. |
 | `AccountRenameStore` | Which account name is being edited. |
-| `TelemetryRecorder` | The daily ping and optional daily provider account counts. |
 | `HideFromScreenShareSetting` | The Privacy Mode switch. |
 
 Accounts are the source of truth. Every `AccountStore` change runs `AppContainer.syncAccounts`,
@@ -71,8 +70,8 @@ It leaves `slopusage.layout.v2`, `menuBarLimit`, and `menuBarAlwaysShows` untouc
 
 `AppContainer.startRefreshing` runs at launch and then every 5 minutes (`RefreshSetting.interval`).
 
-- Each pass reads the hub login lists that are due, refreshes accounts, checks quota notifications,
-  and ticks telemetry.
+- Each pass reads the hub login lists that are due, refreshes accounts, and checks
+  quota notifications.
 - An account is skipped if its snapshot is less than an interval old or it is in backoff
   (`RefreshBackoff`). Each attempt has a two-minute deadline.
 - Halfway between passes, `refreshHourlyReads` runs reads a provider must not get in the same burst
@@ -109,11 +108,9 @@ shares in-flight reads and applies a 60-second cache window without forcing a fu
   (`AccountsView`, `AccountListView`, `AccountDetailView`, `HubDetailView`), and
   `SettingsScreen`.
 
-## Updates, telemetry, and logging
+## Updates and logging
 
 - `UpdaterController` wraps Sparkle. Only `script/release.sh` writes `SUFeedURL`, so dev builds never
   check for updates. See [Updates](updates.md).
-- `PostHogTelemetrySink` sends the anonymous daily ping, crash reports, and optional daily account
-  counts by provider. Events name providers, never accounts. See [Privacy](privacy.md).
 - `AppLog` writes to unified logging (subsystem `SlopUsage`). It drops lines below the level set in
   Settings and redacts every message with `LogRedaction`. See [Debugging](debugging.md).

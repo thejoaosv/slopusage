@@ -13,7 +13,6 @@ final class AppContainer {
     let renaming: AccountRenameStore
     let popover = PopoverState()
     let hideFromScreenShare: HideFromScreenShareSetting
-    let telemetry: TelemetryRecorder
     let hubs: CLIProxyHubSync
     private(set) var isRefreshingNow = false
     @ObservationIgnored private let makeRuntimes: RuntimeFactory
@@ -30,8 +29,6 @@ final class AppContainer {
         accounts: AccountStore = AccountStore(),
         defaults: UserDefaults = .standard,
         http: any HTTPClient = URLSessionHTTPClient(),
-        telemetry sink: any TelemetrySink,
-        telemetryDefaults: UserDefaults,
         runtimeFactory: RuntimeFactory? = nil
     ) {
         self.accounts = accounts
@@ -63,17 +60,6 @@ final class AppContainer {
         self.layout = layout
         self.dataStore = dataStore
         self.renaming = AccountRenameStore(accounts: accounts)
-        let telemetry = TelemetryRecorder(
-            sink: sink,
-            defaults: telemetryDefaults,
-            snapshot: { [accounts, layout] in
-                TelemetryConfigSnapshot(
-                    accounts: accounts.accounts,
-                    enabledMetricIDs: layout.visibleDescriptors.map(\.kindScopedKey)
-                )
-            }
-        )
-        self.telemetry = telemetry
         accounts.didChange = { [weak self] in self?.syncAccounts() }
     }
 
@@ -183,7 +169,7 @@ final class AppContainer {
     func startRefreshing() {
         guard refreshTask == nil else { return }
         // The loop holds what it reads, never the container, so releasing the container ends it.
-        refreshTask = Task { [hubs, dataStore, stats, quotaNotifications, layout, defaults, telemetry] in
+        refreshTask = Task { [hubs, dataStore, stats, quotaNotifications, layout, defaults] in
             while !Task.isCancelled {
                 await hubs.syncDue()
                 await dataStore.refreshAll()
@@ -195,7 +181,6 @@ final class AppContainer {
                     now: Date(),
                     providerName: { id in layout.provider(id: id)?.fullName ?? id }
                 )
-                telemetry.tick()
                 let next = ContinuousClock.now + .seconds(RefreshSetting.interval)
                 try? await Task.sleep(until: next - .seconds(RefreshSetting.interval / 2), clock: .continuous)
                 guard !Task.isCancelled else { return }

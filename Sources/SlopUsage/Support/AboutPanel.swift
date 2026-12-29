@@ -6,7 +6,7 @@ import AppKit
 /// app is activated first — otherwise the panel would open behind whatever app currently owns the
 /// foreground. The panel pulls the app icon, name, and version (`CFBundleShortVersionString` — the
 /// same string `AppInfo.version` surfaces in the footer) straight from the bundle; we only supply the
-/// credits line, naming the maintainers and linking the GitHub repo.
+/// credits line, naming the maintainer and OpenUsage, and linking the GitHub repo.
 enum AboutPanel {
     @MainActor
     static func present() {
@@ -25,9 +25,9 @@ enum AboutPanel {
         ]
 
         // Each line is one sentence with its links, so a translation can place the names where its grammar needs them.
-        var lines = AttributedString(localized: "Created by [Robin Ebers](https://itsbyrob.in/x)")
+        var lines = AttributedString(localized: "Maintained by [TheJoaoSV](https://github.com/thejoaosv)")
         lines += AttributedString("\n")
-        lines += AttributedString(localized: "Maintained also by [Mert](https://github.com/validatedev) & [David](https://github.com/davidarny)")
+        lines += AttributedString(localized: "Based on [OpenUsage](https://github.com/robinebers/openusage) by Robin Ebers")
         lines += AttributedString("\n\n")
         lines += AttributedString(localized: "Open source on [GitHub](https://github.com/thejoaosv/slopusage)")
         let credits = NSMutableAttributedString(lines)

@@ -27,7 +27,6 @@ final class DemoSession {
         let session = DemoSession(accounts: store)
         let container = AppContainer(
             accounts: store, defaults: defaults, http: DemoHTTPClient(),
-            telemetry: DemoTelemetrySink(), telemetryDefaults: defaults,
             runtimeFactory: { DemoProviderRuntime.make(accounts: $0, existing: $1, read: session.snapshot(for:)) }
         )
         container.demo = session

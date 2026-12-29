@@ -36,7 +36,7 @@ final class DisplaySettingsTests: QuietWindowTestCase {
                 "Over 50% left a day before its reset",
             ]),
             (.advanced, [
-                "Hide usage and account names from screen recordings", "Share additional anonymous usage stats that tell the team where to improve.",
+                "Hide usage and account names from screen recordings",
                 "Adds a global slopusage command that prints the usage the app last fetched.", "How much detail SlopUsage writes to the macOS log. Choose Debug while you reproduce a problem.",
             ]),
         ]

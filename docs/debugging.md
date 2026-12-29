@@ -34,7 +34,7 @@ demo app. Turn it off to restart the normal dev app with its existing accounts a
 - The demo uses `com.thejoaosv.slopusage.dev.demo` and memory-only credential vaults. Its accounts,
   layout, and settings reset at each launch. It never reads or changes the normal dev app's or the
   installed app's accounts, settings, or Keychain items.
-- Usage reads and hub calls are blocked, and telemetry is off. Add Account still runs the provider's
+- Usage reads and hub calls are blocked. Add Account still runs the provider's
   real sign-in; the new account then shows sample usage.
 - The script passes `SLOPUSAGE_DEVELOPMENT` only for local development identities. Releases and the
   downloaded Test Build DMGs do not include Sample Data, and CI checks that release binaries don't.

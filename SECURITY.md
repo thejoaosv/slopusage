@@ -10,7 +10,7 @@ If you find a security vulnerability in SlopUsage, please report it responsibly.
 2. Click "Report a vulnerability"
 3. Fill in the details
 
-This keeps the report private until a fix is released.
+This keeps the report private until a fix is released. You can also email projects@joaosv.com.
 
 ## What to Include
 
