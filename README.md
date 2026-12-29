@@ -38,12 +38,8 @@ The beta keeps a separate layout so you can go back.
 
 ## Installation
 
-SlopUsage has no published releases yet. Build it from source, then move `dist/SlopUsage.app` to your
-Applications folder:
-
-```sh
-BUNDLE_ID=com.thejoaosv.slopusage ./script/build_and_run.sh build
-```
+Download the DMG from the [latest release](https://github.com/thejoaosv/slopusage/releases/latest), open
+it, and drag SlopUsage to your Applications folder. It updates itself from there.
 
 Requires macOS 15 (Sequoia) or later, on Apple Silicon or Intel.
 
