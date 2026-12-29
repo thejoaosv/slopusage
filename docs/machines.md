@@ -20,7 +20,6 @@ Tailscale account.
    irm https://thejoaosv.github.io/slopusage/install.ps1 | iex
    ```
 
-   Windows asks once to let your other machines reach SlopUsage.
 3. On another Mac, install SlopUsage and turn on Combine Stats there too.
 
 In Stats, a menu then picks **All Machines**, **This Mac**, or one of the others. A machine that is off counts with what it last

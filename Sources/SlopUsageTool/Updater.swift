@@ -51,7 +51,7 @@ enum Updater {
     private static func install(allowedLogin: String?) {
         let process = Process()
         #if os(Windows)
-        let script = "& ([scriptblock]::Create((irm '\(installers)/install.ps1' -UseBasicParsing))) -Update"
+        let script = "& ([scriptblock]::Create((irm '\(installers)/install.ps1' -UseBasicParsing)))"
             + (allowedLogin.map { " -Allow '\($0)'" } ?? "")
         let encoded = Data(script.utf16.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }).base64EncodedString()
         let system = ProcessInfo.processInfo.environment["SystemRoot"] ?? "C:\\Windows"

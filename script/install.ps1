@@ -3,8 +3,7 @@
 # It updates itself. To remove it:
 #   & ([scriptblock]::Create((irm https://thejoaosv.github.io/slopusage/install.ps1))) -Uninstall
 # Plain ASCII, because Windows PowerShell 5 misreads anything else from the web.
-# -Update is for the tool itself: it never asks for anything.
-param([switch]$Uninstall, [switch]$Update, [string]$Allow = "")
+param([switch]$Uninstall, [string]$Allow = "")
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue" # Windows PowerShell 5 downloads many times slower with its progress bar.
@@ -13,29 +12,16 @@ $ProgressPreference = "SilentlyContinue" # Windows PowerShell 5 downloads many t
 $folder = Join-Path $env:LOCALAPPDATA "Programs\SlopUsage"
 $tool = Join-Path $folder "slopusage.exe"
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-$rule = "SlopUsage stats sharing"
 
 function Stop-Tool {
     Get-Process slopusage -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $tool } | Stop-Process -Force
     Start-Sleep -Milliseconds 500
 }
 
-function Invoke-Elevated([string]$command) {
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
-    Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile", "-EncodedCommand", $encoded
-}
-
-function Test-Rule {
-    [bool](Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)
-}
-
 if ($Uninstall) {
     Stop-Tool
     Remove-ItemProperty $runKey -Name SlopUsage -ErrorAction SilentlyContinue
     Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Rule) {
-        try { Invoke-Elevated "Remove-NetFirewallRule -DisplayName '$rule'" } catch { Write-Host "The firewall rule '$rule' is still there: removing it needs an administrator." }
-    }
     Write-Host "SlopUsage is removed from this PC."
     return
 }
@@ -66,16 +52,7 @@ try {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# Lets only machines on Tailscale's own address range reach the tool.
-if (-not $Update -and -not (Test-Rule)) {
-    Write-Host "Windows now asks to let your other machines reach SlopUsage. Choose Yes."
-    try {
-        Invoke-Elevated "New-NetFirewallRule -DisplayName '$rule' -Direction Inbound -Action Allow -Program '$($tool -replace "'", "''")' -Protocol TCP -LocalPort 47613 -RemoteAddress 100.64.0.0/10"
-    } catch {}
-    if (-not (Test-Rule)) { Write-Host "Without that, your Mac may not reach this PC. Run this again to retry." }
-}
-
-# conhost runs it without a window.
+# conhost runs it without a window. It needs no firewall rule: Tailscale's own lets in what reaches its address.
 $arguments = "--headless `"$tool`" serve" + $(if ($Allow) { " --allow $Allow" })
 if (-not (Test-Path $runKey)) { New-Item $runKey | Out-Null }
 Set-ItemProperty $runKey -Name SlopUsage -Value "conhost.exe $arguments"
