@@ -4,13 +4,16 @@ import SwiftUI
 enum PopoverScreen: Hashable, Sendable {
     case dashboard
     case accounts
+    case machines
+    /// The list of settings pages, with Accounts and Machines on top.
     case settings
+    case settingsPage
 
     var slideRank: Int {
         switch self {
         case .dashboard: 0
-        case .accounts: 1
-        case .settings: 2
+        case .settings: 1
+        case .accounts, .machines, .settingsPage: 2
         }
     }
 }
@@ -22,15 +25,16 @@ enum AccountsPage: Hashable, Sendable {
     case hub(UUID)
 }
 
-enum SettingsTab: Hashable, Sendable, CaseIterable {
-    case general, display, alerts, stats, advanced
+enum SettingsPage: Hashable, Sendable, CaseIterable {
+    case general, display, menuBar, alerts, privacy, advanced
 
     var title: String {
         switch self {
         case .general: String(localized: "General")
         case .display: String(localized: "Display")
+        case .menuBar: String(localized: "Menu Bar")
         case .alerts: String(localized: "Alerts")
-        case .stats: String(localized: "Stats")
+        case .privacy: String(localized: "Privacy")
         case .advanced: String(localized: "Advanced")
         }
     }
@@ -38,9 +42,10 @@ enum SettingsTab: Hashable, Sendable, CaseIterable {
     var symbol: String {
         switch self {
         case .general: "gearshape"
-        case .display: "macwindow"
+        case .display: "paintbrush"
+        case .menuBar: "menubar.rectangle"
         case .alerts: "bell"
-        case .stats: "chart.bar"
+        case .privacy: "hand.raised"
         case .advanced: "terminal"
         }
     }
@@ -57,7 +62,8 @@ final class PopoverState {
             // DashboardView reads these on its very next render to slide in from the screen being left.
             screenSlideFrom = oldValue
             screenSlideID += 1
-            isCustomizingMenuBar = false
+            isCustomizing = false
+            isInsideSettings = screen == .settings || (screen != .dashboard && isInsideSettings)
             if screen != .accounts {
                 customizeProviderID = nil
                 customizeHubID = nil
@@ -65,6 +71,8 @@ final class PopoverState {
             }
         }
     }
+    /// Whether the screen was opened from Settings, so Back returns there and not to the dashboard.
+    private(set) var isInsideSettings = false
     private(set) var screenSlideFrom = PopoverScreen.dashboard
     private(set) var screenSlideID = 0
     var customizeProviderID: String?
@@ -80,12 +88,12 @@ final class PopoverState {
     var signingInAgainProviderID: String?
     var dashboardTab = DashboardTab.priority {
         didSet {
-            if dashboardTab != .allUsage { isCustomizingMenuBar = false }
+            if dashboardTab != .allUsage { isCustomizing = false }
         }
     }
-    var isCustomizingMenuBar = false
+    var isCustomizing = false
 
-    var settingsTab = SettingsTab.general
+    var settingsPage = SettingsPage.general
     /// Whether the popover is on-screen. `StatusItemController` flips it at its show/hide chokepoints,
     /// synchronously with `makeKeyAndOrderFront`/`orderOut`, and `DashboardView` re-seeds the panel
     /// height on reopen from it. Deliberately not derived from occlusion or window key state: a
@@ -97,8 +105,8 @@ final class PopoverState {
 
     @discardableResult
     func back() -> Bool {
-        if isCustomizingMenuBar {
-            isCustomizingMenuBar = false
+        if isCustomizing {
+            isCustomizing = false
             return true
         }
         if customizeProviderID != nil {
@@ -110,12 +118,18 @@ final class PopoverState {
             return true
         }
         guard screen != .dashboard else { return false }
-        withAnimation(Motion.modeSwitch) { screen = .dashboard }
+        withAnimation(Motion.modeSwitch) { screen = isInsideSettings && screen != .settings ? .settings : .dashboard }
         return true
     }
 
     func toggle(_ target: PopoverScreen) {
-        withAnimation(Motion.modeSwitch) { screen = screen == target ? .dashboard : target }
+        let isOpen = screen == target || (target == .settings && (isInsideSettings || screen == .settingsPage))
+        withAnimation(Motion.modeSwitch) { screen = isOpen ? .dashboard : target }
+    }
+
+    func openSettings(_ page: SettingsPage) {
+        settingsPage = page
+        withAnimation(Motion.modeSwitch) { screen = .settingsPage }
     }
 
     func openAccounts(_ providerID: String?) {
@@ -127,7 +141,7 @@ final class PopoverState {
     }
 
     func showDashboard(on tab: DashboardTab) {
-        isCustomizingMenuBar = false
+        isCustomizing = false
         dashboardTab = tab
         withAnimation(Motion.modeSwitch) { screen = .dashboard }
     }
@@ -138,9 +152,8 @@ final class PopoverState {
     }
 
     func reset() {
-        isCustomizingMenuBar = false
+        isCustomizing = false
         if screen != .dashboard { screen = .dashboard }
-        settingsTab = .general
         shareNotice.clear()
     }
 }

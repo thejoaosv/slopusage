@@ -3,13 +3,15 @@ import AppKit
 /// What the panel keeps a height for. The dashboard's tabs differ, so each keeps its own, or the panel
 /// would reopen on Priority at All Usage's height.
 enum PanelPage: Hashable {
-    case priority, allUsage, accounts, settings
+    case priority, allUsage, accounts, machines, settings, settingsPage
 
     init(_ screen: PopoverScreen, tab: DashboardTab) {
         self = switch screen {
         case .dashboard: tab == .priority ? .priority : .allUsage
         case .accounts: .accounts
+        case .machines: .machines
         case .settings: .settings
+        case .settingsPage: .settingsPage
         }
     }
 
@@ -18,7 +20,9 @@ enum PanelPage: Hashable {
         case .priority: "slopusage.panel.height.dashboard"
         case .allUsage: "slopusage.panel.height.dashboard.allUsage"
         case .accounts: "slopusage.panel.height.accounts"
+        case .machines: "slopusage.panel.height.machines"
         case .settings: "slopusage.panel.height.settings"
+        case .settingsPage: "slopusage.panel.height.settingsPage"
         }
     }
 }

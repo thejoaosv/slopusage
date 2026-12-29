@@ -1,12 +1,15 @@
 # Settings
 
-Open Settings from the panel's gear menu or press **⌘,**. It has five tabs:
+Open Settings from the panel's gear menu or press **⌘,**. It lists:
 
-- **General:** startup, the shortcut, [Privacy](#privacy), and [Updates](#updates).
-- **Display:** [Appearance](#appearance), [Usage](#usage-display), [Menu Bar](#menu-bar), and
-  [Unify Accounts](#unify-accounts).
+- **Accounts:** add, remove, rename and reorder [accounts](providers.md). The gear menu and **Return** open it
+  directly too.
+- **Machines:** [combine the stats](machines.md) of your computers and update SlopUsage on all of them.
+- **General:** startup, the shortcut, and [Updates](#updates).
+- **Display:** [Appearance](#appearance), [Usage](#usage-display), and [Unify Accounts](#unify-accounts).
+- **Menu Bar:** [which readings show](#menu-bar).
 - **Alerts:** [Thresholds](#thresholds) and [Alerts](#alerts).
-- **Stats:** [Machines](#machines) and [Local Logs](#local-logs).
+- **Privacy:** [Privacy Mode](#privacy) and [Local Logs](#local-logs).
 - **Advanced:** the [command line](#command-line) and [Debug](#debug).
 
 Changes apply at once. Hover the ⓘ beside a setting to see what it does.
@@ -56,12 +59,9 @@ Click a limit's amount or reset on the dashboard to flip either one.
 
 ## Menu Bar
 
-Open [Settings → Display](../assets/settings-display-light.jpg) to change these options.
-From **All Usage → Customize**, click **Open Settings** to go there directly.
-
 - **Max Accounts Shown.** Choose 1 through 5 or All. The default is 3. Each account with
   [readings to show](menu-bar.md#max-accounts-shown) counts once, in All Usage order.
-- **Show Priority Only.** Show [selected readings](menu-bar.md#show-priority-only) only while they
+- **Show Priority Only.** Show [readings](menu-bar.md#show-priority-only) only while they
   appear on Priority. Off on a new install.
 
 See [Upgrading from 0.8.1](menu-bar.md#upgrading-from-081) for how pins and menu bar settings
@@ -103,12 +103,6 @@ for permission. If notifications are off for SlopUsage, click **System Settings*
 open **Notifications → SlopUsage** and allow them. An alert notifies once per reset window. All but
 Use It or Lose It notify again once the limit recovers. Click a notification to open All Usage.
 
-## Machines
-
-- **Combine Stats.** Adds up the usage of all your computers in Stats, over Tailscale. Off by default.
-  Below it, each machine shows its state and, if it isn't set up, a command to copy. See
-  [Combine stats from several machines](machines.md).
-
 ## Local Logs
 
 - **Local Log Scanning.** Reads the usage logs your AI tools keep on this Mac, for the Stats tab. On
@@ -136,5 +130,5 @@ Use It or Lose It notify again once the limit recovers. Click a notification to 
   failures retry on the next launch. An account you remove later doesn't come back.
 - **Layout.** When you add the only account of a provider that was on in 0.7.x, it takes 0.7.x's
   hidden metrics, metric order, and provider order. New metrics start shown and go last. Stars don't
-  carry over. Click **Customize** in **All Usage** to select readings.
+  carry over.
 - **Going back.** SlopUsage never changes or deletes what 0.7.x saved.

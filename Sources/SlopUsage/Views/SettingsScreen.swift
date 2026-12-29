@@ -2,6 +2,7 @@ import AppKit
 import KeyboardShortcuts
 import SwiftUI
 
+/// One page of Settings, which `SettingsList` opens.
 struct SettingsScreen: View {
     var openURL: (URL) -> Void = { _ = NSWorkspace.shared.open($0) }
     var notifications = AppNotifications.shared
@@ -30,12 +31,13 @@ struct SettingsScreen: View {
 
     var body: some View {
         Form {
-            switch popover.settingsTab {
-            case .general: generalTab
-            case .display: displayTab
-            case .alerts: alertsTab
-            case .stats: statsTab
-            case .advanced: advancedTab
+            switch popover.settingsPage {
+            case .general: generalPage
+            case .display: displayPage
+            case .menuBar: menuBarPage
+            case .alerts: alertsPage
+            case .privacy: privacyPage
+            case .advanced: advancedPage
             }
         }
         .formStyle(.grouped)
@@ -45,9 +47,9 @@ struct SettingsScreen: View {
         .contentMargins(.top, DashboardContentView.barGap - Self.formRowInset, for: .scrollContent)
         .contentMargins(.bottom, PanelMetrics.margin - Self.formRowInset, for: .scrollContent)
         .scrollPosition($scrollPosition)
-        .onChange(of: popover.settingsTab) { scrollPosition.scrollTo(edge: .top) }
+        .onChange(of: popover.settingsPage) { scrollPosition.scrollTo(edge: .top) }
         .onChange(of: popover.screen, initial: true) { _, screen in
-            if screen == .settings {
+            if screen == .settingsPage {
                 scrollPosition.scrollTo(edge: .top)
                 launchAtLogin.refreshStatus()
                 commandLineTool.refreshStatus()
@@ -57,8 +59,7 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var generalTab: some View {
-        @Bindable var hideFromScreenShare = container.hideFromScreenShare
+    private var generalPage: some View {
         Section {
             Toggle("Launch at Login", isOn: Binding(
                 get: { launchAtLogin.isEnabled },
@@ -67,7 +68,7 @@ struct SettingsScreen: View {
             picker("Default Tab", selection: $defaultTab, options: DashboardTab.allCases.map { ($0, $0.label) })
             LabeledContent("Global Shortcut") {
                 KeyboardShortcuts.Recorder(for: .togglePopover)
-                    .disabled(popover.screen != .settings)
+                    .disabled(popover.screen != .settingsPage)
             }
         } footer: {
             if let errorMessage = launchAtLogin.errorMessage {
@@ -75,11 +76,6 @@ struct SettingsScreen: View {
             }
         }
         .onChange(of: defaultTab) { _, newValue in popover.dashboardTab = newValue }
-        Section("Privacy") {
-            Toggle(isOn: $hideFromScreenShare.isEnabled) {
-                Self.titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
-            }
-        }
         updatesSection
     }
 
@@ -100,7 +96,7 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var displayTab: some View {
+    private var displayPage: some View {
         @Bindable var dataStore = dataStore
         @Bindable var layout = layout
         Section("Appearance") {
@@ -113,12 +109,6 @@ struct SettingsScreen: View {
             picker("Reset Times", selection: $dataStore.resetDisplayMode, options: ResetDisplayMode.allCases.map { ($0, $0.label) })
             Toggle(isOn: $dataStore.showsPaceMarks) {
                 Self.titled("Pace Marks", info: "Where usage would be at an even pace")
-            }
-        }
-        Section("Menu Bar") {
-            picker("Max Accounts Shown", selection: $layout.menuBarLimit, options: MenuBarLimit.allCases.map { ($0, $0.label) })
-            Toggle(isOn: $layout.menuBarPriorityOnly) {
-                Self.titled("Show Priority Only", info: "Show only limits that need attention\nbased on your set thresholds.")
             }
         }
         Section {
@@ -139,7 +129,18 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var alertsTab: some View {
+    private var menuBarPage: some View {
+        @Bindable var layout = layout
+        Section {
+            picker("Max Accounts Shown", selection: $layout.menuBarLimit, options: MenuBarLimit.allCases.map { ($0, $0.label) })
+            Toggle(isOn: $layout.menuBarPriorityOnly) {
+                Self.titled("Show Priority Only", info: "Show only limits that need attention\nbased on your set thresholds.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var alertsPage: some View {
         @Bindable var dataStore = dataStore
         Section("Thresholds") {
             levelPicker("Warning", severity: .warning, selection: $dataStore.priorityLimits.warning, options: PriorityLimits.warningOptions)
@@ -194,9 +195,14 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var statsTab: some View {
+    private var privacyPage: some View {
+        @Bindable var hideFromScreenShare = container.hideFromScreenShare
         @Bindable var stats = container.stats
-        MachineSettings(sharing: stats.sharing)
+        Section {
+            Toggle(isOn: $hideFromScreenShare.isEnabled) {
+                Self.titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
+            }
+        }
         Section("Local Logs") {
             Toggle(isOn: $stats.localScanningEnabled) {
                 Self.titled("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
@@ -214,7 +220,7 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var advancedTab: some View {
+    private var advancedPage: some View {
         #if SLOPUSAGE_DEVELOPMENT
         DevelopmentDataSettings()
         #endif

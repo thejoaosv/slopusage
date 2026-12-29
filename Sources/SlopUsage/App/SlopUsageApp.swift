@@ -50,6 +50,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchDurationMS = Int((ProcessInfo.processInfo.systemUptime - processStartedAt) * 1_000)
         AppLog.info(.lifecycle, "launch to status item ready: \(launchDurationMS) ms")
         updater.start()
+        container.stats.sharing.installUpdate = { [updater] in updater.installNow() }
+        container.machineUpdates.canUpdateThisMac = { [updater] in updater.isActive }
+        container.machineUpdates.hasFoundUpdate = { [updater] in updater.availableUpdateVersion != nil }
+        container.machineUpdates.updateThisMac = { [updater] in updater.installNow(onFailure: $0) }
     }
 
     private func start(_ container: AppContainer) {

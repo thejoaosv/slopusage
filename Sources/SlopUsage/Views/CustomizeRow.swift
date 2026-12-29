@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// The checkbox and the grip are separate targets. Dragging a reading never changes its selection.
-struct MenuBarReadingRow<Grip: View>: View {
+/// A row of All Usage in Customize: a checkbox that shows or hides it, and a grip.
+struct CustomizeRow<Grip: View>: View {
     let line: DashboardLine
-    @Binding var selected: Bool
+    @Binding var isShown: Bool
     @ViewBuilder var grip: () -> Grip
 
     var body: some View {
         HStack(spacing: DashboardGrid.columnGap) {
-            Toggle(isOn: $selected) {
+            Toggle(isOn: $isShown) {
                 Text(line.data.title)
                     .font(DashboardMetricRow.font)
+                    .foregroundStyle(isShown ? .primary : .secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(height: DashboardGrid.rowHeight)
                     .contentShape(Rectangle())

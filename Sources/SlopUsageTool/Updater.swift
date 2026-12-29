@@ -3,40 +3,46 @@ import Foundation
 /// Keeps the installed tool current by running the installer again, the same way the user did.
 enum Updater {
     private static let testURL = ProcessInfo.processInfo.environment["SLOPUSAGE_DOWNLOAD_URL"]
-    private static let releases = testURL ?? "https://github.com/thejoaosv/slopusage/releases/latest/download"
     private static let installers = testURL ?? "https://thejoaosv.github.io/slopusage"
+
+    /// The installer restarts the tool through systemd. Without it, a new version would never start.
+    static let isSupported: Bool = {
+        #if os(Windows)
+        true
+        #else
+        ProcessInfo.processInfo.environment["INVOCATION_ID"] != nil
+        #endif
+    }()
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var startedAt = Date.distantPast
 
     /// Checks ten minutes after the tool starts, then every six hours.
     static func start(allowedLogin: String?) {
-        #if !os(Windows)
-        // The installer restarts the tool through systemd. Without it, a new version would never start.
-        guard ProcessInfo.processInfo.environment["INVOCATION_ID"] != nil else { return }
-        #endif
+        guard isSupported else { return }
         Task.detached(priority: .utility) {
             try? await Task.sleep(for: .seconds(10 * 60))
             while true {
-                if let url = URL(string: "\(releases)/slopusage-version.txt"), let data = await Download.data(from: url) {
-                    let latest = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if isNewer(latest, than: ToolVersion.current) {
-                        AppLog.warn(.cache, "updating from \(ToolVersion.current) to \(latest)")
-                        install(allowedLogin: allowedLogin)
-                    }
-                }
+                await check(allowedLogin: allowedLogin)
                 try? await Task.sleep(for: .seconds(6 * 60 * 60))
             }
         }
     }
 
-    /// Only a plain release counts as newer, and a development build never updates.
-    static func isNewer(_ latest: String, than current: String) -> Bool {
-        func numbers(_ version: Substring) -> [Int]? {
-            let parts = version.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
-            return parts.count == 3 && !parts.contains(nil) ? parts.compactMap { $0 } : nil
+    /// Installs the newest release if this isn't it.
+    static func check(allowedLogin: String?) async {
+        let url = testURL.flatMap { URL(string: "\($0)/slopusage-version.txt") } ?? ReleaseVersion.latestURL
+        guard let latest = await Download.data(from: url).flatMap(ReleaseVersion.parse),
+              ReleaseVersion.isNewer(latest, than: ToolVersion.current) else { return }
+        // Two installers at once would replace each other's files, and one is done well within five minutes.
+        let isFirst = lock.withLock {
+            guard Date().timeIntervalSince(startedAt) > 5 * 60 else { return false }
+            startedAt = Date()
+            return true
         }
-        let currentParts = current.split(separator: "-", maxSplits: 1)
-        guard let new = numbers(latest[...]), let old = currentParts.first.flatMap(numbers) else { return false }
-        // A test build is older than the release it leads to.
-        return new == old ? currentParts.count == 2 : old.lexicographicallyPrecedes(new)
+        guard isFirst else { return }
+        AppLog.warn(.cache, "updating from \(ToolVersion.current) to \(latest)")
+        install(allowedLogin: allowedLogin)
     }
 
     /// A Tailscale login, which goes into the installer's command line.

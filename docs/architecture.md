@@ -28,6 +28,7 @@ It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status ite
 | `PopoverState` | The popover's screen and sheets. |
 | `WidgetDataStore` | Each account's runtime and latest snapshot, refresh errors, and display settings. |
 | `StatsStore` | The Stats tab's usage, and `MachineSharing`, which exchanges it with the user's other machines. Also makes the `WrappedReport` that `Views/Wrapped` plays. |
+| `MachineUpdates` | Updating SlopUsage on the user's machines: the others at the same time, then this Mac. |
 | `AccountRenameStore` | Which account name is being edited. |
 | `HideFromScreenShareSetting` | The Privacy Mode switch. |
 
@@ -107,8 +108,8 @@ shares in-flight reads and applies a 60-second cache window without forcing a fu
   between the status button’s right edge and the notch or screen edge. If a wider strip
   fails to fit, `StatusItemController` restores the last fit and waits for more room or
   new content before retrying. VoiceOver updates independently of the image.
-- `WidgetGroupedListView` shows All Usage. During menu bar customization it presents the same
-  cards with checkboxes and drag handles. `LayoutStore` saves selections and order.
+- `WidgetGroupedListView` shows All Usage. In Customize it presents the same cards,
+  hidden rows included, with checkboxes and drag handles. `LayoutStore` saves what is hidden and the order.
 - `DashboardView` switches between the dashboard (`DashboardContentView`), Accounts
   (`AccountsView`, `AccountListView`, `AccountDetailView`, `HubDetailView`), and
   `SettingsScreen`.

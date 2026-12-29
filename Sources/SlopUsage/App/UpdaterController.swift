@@ -19,8 +19,12 @@ import Sparkle
 final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     private static let betaChannelDefaultsKey = "betaUpdatesEnabled"
 
-    private var controller: SPUStandardUpdaterController?
+    private var updater: SPUUpdater?
+    private var driver: UserDriver?
     private var canCheckObservation: AnyCancellable?
+    @ObservationIgnored private var installFailed: ((String) -> Void)?
+    /// The version whose banner the user closed. A newer one shows again.
+    @ObservationIgnored private var closedVersion: String?
 
     var isActive = false
     var canCheckForUpdates = false
@@ -29,14 +33,14 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
     var betaChannelEnabled: Bool {
         didSet {
             UserDefaults.standard.set(betaChannelEnabled, forKey: Self.betaChannelDefaultsKey)
-            controller?.updater.resetUpdateCycle()
+            updater?.resetUpdateCycle()
             AppLog.info(.updates, "channel set to \(self.betaChannelEnabled ? "early access" : "stable")")
         }
     }
 
     var automaticallyChecksForUpdates: Bool {
-        get { controller?.updater.automaticallyChecksForUpdates ?? false }
-        set { controller?.updater.automaticallyChecksForUpdates = newValue }
+        get { updater?.automaticallyChecksForUpdates ?? false }
+        set { updater?.automaticallyChecksForUpdates = newValue }
     }
 
     override init() {
@@ -45,20 +49,25 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
     }
 
     func start() {
-        guard controller == nil else { return }
+        guard updater == nil else { return }
         guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else {
             AppLog.info(.updates, "disabled: no SUFeedURL (unbundled or dev build)")
             return
         }
-        let controller = SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: self,
-            userDriverDelegate: self
-        )
-        self.controller = controller
+        let driver = UserDriver(hostBundle: .main, delegate: self)
+        driver.foundInBackground = { [weak self] in self?.offer($0) }
+        let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
+        do {
+            try updater.start()
+        } catch {
+            AppLog.error(.updates, "updater didn't start: \(error.logDescription)")
+            return
+        }
+        self.driver = driver
+        self.updater = updater
         isActive = true
-        canCheckForUpdates = controller.updater.canCheckForUpdates
-        canCheckObservation = controller.updater.publisher(for: \.canCheckForUpdates)
+        canCheckForUpdates = updater.canCheckForUpdates
+        canCheckObservation = updater.publisher(for: \.canCheckForUpdates)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] value in
                 MainActor.assumeIsolated { self?.canCheckForUpdates = value }
@@ -67,15 +76,39 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
     }
 
     func checkForUpdates() {
-        guard let controller else { return }
+        guard let updater else { return }
         // Sparkle 2.9.4 also activates dockless apps with `ignoringOtherApps`, but promote SlopUsage
         // before handing control over so the activation-policy transition cannot leave Sparkle's
         // checking window behind the currently active app. The next-runloop handoff mirrors the
         // workaround verified in sparkle-project/Sparkle#2889.
         bringToFront(reason: "user initiated check")
         DispatchQueue.main.async {
-            controller.checkForUpdates(nil)
+            updater.checkForUpdates()
         }
+    }
+
+    /// Installs the newest version and restarts the app without asking, for Update All and for another of
+    /// the user's machines. False when this copy can't update itself. `onFailure` gets why it stopped.
+    @discardableResult
+    func installNow(onFailure: @escaping (String) -> Void = { _ in }) -> Bool {
+        guard let updater, let driver else { return false }
+        AppLog.info(.updates, "installing the newest version without asking")
+        installFailed = onFailure
+        // Sparkle checks for nothing else while its window waits for an answer.
+        if !driver.installWithoutAsking() { updater.checkForUpdatesInBackground() }
+        return true
+    }
+
+    /// Shows the banner for an update a scheduled check found.
+    func offer(_ version: String) {
+        guard version != closedVersion else { return }
+        availableUpdateVersion = version
+        AppLog.info(.updates, "scheduled check found \(version); showing in-app banner")
+    }
+
+    func closeBanner() {
+        closedVersion = availableUpdateVersion
+        availableUpdateVersion = nil
     }
 
     /// The app runs as an accessory (no Dock icon), so Sparkle's update window would open behind
@@ -97,12 +130,21 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
         let channel = betaChannelEnabled ? "early access" : "stable"
+        driver?.asksAgain()
+        if let installFailed {
+            self.installFailed = nil
+            let isMissing = error.map { ($0 as NSError).code == Int(SUError.noUpdateError.rawValue) } ?? true
+            installFailed(isMissing
+                ? String(localized: "The update isn’t ready for this Mac yet. Try again in a few minutes.")
+                : error!.localizedDescription)
+        }
         guard let error else {
             AppLog.info(.updates, "check finished (channel=\(channel), no error)")
             return
         }
         let code = (error as NSError).code
         if code == Int(SUError.noUpdateError.rawValue) {
+            availableUpdateVersion = nil
             AppLog.info(.updates, "check finished (channel=\(channel), no update available)")
         } else if code == Int(SUError.installationCanceledError.rawValue) {
             AppLog.info(.updates, "check finished (channel=\(channel), user canceled)")
@@ -113,29 +155,12 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
 
     nonisolated var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    /// Take over showing *scheduled* updates entirely: for a dockless app macOS would put Sparkle's
-    /// window behind everything (even the "immediate focus" launch case is unreliable), so instead of
-    /// a buried window the update surfaces as the in-popover banner. User-initiated checks never reach
-    /// this method — Sparkle always shows those itself, in front.
-    nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(
-        _ update: SUAppcastItem,
-        andInImmediateFocus immediateFocus: Bool
-    ) -> Bool {
-        false
-    }
-
     nonisolated func standardUserDriverWillHandleShowingUpdate(
         _ handleShowingUpdate: Bool,
         forUpdate update: SUAppcastItem,
         state: SPUUserUpdateState
     ) {
-        let version = update.displayVersionString
         MainActor.assumeIsolated {
-            guard handleShowingUpdate else {
-                availableUpdateVersion = version
-                AppLog.info(.updates, "scheduled check found \(version); showing in-app banner")
-                return
-            }
             bringToFront(reason: "Sparkle will show update")
         }
     }
@@ -150,7 +175,52 @@ final class UpdaterController: NSObject, SPUUpdaterDelegate, SPUStandardUserDriv
         MainActor.assumeIsolated {
             NSApp.setActivationPolicy(.accessory)
             AppLog.info(.updates, "finish updater presentation")
-            availableUpdateVersion = nil
         }
+    }
+}
+
+/// Sparkle's own windows, except that the user may have already said yes, and that an update a scheduled
+/// check found only shows the banner: for a dockless app macOS would put Sparkle's window behind everything.
+private final class UserDriver: SPUStandardUserDriver {
+    var foundInBackground: (String) -> Void = { _ in }
+    private var installsWithoutAsking = false
+    /// Answers the update Sparkle found, until someone does.
+    private var answer: ((SPUUserUpdateChoice) -> Void)?
+
+    /// Installs the found update, or the next one that is found. False when there is none yet.
+    func installWithoutAsking() -> Bool {
+        installsWithoutAsking = true
+        guard let answer else { return false }
+        answer(.install)
+        return true
+    }
+
+    func asksAgain() {
+        installsWithoutAsking = false
+        answer = nil
+    }
+
+    override func showUpdateFound(
+        with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void
+    ) {
+        // Sparkle accepts one answer only.
+        answer = { [weak self] choice in
+            guard let self, answer != nil else { return }
+            answer = nil
+            reply(choice)
+        }
+        if installsWithoutAsking {
+            answer?(.install)
+        } else if !state.userInitiated {
+            foundInBackground(appcastItem.displayVersionString)
+            // Sparkle checks for nothing newer until it has an answer. Installing starts with a new check.
+            answer?(.dismiss)
+        } else {
+            super.showUpdateFound(with: appcastItem, state: state) { [weak self] in self?.answer?($0) }
+        }
+    }
+
+    override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        if installsWithoutAsking { reply(.install) } else { super.showReady(toInstallAndRelaunch: reply) }
     }
 }

@@ -1,20 +1,16 @@
 # Menu bar
 
-In **All Usage**, click **Customize** beside the gear to edit the list in place.
+The menu bar shows each account's session and weekly limits, or [the closest thing its provider
+reports](#what-appears), in All Usage order. To add or remove a reading, right-click it in
+[All Usage](dashboard.md#all-usage) and choose **Show in Menu Bar**. A row hidden in All Usage is
+hidden here too.
 
-- Check the readings you want to see. SlopUsage saves changes immediately.
-- Drag providers, accounts, or readings to change their order in All Usage and the menu bar.
-- Click **Open Settings** to go to [Settings → Display](settings.md#menu-bar). Going back returns
-  you to All Usage with your choices saved.
-- Click **Done** in the same spot to finish editing. **⌘Z** undoes the last change.
-
-You can also right-click a reading in All Usage and toggle **Show in Menu Bar**.
 A [unified reading](dashboard.md#unify-multiple-accounts) is checked if it’s selected on at
 least one account where it’s visible. Hidden readings keep their saved choices.
 
 ## Max Accounts Shown
 
-In **Settings → Display → Menu Bar**, choose **1** through **5** or **All**.
+In **Settings → Menu Bar**, choose **1** through **5** or **All**.
 The default is **3**. Session and Weekly from the same account count as one.
 [Unified accounts](dashboard.md#unify-multiple-accounts) also count as one.
 
@@ -22,14 +18,14 @@ SlopUsage takes the first accounts in All Usage order with readings to show, aft
 applying **Show Priority Only**. To show an account first, drag it higher in
 **Customize**. If space is tight, SlopUsage keeps the first readings that fit. If adding
 more crowds the item out, it keeps the shorter list until there’s more room or the
-readings change. Your choices stay checked.
+readings change. Your choices stay saved.
 
 ## Show Priority Only
 
 Turn on **Show Priority Only** in
-**Settings → Display → Menu Bar** to show a checked reading only while it appears under **Running Out**,
+**Settings → Menu Bar** to show a reading only while it appears under **Running Out**,
 **Use It or Lose It**, or **Used Up**. Your choices and order stay the same. When no
-checked reading qualifies, the menu bar shows just the app icon.
+reading qualifies, the menu bar shows just the app icon.
 
 **Running Out** starts at 30% left by default. Change **Warning** in
 [Settings → Alerts → Thresholds](settings.md#thresholds). The same Priority options for
@@ -58,8 +54,8 @@ If Claude reports only Weekly, it appears on its own. If Session becomes availab
 If none of these readings are available, SlopUsage shows the first available limit or
 balance in the provider’s usual order. You can also select history and reset counts.
 
-Once you edit an account’s checkboxes, SlopUsage remembers exactly those choices. Unchecking
-everything leaves just the app icon. A selected reading that’s temporarily unavailable shows
+Once you use **Show in Menu Bar** on an account, SlopUsage remembers exactly those choices. Turning
+everything off leaves just the app icon. A selected reading that’s temporarily unavailable shows
 a dash. A different limit running low still appears on [Priority](dashboard.md#priority)
 and can send a [notification](settings.md#alerts) if enabled.
 
@@ -77,12 +73,12 @@ Right-click or Control-click the menu bar item for **Settings** and **Quit SlopU
 ## Upgrading from 0.8.1
 
 The first time you open the beta, it copies your layout and ignores pins for removed
-accounts or readings. You can change the selections in **All Usage → Customize**.
+accounts or readings. To change what shows, right-click a reading in **All Usage**.
 
-- **App Icon Only** leaves all readings unchecked, even if you had pins.
-- **With pins**, just those readings start checked. They can appear even when usage is healthy.
+- **App Icon Only** leaves all readings off, even if you had pins.
+- **With pins**, just those readings start on. They can appear even when usage is healthy.
 - **Without pins**, **Show Priority Only** starts on. Each existing account follows all its
-  reported limits and balances until you edit its checkboxes. Org Credits has no cap, so
+  reported limits and balances until you change one. Org Credits has no cap, so
   it appears when you turn off **Show Priority Only**.
 
 A saved limit of 1 through 5 becomes **Max Accounts Shown**. Priority now lists readings

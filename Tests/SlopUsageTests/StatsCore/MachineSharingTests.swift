@@ -124,7 +124,7 @@ final class MachineSharingTests: XCTestCase {
     func testServerAnswersOnlyAllowedCallersAndSkipsUnchangedUsage() throws {
         let records = [record("a")]
         let source = SharedUsageSource { $0.publish(records) }
-        let server = MachineServer(source: source)
+        let server = MachineServer(source: source, version: "0.12.0") { false }
         let request = "GET /v1/usage HTTP/1.1\r\nHost: server.tail1.ts.net:47613\r\n"
 
         XCTAssertTrue(answer(server, request + "\r\n", isAllowed: false).hasPrefix("HTTP/1.1 403"))
@@ -139,6 +139,26 @@ final class MachineSharingTests: XCTestCase {
         XCTAssertTrue(answer(server, request + "If-None-Match: \(tag)\r\n\r\n").hasPrefix("HTTP/1.1 304"))
     }
 
+    func testOnlyTheOwnersOwnAppCanStartAnUpdate() {
+        let started = expectation(description: "The update starts once")
+        let source = SharedUsageSource { _ in }
+        let server = MachineServer(source: source, version: "0.12.0") { started.fulfill(); return true }
+        let head = "/v1/update HTTP/1.1\r\nHost: server.tail1.ts.net:47613\r\n"
+        let asked = "POST \(head)SlopUsage-Update: 1\r\n\r\n"
+
+        XCTAssertTrue(answer(server, "POST \(head)\r\n").hasPrefix("HTTP/1.1 400"), "a web page can't send the header")
+        XCTAssertTrue(answer(server, "OPTIONS \(head)\r\n").hasPrefix("HTTP/1.1 400"))
+        XCTAssertTrue(answer(server, asked.replacingOccurrences(of: "server.tail1.ts.net", with: "example.com")).hasPrefix("HTTP/1.1 400"))
+        let refused = answer(server, asked, isAllowed: false)
+        XCTAssertTrue(refused.hasPrefix("HTTP/1.1 403"))
+        XCTAssertFalse(refused.contains("0.12.0"), "strangers don't learn the version")
+        XCTAssertTrue(answer(server, "GET \(head)\r\n").contains("SlopUsage-Version: 0.12.0\r\n"))
+
+        XCTAssertTrue(answer(server, asked).hasPrefix("HTTP/1.1 202"))
+        wait(for: [started], timeout: 1)
+        XCTAssertTrue(answer(MachineServer(source: source, version: "dev") { false }, asked).hasPrefix("HTTP/1.1 501"))
+    }
+
     func testAFirstCountThatIsStillRunningGivesNothingYet() {
         XCTAssertNil(SharedUsageSource { _ in }.latest(patience: 0.05))
     }
@@ -148,7 +168,7 @@ final class MachineSharingTests: XCTestCase {
         let listener = try XCTUnwrap(TCPSocket.listen(address: "127.0.0.1", port: port))
         let ended = expectation(description: "The server loop ends")
         let records = [record("a")]
-        let server = MachineServer(source: SharedUsageSource { $0.publish(records) })
+        let server = MachineServer(source: SharedUsageSource { $0.publish(records) }, version: "0.12.0") { false }
         Thread {
             while let (connection, peer) = listener.accept() {
                 XCTAssertTrue(peer.hasPrefix("127.0.0.1:"))
@@ -158,11 +178,13 @@ final class MachineSharingTests: XCTestCase {
             ended.fulfill()
         }.start()
 
-        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)\(MachineServer.path)"))
-        let first = await MachineDirectory.download(url, tag: nil)
+        var request = URLRequest(url: try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)\(MachineServer.path)")), cachePolicy: .reloadIgnoringLocalCacheData)
+        let first = await MachineDirectory.download(request)
         XCTAssertEqual(first?.status, 200)
         XCTAssertEqual(try JSONDecoder().decode(MachineUsage.self, from: XCTUnwrap(first?.body)).statsRecords.count, 1)
-        let second = await MachineDirectory.download(url, tag: first?.tag)
+        XCTAssertEqual(first?.version, "0.12.0")
+        request.setValue(first?.tag, forHTTPHeaderField: "If-None-Match")
+        let second = await MachineDirectory.download(request)
         XCTAssertEqual(second?.status, 304)
 
         listener.close()
@@ -182,16 +204,17 @@ final class MachineSharingTests: XCTestCase {
         func peer(isOnline: Bool) -> Tailscale.Peer {
             Tailscale.Peer(id: "n2", name: "server", host: "server.tail1.ts.net", os: "linux", isOnline: isOnline)
         }
-        func directory(_ peers: [Tailscale.Peer], _ answer: (status: Int, tag: String?, body: Data)?) -> MachineDirectory {
+        func directory(_ peers: [Tailscale.Peer], _ answer: MachineDirectory.Answer?) -> MachineDirectory {
             let status = status(peers)
-            return MachineDirectory(fileURL: file, network: { status }, fetch: { _, _ in answer })
+            return MachineDirectory(fileURL: file, network: { status }, fetch: { _ in answer })
         }
 
         let unset = await directory([peer(isOnline: true)], nil).refresh()
         XCTAssertEqual(unset.machines.map(\.state), [.notSetUp])
-        let ready = await directory([peer(isOnline: true)], (200, "\"t\"", body)).refresh()
+        let ready = await directory([peer(isOnline: true)], .init(status: 200, tag: "\"t\"", version: "0.12.0", body: body)).refresh()
         XCTAssertEqual(ready.machines.map(\.state), [.ready])
-        let newer = await directory([peer(isOnline: true)], (200, nil, Data(#"{"version":2,"rows":[]}"#.utf8))).refresh()
+        XCTAssertEqual(ready.machines.map(\.version), ["0.12.0"])
+        let newer = await directory([peer(isOnline: true)], .init(status: 200, body: Data(#"{"version":2,"rows":[]}"#.utf8))).refresh()
         XCTAssertEqual(newer.machines.map(\.state), [.incompatible])
         let off = await directory([peer(isOnline: false)], nil).refresh()
         XCTAssertEqual(off.machines.map(\.state), [.offline])
@@ -208,8 +231,25 @@ final class MachineSharingTests: XCTestCase {
 
     func testRefreshSaysWhenTailscaleIsNotConnected() async {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)/machines.json")
-        let directory = MachineDirectory(fileURL: file, network: { nil }, fetch: { _, _ in nil })
+        let directory = MachineDirectory(fileURL: file, network: { nil }, fetch: { _ in nil })
         let result = await directory.refresh()
         XCTAssertFalse(result.isConnected)
+    }
+
+    // MARK: Versions
+
+    func testOnlyANewerStableReleaseInstalls() {
+        XCTAssertTrue(ReleaseVersion.isNewer("0.10.0", than: "0.9.1"))
+        XCTAssertTrue(ReleaseVersion.isNewer("0.10.0", than: "0.10.0-test.2"))
+        XCTAssertFalse(ReleaseVersion.isNewer("0.10.0", than: "0.10.0"))
+        XCTAssertFalse(ReleaseVersion.isNewer("0.9.9", than: "0.10.0"))
+        XCTAssertFalse(ReleaseVersion.isNewer("0.11.0-beta.1", than: "0.10.0"))
+        XCTAssertFalse(ReleaseVersion.isNewer("9.9.9", than: "dev"))
+        XCTAssertFalse(ReleaseVersion.isNewer("<html>", than: "0.10.0"))
+    }
+
+    func testOnlyAVersionIsReadFromTheReleaseFile() {
+        XCTAssertEqual(ReleaseVersion.parse(Data("0.12.0\n".utf8)), "0.12.0")
+        XCTAssertNil(ReleaseVersion.parse(Data("<html>".utf8)))
     }
 }

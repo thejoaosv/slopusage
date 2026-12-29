@@ -203,8 +203,8 @@ enum StatsTimeRange: String, CaseIterable, Codable, Hashable, Sendable {
 
 /// What rankings and charts in the Stats tab order by.
 enum StatsMetricFocus: String, CaseIterable, Codable, Hashable, Sendable {
-    case spend
     case tokens
+    case spend
 
     static let defaultsKey = "statsMetricFocus"
 }

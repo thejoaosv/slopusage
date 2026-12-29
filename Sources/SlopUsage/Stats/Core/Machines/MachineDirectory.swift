@@ -24,12 +24,23 @@ struct Machine: Codable, Hashable, Sendable, Identifiable {
     var updatedAt: Date?
     var tag: String?
     var usage: MachineUsage?
+    /// The name to reach it by. Nil for a machine an older version saved, until it is asked again.
+    var host: String?
+    /// The SlopUsage it runs. Nil before it answered, and for 0.11 and older, which don't say.
+    var version: String?
 }
 
 /// Finds the user's other machines on Tailscale and keeps the last usage each one shared, so a machine
 /// that is off still counts.
 actor MachineDirectory {
-    typealias Fetch = @Sendable (_ url: URL, _ tag: String?) async -> (status: Int, tag: String?, body: Data)?
+    struct Answer: Sendable {
+        let status: Int
+        var tag: String?
+        var version: String?
+        var body = Data()
+    }
+
+    typealias Fetch = @Sendable (URLRequest) async -> Answer?
 
     private let fileURL: URL
     private let network: @Sendable () -> Tailscale.Status?
@@ -85,6 +96,21 @@ actor MachineDirectory {
         return saved()
     }
 
+    /// Asks a machine to install the newest release. Nil when it doesn't answer.
+    func requestUpdate(of machine: Machine) async -> Int? {
+        guard let host = machine.host, var request = Self.request(host: host, path: MachineServer.updatePath) else { return nil }
+        request.httpMethod = "POST"
+        // A web page can't send this header to another site, so it can't start an update.
+        request.setValue("1", forHTTPHeaderField: MachineServer.updateHeader)
+        return await fetch(request)?.status
+    }
+
+    /// The version a machine runs now, without counting its usage. Nil when it doesn't answer.
+    func version(of machine: Machine) async -> String? {
+        guard let host = machine.host, let request = Self.request(host: host, path: MachineServer.updatePath) else { return nil }
+        return await fetch(request)?.version
+    }
+
     private func save(_ machines: [Machine]) {
         guard machines != stored else { return }
         stored = machines
@@ -100,11 +126,14 @@ actor MachineDirectory {
         var machine = known ?? Machine(id: peer.id, name: peer.name, os: peer.os, state: .offline)
         machine.name = peer.name
         machine.os = peer.os
-        guard peer.isOnline, let url = URL(string: "http://\(peer.host):\(MachineServer.port)\(MachineServer.path)") else {
+        machine.host = peer.host
+        guard peer.isOnline, var request = request(host: peer.host, path: MachineServer.path) else {
             machine.state = .offline
             return machine
         }
-        let answer = await fetch(url, machine.usage == nil ? nil : machine.tag)
+        if machine.usage != nil, let tag = machine.tag { request.setValue(tag, forHTTPHeaderField: "If-None-Match") }
+        let answer = await fetch(request)
+        if let answer, answer.status != 403 { machine.version = answer.version }
         switch answer?.status {
         case 200:
             guard let answer, let usage = try? JSONDecoder().decode(MachineUsage.self, from: answer.body),
@@ -133,11 +162,18 @@ actor MachineDirectory {
         return machine
     }
 
-    @Sendable static func download(_ url: URL, tag: String?) async -> (status: Int, tag: String?, body: Data)? {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        if let tag { request.setValue(tag, forHTTPHeaderField: "If-None-Match") }
+    static func request(host: String, path: String) -> URLRequest? {
+        URL(string: "http://\(host):\(MachineServer.port)\(path)").map {
+            URLRequest(url: $0, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        }
+    }
+
+    @Sendable static func download(_ request: URLRequest) async -> Answer? {
         guard let (body, response) = try? await session.data(for: request), let http = response as? HTTPURLResponse else { return nil }
-        return (http.statusCode, http.value(forHTTPHeaderField: "ETag"), body)
+        return Answer(
+            status: http.statusCode, tag: http.value(forHTTPHeaderField: "ETag"),
+            version: http.value(forHTTPHeaderField: MachineServer.versionHeader), body: body
+        )
     }
 
     /// Longer than the server waits for a count, and short enough that a machine that ignores us isn't in the way.

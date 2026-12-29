@@ -19,7 +19,8 @@ Keychain items, auth files, logs, databases, or environment variables.
 - Provider responses are never written to disk. Nothing syncs to iCloud.
 - [Combine Stats](machines.md#what-is-shared) is off by default. While it's on, your own machines read
   each other's usage totals over Tailscale. Prompts, answers, file names and project names are never
-  shared.
+  shared. Your machines can also ask each other to install the newest official release. While it's on, the
+  app looks up that release's version on GitHub.
 - The [`slopusage` command](cli.md) reads saved accounts and usage. It makes no network request
   and reads no Keychain item. `--refresh` asks the running app to fetch usage. Local macOS
   notifications carry account IDs and refresh status, not usage values or credentials.
@@ -28,7 +29,7 @@ Keychain items, auth files, logs, databases, or environment variables.
 
 ## Privacy Mode
 
-**Settings → General → Privacy → Privacy Mode** hides usage and account names from screen recordings.
+**Settings → Privacy → Privacy Mode** hides usage and account names from screen recordings.
 While your screen is shared or recorded, the menu bar shows the app icon instead of your usage and the
 panel blurs account names. While it's on, copied usage pictures blur every account name; while it's
 off, they leave email addresses out. It is off by default. A single still screenshot (⌘⇧3, ⌘⇧4) can't

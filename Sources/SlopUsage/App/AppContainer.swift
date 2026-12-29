@@ -10,6 +10,7 @@ final class AppContainer {
     let layout: LayoutStore
     let dataStore: WidgetDataStore
     let stats: StatsStore
+    let machineUpdates: MachineUpdates
     let renaming: AccountRenameStore
     let popover = PopoverState()
     let hideFromScreenShare: HideFromScreenShareSetting
@@ -29,6 +30,7 @@ final class AppContainer {
         accounts: AccountStore = AccountStore(),
         defaults: UserDefaults = .standard,
         http: any HTTPClient = URLSessionHTTPClient(),
+        sharing: MachineSharing? = nil,
         runtimeFactory: RuntimeFactory? = nil
     ) {
         self.accounts = accounts
@@ -39,8 +41,12 @@ final class AppContainer {
         let hubGate = CLIProxyHubGate()
         let hubs = CLIProxyHubSync(accounts: accounts, client: CLIProxyHubClient(http: http, gate: hubGate))
         self.hubs = hubs
-        let stats = StatsStore(defaults: defaults, http: http)
+        let stats = StatsStore(defaults: defaults, http: http, sharing: sharing)
         self.stats = stats
+        self.machineUpdates = MachineUpdates(sharing: stats.sharing) {
+            guard let response = try? await http.get(ReleaseVersion.latestURL), response.isSuccess else { return nil }
+            return ReleaseVersion.parse(response.body)
+        }
         let makeRuntimes: RuntimeFactory = runtimeFactory ?? { currentAccounts, existing in
             ProviderCatalog.make(
                 accounts: currentAccounts, vault: accounts.credentialVault, hubKeys: accounts.hubKeys, http: http, hubGate: hubGate,

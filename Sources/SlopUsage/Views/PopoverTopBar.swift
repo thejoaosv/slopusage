@@ -37,22 +37,24 @@ struct PopoverTopBar: View {
                     EmptyView()
                 }
             }
-        case .settings:
-            VStack(spacing: 10) {
-                ZStack {
-                    Text("Settings")
-                        .font(.headline)
-                    HStack(spacing: 0) {
-                        backButton
-                        Spacer(minLength: 0)
-                    }
-                }
-                .frame(height: 28)
-                SettingsTabBar()
+        case .machines:
+            navigationBar {
+                Text("Machines")
+            } trailing: {
+                EmptyView()
             }
-            .padding(.horizontal, PanelMetrics.margin)
-            .padding(.top, PanelMetrics.margin)
-            .padding(.bottom, DashboardContentView.barGap)
+        case .settings:
+            navigationBar {
+                Text("Settings")
+            } trailing: {
+                EmptyView()
+            }
+        case .settingsPage:
+            navigationBar {
+                Text(popover.settingsPage.title)
+            } trailing: {
+                EmptyView()
+            }
         }
     }
 
@@ -98,46 +100,6 @@ struct PopoverTopBar: View {
         AccountIcon(provider: provider, side: 22, inset: 0.04)
             .frame(width: 28, height: 28)
             .accessibilityHidden(true)
-    }
-}
-
-private struct SettingsTabBar: View {
-    @Environment(PopoverState.self) private var popover
-    @Environment(\.reduceAnimations) private var reduceAnimations
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(SettingsTab.allCases, id: \.self) { tab(for: $0) }
-        }
-    }
-
-    private func tab(for tab: SettingsTab) -> some View {
-        let isSelected = popover.settingsTab == tab
-        return Button {
-            popover.settingsTab = tab
-        } label: {
-            VStack(spacing: 2) {
-                Image(systemName: tab.symbol)
-                    .font(.system(size: 16))
-                    .frame(height: 20)
-                Text(tab.title)
-                    .font(.system(size: 11))
-            }
-            .foregroundStyle(isSelected ? AnyShapeStyle(Theme.severityColor(.normal)) : AnyShapeStyle(.secondary))
-            .frame(maxWidth: .infinity)
-            .padding(.top, 5)
-            .padding(.bottom, 4)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Theme.controlFill)
-                }
-            }
-            .animation(reduceAnimations ? nil : .easeInOut(duration: 0.18), value: isSelected)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

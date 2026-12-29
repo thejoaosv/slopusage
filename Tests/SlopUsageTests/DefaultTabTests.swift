@@ -17,11 +17,34 @@ final class DefaultTabTests: XCTestCase {
         XCTAssertEqual(popover.dashboardTab, .allUsage)
     }
 
-    func testClosingThePanelReturnsSettingsToItsFirstTab() {
+    func testBackReturnsToSettingsOnlyFromWhatWasOpenedThere() {
         let popover = PopoverState()
-        popover.settingsTab = .alerts
-        popover.reset()
-        XCTAssertEqual(popover.settingsTab, .general)
+        for open in [{ popover.toggle(.accounts) }, { popover.toggle(.machines) }, { popover.openSettings(.alerts) }] {
+            popover.toggle(.settings)
+            open()
+            XCTAssertTrue(popover.back())
+            XCTAssertEqual(popover.screen, .settings)
+            XCTAssertTrue(popover.back())
+            XCTAssertEqual(popover.screen, .dashboard)
+
+            open()
+            XCTAssertTrue(popover.back())
+            XCTAssertEqual(popover.screen, .dashboard, "the dashboard's shortcuts go back to it")
+        }
+    }
+
+    func testTheSettingsShortcutClosesSettingsFromAnyOfItsPages() {
+        let popover = PopoverState()
+        popover.toggle(.settings)
+        popover.toggle(.machines)
+        popover.toggle(.settings)
+        XCTAssertEqual(popover.screen, .dashboard)
+        popover.openSettings(.menuBar)
+        popover.toggle(.settings)
+        XCTAssertEqual(popover.screen, .dashboard)
+        popover.toggle(.accounts)
+        popover.toggle(.settings)
+        XCTAssertEqual(popover.screen, .settings)
     }
 
     func testBackGoesFromAHubAccountToItsHubThenToTheAccountsList() {

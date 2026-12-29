@@ -38,7 +38,7 @@ final class SettingsUnmountTests: QuietWindowTestCase {
         let hosted = try await hostPopover(accounts: ["Work"])
         hosted.open()
         try await Task.sleep(for: .milliseconds(500))
-        hosted.popover.toggle(.settings)
+        hosted.popover.openSettings(.general)
         try await Task.sleep(for: .milliseconds(30))
         close(hosted)
         try await Task.sleep(for: .seconds(1))
@@ -50,7 +50,7 @@ final class SettingsUnmountTests: QuietWindowTestCase {
         hosted.open()
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertTrue(switches(in: hosted.host).isEmpty, "the dashboard has switches of its own")
-        hosted.popover.toggle(.settings)
+        hosted.popover.openSettings(.general)
         try await Task.sleep(for: .seconds(1))
         XCTAssertFalse(switches(in: hosted.host).isEmpty, "Settings never showed")
         return hosted

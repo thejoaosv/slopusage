@@ -34,25 +34,32 @@ enum StatsScope: Hashable, RawRepresentable, Sendable {
 @Observable
 final class MachineSharing {
     static let enabledKey = "statsMachineSharingEnabled"
+    static let leftOutKey = "statsMachinesLeftOut"
 
     private(set) var isEnabled: Bool
     private(set) var machines: [Machine] = []
     /// False once a refresh found no Tailscale on this Mac.
     private(set) var isConnected = true
-    /// Called when `isEnabled` or `machines` changes.
+    /// The machines the user doesn't want in Stats, by `Machine.id`.
+    private(set) var leftOut: Set<String>
+    /// Installs the newest release on this Mac when another of the user's machines asks for it. False when
+    /// this copy can't.
+    @ObservationIgnored var installUpdate: () -> Bool = { false }
+    /// Called when `isEnabled`, `machines` or `leftOut` changes.
     @ObservationIgnored var didChange: () -> Void = {}
 
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let directory: MachineDirectory
-    @ObservationIgnored private let makeServer: @MainActor () -> MachineServer?
+    @ObservationIgnored let directory: MachineDirectory
+    @ObservationIgnored private let makeServer: @MainActor (MachineSharing) -> MachineServer?
     @ObservationIgnored private var server: MachineServer?
     @ObservationIgnored private var refreshing: Task<Void, Never>?
 
-    init(defaults: UserDefaults, directory: MachineDirectory, makeServer: @escaping @MainActor () -> MachineServer?) {
+    init(defaults: UserDefaults, directory: MachineDirectory, makeServer: @escaping @MainActor (MachineSharing) -> MachineServer?) {
         self.defaults = defaults
         self.directory = directory
         self.makeServer = makeServer
         isEnabled = defaults.bool(forKey: Self.enabledKey)
+        leftOut = Set(defaults.stringArray(forKey: Self.leftOutKey) ?? [])
     }
 
     func setEnabled(_ enabled: Bool) {
@@ -70,7 +77,7 @@ final class MachineSharing {
     /// Does nothing while sharing is off.
     func start() {
         guard isEnabled, server == nil else { return }
-        server = makeServer()
+        server = makeServer(self)
         server?.start()
         refresh()
     }
@@ -103,6 +110,17 @@ final class MachineSharing {
         }
     }
 
+    func setLeftOut(_ isLeftOut: Bool, _ machine: Machine) {
+        if isLeftOut { leftOut.insert(machine.id) } else { leftOut.remove(machine.id) }
+        defaults.set(leftOut.sorted(), forKey: Self.leftOutKey)
+        didChange()
+    }
+
+    func setVersion(_ version: String, of machine: Machine) {
+        guard let index = machines.firstIndex(where: { $0.id == machine.id }) else { return }
+        machines[index].version = version
+    }
+
     /// Forgets the usage of a machine that no longer answers.
     func remove(_ machine: Machine) {
         Task { update(await directory.remove(machine.id)) }
@@ -121,6 +139,14 @@ extension Machine {
         switch os {
         case "linux": "curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh"
         case "windows": "irm https://thejoaosv.github.io/slopusage/install.ps1 | iex"
+        default: nil
+        }
+    }
+
+    var uninstallCommand: String? {
+        switch os {
+        case "linux": "curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh -s -- --uninstall"
+        case "windows": "& ([scriptblock]::Create((irm https://thejoaosv.github.io/slopusage/install.ps1))) -Uninstall"
         default: nil
         }
     }

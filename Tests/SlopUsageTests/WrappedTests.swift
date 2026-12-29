@@ -100,4 +100,11 @@ final class WrappedTests: XCTestCase {
         let image = try XCTUnwrap(NSBitmapImageRep(data: png))
         XCTAssertEqual(CGSize(width: image.pixelsWide, height: image.pixelsHigh), WrappedCard.size.applying(CGAffineTransform(scaleX: 4, y: 4)))
     }
+
+    func testTheBannerTopsEveryTabUntilThatYearIsOpenedThenOnlyStats() {
+        for tab in DashboardTab.allCases {
+            XCTAssertTrue(WrappedBanner.shows(2026, on: tab, openedYear: 2025))
+            XCTAssertEqual(WrappedBanner.shows(2026, on: tab, openedYear: 2026), tab == .stats)
+        }
+    }
 }

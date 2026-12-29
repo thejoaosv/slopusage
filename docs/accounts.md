@@ -53,8 +53,8 @@ For an account from a CLIProxyAPI hub, disabling it here hides it without changi
 
 ## Hide and order metrics
 
-Use the switches and drag handles on an account’s page to hide or reorder metrics. To choose
-which ones appear in the [menu bar](menu-bar.md), click **Customize** in **All Usage**.
+Use the switches and drag handles on an account’s page to hide or reorder metrics, or do it for every
+account at once with **Customize** in [All Usage](dashboard.md#all-usage).
 
 ## Replace an API key
 

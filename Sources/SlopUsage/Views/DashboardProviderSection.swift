@@ -72,7 +72,7 @@ struct DashboardAccountCaption: View {
     var plan: String?
     var status = AccountStatus()
     var hasSiblingAccounts = false
-    var editingMenuBar = false
+    var customizing = false
 
     @Environment(AccountRenameStore.self) private var renaming: AccountRenameStore?
 
@@ -106,7 +106,7 @@ struct DashboardAccountCaption: View {
             if let plan {
                 PlanBadge(plan: plan)
             }
-            if editingMenuBar, hasSiblingAccounts {
+            if customizing, hasSiblingAccounts {
                 ReorderGrip().accessibilityHidden(true)
             }
         }
@@ -202,14 +202,15 @@ struct DashboardAccountRows: View {
     let account: DashboardAccount
     var plan: String?
     var hasSiblingAccounts = false
-    var menuBarIDs: Set<String>?
+    /// In Customize, the metrics All Usage hides.
+    var hiddenIDs: Set<String>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DashboardAccountCaption(account: account, plan: plan, hasSiblingAccounts: hasSiblingAccounts, editingMenuBar: menuBarIDs != nil)
+            DashboardAccountCaption(account: account, plan: plan, hasSiblingAccounts: hasSiblingAccounts, customizing: hiddenIDs != nil)
             DashboardLineStack(account: account) { line in
-                if let menuBarIDs {
-                    MenuBarReadingRow(line: line, selected: .constant(line.isSelected(in: menuBarIDs))) {
+                if let hiddenIDs {
+                    CustomizeRow(line: line, isShown: .constant(line.isShown(hiding: hiddenIDs))) {
                         if account.lines.count > 1 { ReorderGrip() }
                     }
                 } else {

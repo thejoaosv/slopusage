@@ -9,7 +9,7 @@ struct WidgetGroupedListView: View {
     @Environment(PopoverState.self) private var popover
     @Environment(\.colorScheme) private var colorScheme
     @Binding var reorderLift: ReorderLift?
-    var editingMenuBar = false
+    var customizing = false
     /// Where Share Screenshot puts the card.
     var sharePasteboard: NSPasteboard = .general
 
@@ -18,10 +18,11 @@ struct WidgetGroupedListView: View {
     var body: some View {
         let families = liveFamilies()
         VStack(alignment: .leading, spacing: DashboardGrid.sectionSpacing) {
+            if families.isEmpty { DashboardMessage.everythingHidden }
             ForEach(families) { family in
                 section(family, families: families)
                     .contextMenu {
-                        if !editingMenuBar { DashboardMenu(sections: DashboardMenus.provider(family), perform: perform) }
+                        if !customizing { DashboardMenu(sections: DashboardMenus.provider(family), perform: perform) }
                     }
                     .opacity(reorderLift?.id == Self.familyFrameID(family.id) ? 0 : 1)
                     .reorderFrame(id: Self.familyFrameID(family.id))
@@ -33,7 +34,13 @@ struct WidgetGroupedListView: View {
     }
 
     private func liveFamilies() -> [DashboardFamily] {
-        editingMenuBar ? dataStore.menuBarFamilies(using: layout) : dataStore.families(in: layout.displayGroups)
+        if customizing { return dataStore.families(in: layout.customizableGroups) }
+        // Unchecking all of an account's rows takes its card away too, unless it needs the user.
+        return dataStore.families(in: layout.displayGroups).compactMap { family in
+            var family = family
+            family.accounts.removeAll { $0.lines.isEmpty && $0.waitingMetricIDs.isEmpty && !status(for: $0).isShowing }
+            return family.accounts.isEmpty ? nil : family
+        }
     }
 
     private func plans(for family: DashboardFamily) -> [String: String] {
@@ -64,34 +71,33 @@ struct WidgetGroupedListView: View {
     private func section(_ family: DashboardFamily, families: [DashboardFamily]) -> some View {
         DashboardProviderSection(family: family) { isHovered in
             DashboardProviderHeader(
-                provider: family.provider, isRevealed: isHovered, showsGrip: editingMenuBar && families.count > 1,
-                onCopyScreenshot: editingMenuBar ? nil : { shareScreenshot(family.accounts.map(\.id)) }
+                provider: family.provider, isRevealed: isHovered, showsGrip: customizing && families.count > 1,
+                onCopyScreenshot: customizing ? nil : { shareScreenshot(family.accounts.map(\.id)) }
             )
             .highPriorityGesture(familyDragGesture(for: family))
-            .reorderActions(family.id, among: editingMenuBar ? families.map(\.id) : []) { layout.reorderFamily(dragged: family.id, target: $0) }
+            .reorderActions(family.id, among: customizing ? families.map(\.id) : []) { layout.reorderFamily(dragged: family.id, target: $0) }
         } account: { account in
             accountSection(account, in: family)
         }
-        .animation(Motion.modeSwitch, value: editingMenuBar)
+        .animation(Motion.modeSwitch, value: customizing)
     }
 
     private func accountSection(_ account: DashboardAccount, in family: DashboardFamily) -> some View {
         let accountStatus = status(for: account)
-        let selected = editingMenuBar ? layout.menuBarIDs(for: account) : []
         return VStack(alignment: .leading, spacing: 0) {
             DashboardAccountCaption(
                 account: account, plan: dataStore.plan(of: account), status: accountStatus,
-                hasSiblingAccounts: family.accounts.count > 1, editingMenuBar: editingMenuBar
+                hasSiblingAccounts: family.accounts.count > 1, customizing: customizing
             )
             .highPriorityGesture(accountDragGesture(for: account, in: family), including: account.members.isEmpty ? .all : .subviews)
-            .reorderActions(account.id, among: editingMenuBar ? family.accounts.map(\.id) : []) { layout.reorderProvider(dragged: account.id, target: $0) }
+            .reorderActions(account.id, among: customizing ? family.accounts.map(\.id) : []) { layout.reorderProvider(dragged: account.id, target: $0) }
 
-            if editingMenuBar, account.lines.isEmpty, account.waitingMetricIDs.isEmpty {
+            if customizing, account.lines.isEmpty, account.waitingMetricIDs.isEmpty {
                 Text("No readings yet.").foregroundStyle(.secondary)
             }
             DashboardLineStack(account: account) { line in
-                if editingMenuBar {
-                    editableRow(line, in: account, selected: selected)
+                if customizing {
+                    editableRow(line, in: account)
                         .transition(.offset(x: -20).combined(with: .opacity))
                 } else {
                     liveRow(line, in: account, family: family, status: accountStatus)
@@ -100,7 +106,7 @@ struct WidgetGroupedListView: View {
             }
         }
         .contextMenu {
-            if !editingMenuBar, account.members.isEmpty {
+            if !customizing, account.members.isEmpty {
                 DashboardMenu(
                     sections: DashboardMenus.account(account, status: accountStatus.notice ?? accountStatus.staleness),
                     perform: perform
@@ -111,17 +117,16 @@ struct WidgetGroupedListView: View {
         .reorderFrame(id: account.id)
     }
 
-    private func editableRow(_ line: DashboardLine, in account: DashboardAccount, selected: Set<String>) -> some View {
-        MenuBarReadingRow(line: line, selected: Binding(
-            get: { line.isSelected(in: selected) },
-            set: { layout.setMenuBar(line.metricIDs, shown: $0, in: [account]) }
+    private func editableRow(_ line: DashboardLine, in account: DashboardAccount) -> some View {
+        CustomizeRow(line: line, isShown: Binding(
+            get: { line.isShown(hiding: layout.state.hiddenMetricIDs) },
+            set: { layout.setMetrics(line.metricIDs, shown: $0) }
         )) {
-            if account.lines.count > 1 {
-                ReorderGrip().highPriorityGesture(metricDragGesture(for: line, in: account))
-            }
+            if account.lines.count > 1 { ReorderGrip() }
         }
         .reorderActions(line.id, among: account.lines.map(\.id)) { layout.reorderMetric(dragged: line.id, target: $0, in: account) }
         .opacity(reorderLift?.id == line.id ? 0 : 1)
+        .highPriorityGesture(metricDragGesture(for: line, in: account))
         .reorderFrame(id: line.id)
     }
 
@@ -212,8 +217,8 @@ struct WidgetGroupedListView: View {
             lift: $reorderLift,
             preview: {
                 Group {
-                    if editingMenuBar {
-                        MenuBarReadingRow(line: line, selected: .constant(line.isSelected(in: layout.menuBarIDs(for: account)))) {
+                    if customizing {
+                        CustomizeRow(line: line, isShown: .constant(line.isShown(hiding: layout.state.hiddenMetricIDs))) {
                             ReorderGrip()
                         }
                     } else {
@@ -248,7 +253,7 @@ struct WidgetGroupedListView: View {
     private func accountPreview(_ account: DashboardAccount, in family: DashboardFamily, plan: String?) -> some View {
         DashboardAccountRows(
             account: account, plan: plan, hasSiblingAccounts: family.accounts.count > 1,
-            menuBarIDs: editingMenuBar ? layout.menuBarIDs(for: account) : nil
+            hiddenIDs: customizing ? layout.state.hiddenMetricIDs : nil
         )
     }
 
@@ -260,7 +265,7 @@ struct WidgetGroupedListView: View {
             preview: {
                 let plans = plans(for: family)
                 return DashboardProviderSection(family: family) { _ in
-                    DashboardProviderHeader(provider: family.provider, showsGrip: editingMenuBar)
+                    DashboardProviderHeader(provider: family.provider, showsGrip: customizing)
                 } account: { account in
                     accountPreview(account, in: family, plan: plans[account.id])
                 }

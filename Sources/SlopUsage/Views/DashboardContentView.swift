@@ -18,18 +18,16 @@ struct DashboardContentView: View {
     }
 
     var body: some View {
-        let customizing = popover.dashboardTab == .allUsage && popover.isCustomizingMenuBar
+        let customizing = popover.dashboardTab == .allUsage && popover.isCustomizing
         PopoverScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
-                    if customizing {
-                        DisplaySettingsBannerCard()
-                            .padding(.bottom, PanelMetrics.sectionSpacing)
-                    } else if let version = updater.availableUpdateVersion {
+                    if !customizing, let version = updater.availableUpdateVersion {
                         UpdateBannerCard(version: version)
                             .padding(.bottom, PanelMetrics.sectionSpacing)
                             .transition(.scale(scale: 0.95).combined(with: .opacity))
                     }
+                    if !customizing { WrappedBanner() }
                 }
                 .onGeometryChange(for: BannerLayout.self) {
                     BannerLayout(height: $0.size.height, customizing: customizing)
@@ -60,26 +58,34 @@ struct DashboardContentView: View {
         } else if layout.registry.providers.isEmpty {
             EmptyDashboardView { popover.isAddingAccount = true }
         } else if !layout.registry.providers.contains(where: \.isEnabled) {
-            Text("All accounts are disabled. Turn one back on in Accounts.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
-        } else if layout.displayGroups.isEmpty {
-            Text("Every metric is hidden. Turn them back on in Accounts.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
+            DashboardMessage(text: "All accounts are disabled. Turn one back on in Accounts.")
+        } else if layout.displayGroups.isEmpty, !popover.isCustomizing {
+            DashboardMessage.everythingHidden
         } else {
             switch popover.dashboardTab {
             case .priority:
                 PriorityDashboardView()
             case .allUsage:
-                WidgetGroupedListView(reorderLift: $reorderLift, editingMenuBar: popover.isCustomizingMenuBar)
+                WidgetGroupedListView(reorderLift: $reorderLift, customizing: popover.isCustomizing)
             case .stats:
                 StatsDashboardView()
             }
         }
+    }
+}
+
+/// What the dashboard says when it has nothing to list.
+struct DashboardMessage: View {
+    let text: LocalizedStringKey
+
+    static var everythingHidden: DashboardMessage { DashboardMessage(text: "Everything is hidden. Click Customize in All Usage to choose what shows.") }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 22)
     }
 }

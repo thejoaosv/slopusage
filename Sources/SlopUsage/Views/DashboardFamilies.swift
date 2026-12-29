@@ -55,6 +55,9 @@ struct DashboardLine: Identifiable {
 
     func isSelected(in ids: Set<String>) -> Bool { !ids.isDisjoint(with: metricIDs) }
 
+    /// Whether All Usage shows it, which for a unified limit takes one account that does.
+    func isShown(hiding hidden: Set<String>) -> Bool { !hidden.isSuperset(of: metricIDs) }
+
     // Spent reset grants remain available to CLI clients.
     var isVisible: Bool {
         guard data.hasData else { return false }

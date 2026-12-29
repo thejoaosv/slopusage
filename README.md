@@ -13,10 +13,10 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **16-Week Daily Heatmap** (toggleable between Daily Tokens and Daily Spend, with month headers, quartile intensity scaling, hover/click day inspector with per-provider breakdown, active-day averages, and legend)
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
-- **[All Your Machines](docs/machines.md)**: Stats can add up your Macs, Linux machines and Windows PCs over Tailscale, set up with one command each
-- **[Wrapped](docs/wrapped.md)**: your year with AI as a short story, with a card to share. In the Stats tab in December and January
+- **[All Your Machines](docs/machines.md)**: Stats can add up your Macs, Linux machines and Windows PCs over Tailscale, set up with one command each and updated with one click
+- **[Wrapped](docs/wrapped.md)**: your year with AI as a short story, with a card to share. On the dashboard in December and January
 - **Combined Data Sources**:
-  - Incremental local log & database scanning (toggleable in **Settings → Stats**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
+  - Incremental local log & database scanning (toggleable in **Settings → Privacy**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
   - Persistent disk storage of SlopUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
 - **No Telemetry**: the upstream analytics and crash reporting are removed.
 
@@ -26,9 +26,8 @@ Track your AI coding subscriptions from the macOS menu bar.
 The dashboard opens above the current app’s windows.
 
 See what needs attention on **Priority**. Open **All Usage** for every account, limit, and balance.
-Click **Customize** to choose [menu bar](docs/menu-bar.md) readings by account and drag them
-into order. When space is tight, your first readings stay in view.
-**Open Settings** takes you to [Display](docs/settings.md#menu-bar) without losing your place.
+Click **Customize** to hide rows and drag them into order. The [menu bar](docs/menu-bar.md) shows
+session and weekly limits in the same order. When space is tight, your first readings stay in view.
 Hidden readings keep their settings, even when you [unify accounts](docs/dashboard.md#unify-multiple-accounts).
 
 Upgrading from 0.8.1? [Priority pins for your current accounts carry over](docs/menu-bar.md#upgrading-from-081).
@@ -40,9 +39,9 @@ The beta keeps a separate layout so you can go back.
 
 [Settings](docs/settings.md) has a tab for each part of the app:
 
-| Stats and Machines | Alerts | Display |
-| --- | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-stats-dark.jpg"><img src="assets/settings-stats-light.jpg" alt="Combine Stats with two connected machines and one to set up" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-alerts-dark.jpg"><img src="assets/settings-alerts-light.jpg" alt="Warning and critical thresholds, and a switch per alert" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-display-dark.jpg"><img src="assets/settings-display-light.jpg" alt="Appearance, usage, menu bar and unified accounts" width="270"></picture> |
+| Settings | Machines | Alerts |
+|---|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.jpg"><img src="assets/settings-light.jpg" alt="Settings, with Accounts and Machines above a page for each kind of setting" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/machines-dark.jpg"><img src="assets/machines-light.jpg" alt="Three machines with their versions, and a button that updates them all" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-alerts-dark.jpg"><img src="assets/settings-alerts-light.jpg" alt="Warning and critical thresholds, and a switch per alert" width="270"></picture> |
 
 <img src="assets/wrapped.webp" alt="Four slides of Wrapped: tokens per month, providers per month, the busiest hour, and the card to share" width="820">
 
@@ -75,15 +74,15 @@ Requires macOS 15 (Sequoia) or later, on Apple Silicon or Intel.
   a [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) server
 
 Add your accounts from the app's Accounts screen. SlopUsage never reads other tools'
-credentials. The Stats tab reads their local usage logs, which you can turn off in Settings → Stats.
+credentials. The Stats tab reads their local usage logs, which you can turn off in Settings → Privacy.
 See [Accounts](docs/accounts.md). Coming from 0.7.x? See [Upgrading from 0.7.x](docs/settings.md#upgrading-from-07x).
 
 ## Features
 
 - **Menu bar.** Show up to three accounts by default. The [starting readings](docs/menu-bar.md#what-appears)
   follow your plan. For example, a Claude account with only Weekly shows Weekly on its own.
-  Change **Max Accounts Shown** or **Show Priority Only** in [Settings → Display](docs/settings.md#menu-bar).
-  Uncheck every reading in **Customize** for just the app icon.
+  Change **Max Accounts Shown** or **Show Priority Only** in [Settings → Menu Bar](docs/settings.md#menu-bar).
+  Right-click a reading in All Usage to add or remove it.
 - **Priority.** What's running low, what's used up, and which accounts need you.
 - **All Usage.** Every account and limit in one place, with resets, your pace, and an optional mark
   where an even pace would be.

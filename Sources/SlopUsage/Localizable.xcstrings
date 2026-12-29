@@ -464,6 +464,16 @@
         }
       }
     },
+    "0.11 or older" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0.11 或更早版本"
+          }
+        }
+      }
+    },
     "7d" : {
       "localizations" : {
         "zh-Hans" : {
@@ -500,6 +510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30天"
+          }
+        }
+      }
+    },
+    "A new version of SlopUsage is ready for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 可以更新到新版 SlopUsage。"
           }
         }
       }
@@ -614,16 +634,6 @@
         }
       }
     },
-    "Add up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 Tailscale 在统计中合计你所有电脑的使用量。只共享总量，绝不共享对话或项目名称。"
-          }
-        }
-      }
-    },
     "Address" : {
       "localizations" : {
         "zh-Hans" : {
@@ -640,6 +650,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加全局 slopusage 命令，用于输出 App 最近获取的用量。"
+          }
+        }
+      }
+    },
+    "Adds up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale 在统计中合计你所有电脑的使用量。只共享总量，绝不共享对话或项目名称。"
           }
         }
       }
@@ -1070,16 +1090,6 @@
         }
       }
     },
-    "Change how usage appears in the menu bar." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改用量在菜单栏中的显示方式。"
-          }
-        }
-      }
-    },
     "Chat" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1380,6 +1390,16 @@
         }
       }
     },
+    "Copy Setup Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝设置命令"
+          }
+        }
+      }
+    },
     "Copy Stats Screenshot" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1396,6 +1416,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝用于 %@ 的命令"
+          }
+        }
+      }
+    },
+    "Copy Uninstall Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝卸载命令"
           }
         }
       }
@@ -1566,16 +1596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自定"
-          }
-        }
-      }
-    },
-    "Customize Menu Bar" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定菜单栏"
           }
         }
       }
@@ -1850,22 +1870,22 @@
         }
       }
     },
-    "Every metric is hidden. Turn them back on in Accounts." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有指标均已隐藏。可在“账户”中重新打开。"
-          }
-        }
-      }
-    },
     "Everything Else" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他"
+          }
+        }
+      }
+    },
+    "Everything is hidden. Click Customize in All Usage to choose what shows." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有内容均已隐藏。在“全部用量”中点按“自定”以选择要显示的内容。"
           }
         }
       }
@@ -2216,6 +2236,16 @@
         }
       }
     },
+    "Include in Stats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计入统计"
+          }
+        }
+      }
+    },
     "Info" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2262,6 +2292,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安装…"
+          }
+        }
+      }
+    },
+    "It can’t update itself. Run the setup command there again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法自行更新。请在该设备上重新运行设置命令。"
+          }
+        }
+      }
+    },
+    "It can’t update itself. Update SlopUsage there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法自行更新。请在该设备上更新 SlopUsage。"
+          }
+        }
+      }
+    },
+    "It didn’t answer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备没有响应。"
+          }
+        }
+      }
+    },
+    "It isn’t back on the new version after 5 minutes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 分钟后，此设备仍未运行新版本。"
           }
         }
       }
@@ -2356,6 +2426,16 @@
         }
       }
     },
+    "Leave Out of Stats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不计入统计"
+          }
+        }
+      }
+    },
     "Leave the domain blank for GitHub.com, or enter your company’s GitHub Enterprise address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2446,12 +2526,12 @@
         }
       }
     },
-    "Local log scanning is turned off in Settings → Stats." : {
+    "Local log scanning is turned off in Settings → Privacy." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在“设置 → 统计”中关闭本地日志扫描。"
+            "value" : "已在“设置 → 隐私”中关闭本地日志扫描。"
           }
         }
       }
@@ -2576,6 +2656,16 @@
         }
       }
     },
+    "Manage Machines…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理设备…"
+          }
+        }
+      }
+    },
     "Managed by %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2692,16 +2782,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "多"
-          }
-        }
-      }
-    },
-    "More Display Options" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多显示选项"
           }
         }
       }
@@ -2996,6 +3076,16 @@
         }
       }
     },
+    "Not in Stats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未计入统计"
+          }
+        }
+      }
+    },
     "Not Set Up" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3052,6 +3142,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”通知"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
           }
         }
       }
@@ -3136,16 +3236,6 @@
         }
       }
     },
-    "Open Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开设置"
-          }
-        }
-      }
-    },
     "Open source on [GitHub](https://github.com/thejoaosv/slopusage)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3192,6 +3282,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选项"
+          }
+        }
+      }
+    },
+    "Options for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的选项"
           }
         }
       }
@@ -3656,16 +3756,6 @@
         }
       }
     },
-    "Remove %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除 %@"
-          }
-        }
-      }
-    },
     "Remove %@?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4116,6 +4206,16 @@
         }
       }
     },
+    "Show Stats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示统计"
+          }
+        }
+      }
+    },
     "Show Usage As" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4446,6 +4546,26 @@
         }
       }
     },
+    "SlopUsage restarts on this Mac in a moment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac 上的 SlopUsage 即将重新启动。"
+          }
+        }
+      }
+    },
+    "SlopUsage restarts on this Mac when the others are done." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他设备更新完成后，此 Mac 上的 SlopUsage 会重新启动。"
+          }
+        }
+      }
+    },
     "SlopUsage tracks however many accounts you'd like to monitor. Just add them and they'll show right up, even multiple of the same provider!" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4602,12 +4722,12 @@
         }
       }
     },
-    "Tailscale isn’t connected on this Mac. Install it from tailscale.com, sign in, and open Settings again." : {
+    "Tailscale isn’t connected on this Mac. Install it from tailscale.com and sign in." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此 Mac 未连接 Tailscale。请从 tailscale.com 安装并登录，然后重新打开设置。"
+            "value" : "此 Mac 未连接 Tailscale。请从 tailscale.com 安装并登录。"
           }
         }
       }
@@ -4892,6 +5012,16 @@
         }
       }
     },
+    "The update isn’t ready for this Mac yet. Try again in a few minutes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于此 Mac 的更新尚未就绪。请几分钟后重试。"
+          }
+        }
+      }
+    },
     "Theme" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4952,6 +5082,16 @@
         }
       }
     },
+    "This can take a few minutes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这可能需要几分钟。"
+          }
+        }
+      }
+    },
     "This Copilot account’s saved domain isn’t a GHE.com address. Remove the account and add it again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4988,6 +5128,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLIProxyAPI Hub（%@）上已无此账户的登录凭据。"
+          }
+        }
+      }
+    },
+    "this Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac"
           }
         }
       }
@@ -5082,12 +5232,22 @@
         }
       }
     },
-    "To add a machine, copy its command and run it there once. On a Mac, turn on Combine Stats in SlopUsage." : {
+    "To add a machine, sign in to Tailscale on it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要添加设备，请拷贝对应的命令并在该设备上运行一次。如果是 Mac，请在 SlopUsage 中打开“合并统计”。"
+            "value" : "要添加设备，请在该设备上登录 Tailscale。"
+          }
+        }
+      }
+    },
+    "To set up a machine, copy its command and run it there once. On a Mac, turn on Combine Stats in SlopUsage." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要设置设备，请拷贝对应的命令并在该设备上运行一次。如果是 Mac，请在 SlopUsage 中打开“合并统计”。"
           }
         }
       }
@@ -5272,6 +5432,46 @@
         }
       }
     },
+    "Update" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        }
+      }
+    },
+    "Update %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 %@"
+          }
+        }
+      }
+    },
+    "Update All" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部更新"
+          }
+        }
+      }
+    },
+    "Update All Machines" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新所有设备"
+          }
+        }
+      }
+    },
     "Update available" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5298,6 +5498,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新"
+          }
+        }
+      }
+    },
+    "Updating SlopUsage…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新 SlopUsage…"
           }
         }
       }

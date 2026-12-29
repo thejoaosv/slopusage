@@ -23,7 +23,7 @@ extension LayoutStore {
         if let selected = state.menuBarSelections[account.id] { return selected }
         let candidates = account.lines.filter { line in
             let metric = line.descriptor
-            guard line.isVisible, metric.historyRow == nil, !line.data.showsResetExpiries else { return false }
+            guard line.isVisible, !state.hiddenMetricIDs.contains(line.id), metric.historyRow == nil, !line.data.showsResetExpiries else { return false }
             // Copilot's organization credits are reported as a count without a cap.
             return line.data.isBounded || metric.balance(in: line.data) != nil
                 || (metric.providerKind == .copilot && metric.key == "orgCredits")

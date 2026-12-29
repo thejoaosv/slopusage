@@ -2,7 +2,7 @@
 
 A look back on your year, played as slides in its own window. In December it covers the current year,
 in January the one before. During those two months, once the year has three days of usage, a banner at
-the top of the Stats tab opens it.
+the top of every dashboard tab opens it. After you open it once, the banner stays only in Stats.
 
 ## What it shows
 

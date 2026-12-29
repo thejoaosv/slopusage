@@ -18,7 +18,7 @@ struct PopoverFooter: View {
                     footerIdentity
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if popover.dashboardTab == .allUsage {
-                        if !layout.displayGroups.isEmpty { customizeButton }
+                        if !layout.customizableGroups.isEmpty { customizeButton }
                     } else if popover.dashboardTab == .stats {
                         if !container.stats.snapshot.isEmpty { copyStatsButton }
                     } else if liveBoard.hasRows {
@@ -100,8 +100,8 @@ struct PopoverFooter: View {
     }
 
     private var customizeButton: some View {
-        let editing = popover.isCustomizingMenuBar
-        return Button { popover.isCustomizingMenuBar.toggle() } label: {
+        let editing = popover.isCustomizing
+        return Button { popover.isCustomizing.toggle() } label: {
             // Both titles size the capsule so Done stays under the pointer in every language.
             ZStack {
                 Label("Customize", systemImage: "switch.2")
@@ -120,7 +120,7 @@ struct PopoverFooter: View {
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .accessibilityLabel(editing ? Text("Done") : Text("Customize Menu Bar"))
+        .accessibilityLabel(editing ? Text("Done") : Text("Customize"))
     }
 
     /// The Options pull-down behind a round button. Check for Updates… stays listed on every build and

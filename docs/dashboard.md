@@ -36,10 +36,14 @@ to All Usage.
 ## All Usage
 
 One card per provider, with each account's name, plan, and metrics inside. The card holds every
-metric with data that you haven't hidden, in your order. Click **Customize** beside the gear
-to edit All Usage in place. Check the readings you want in the [menu bar](menu-bar.md). Drag handles
-change the order in both places. Click **Done** to finish editing or **Open Settings** to go
-straight to [Display](settings.md#menu-bar). Going back keeps your place in All Usage.
+metric with data that you haven't hidden, in your order.
+
+Click **Customize** beside the gear to edit the list in place:
+
+- Uncheck a row to hide it. It stays listed in Customize, so you can check it again. An account with
+  every row unchecked leaves All Usage, unless it needs your attention.
+- Drag a row, an account, or a provider to reorder it. The [menu bar](menu-bar.md) follows the same order.
+- Click **Done** to finish. Changes save as you make them, and **⌘Z** undoes the last one.
 
 - Time ranges (Today, Yesterday, This Week, and the like) always show, at 0 when the provider reports
   nothing.
@@ -90,8 +94,8 @@ turn it off. The same setting has a switch per provider in [Settings → Display
 - Hover over a row, or click it to keep it open, to list each account with its own bar, amount and
   reset. On Limit Resets, each account's resets are listed under its name, and **Use** spends that
   account's reset.
-- In **Customize**, a unified checkbox selects or clears the reading for every account where it’s
-  enabled. **Hide** on a unified row hides it for all accounts.
+- In **Customize**, a unified row's checkbox shows or hides it for every account, and so does
+  right-clicking it and choosing **Hide**.
 - Reordering a unified card preserves each account’s individual order when you separate them again.
 
 On Priority and in the menu bar a unified limit counts once. It's listed under Used Up only when every
@@ -109,10 +113,10 @@ Hover over the warning or the clock, or right-click the account, to see why.
 
 ## Hiding metrics
 
-A new account shows every metric with data. Turn off a metric on its account page, or right-click
-it on the dashboard and choose **Hide**, to remove it from All Usage, Priority, the menu bar, and
+A new account shows every metric with data. Uncheck a metric in **Customize**, turn it off on its
+account page, or right-click it and choose **Hide**, to remove it from All Usage, Priority, the menu bar, and
 notifications. Turning it back on restores its previous menu bar selection. To remove it
-from just the menu bar, click **Customize** and uncheck it.
+from just the menu bar, right-click it in All Usage and turn off **Show in Menu Bar**.
 
 ## Right-click menus
 
@@ -151,7 +155,7 @@ account. Emails are left out, or every account name is blurred with
 ## Update banner
 
 When a scheduled check finds a new version, an **Update Available** card shows above the provider
-cards. **Customize** temporarily replaces it with **More Display Options**. **Install Update**
+cards. **Customize** hides it until you click **Done**. **Install Update**
 opens the update window, and ✕ hides the card until the next check. See
 [Updates](updates.md).
 
@@ -161,7 +165,7 @@ opens the update window, and ✕ hides the card until the next check. See
   down to the next refresh. Click it or press **⌘R** to refresh now. A dev build shows its commit,
   like `dev (abc1234)`.
 - On Priority, a button copies the tab as a PNG, leaving emails out the same way.
-- **Customize** appears only on All Usage. Use it to choose and reorder [menu bar readings](menu-bar.md).
+- **Customize** appears only on All Usage. Use it to hide and reorder rows.
 - The gear menu has **Accounts**, **Settings**, **Check for Updates…**, **Report an Issue…**,
   **About SlopUsage**, and **Quit SlopUsage**.
 
@@ -169,7 +173,7 @@ opens the update window, and ✕ hides the card until the next check. See
 
 | Key | Action |
 |---|---|
-| Return | Finish customizing, or open Accounts from the dashboard. In Accounts or Settings, go back one level. |
+| Return | Finish customizing, or open Accounts from the dashboard. On any other screen, go back one level. |
 | Esc | Same as Return one level up; from the dashboard, close the panel |
 | Space | Open the details for a focused usage-history figure or Limit Resets count |
 | ⌘Z | Undo the last layout change |

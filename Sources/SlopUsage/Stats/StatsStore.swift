@@ -71,7 +71,7 @@ final class StatsStore {
 
     /// The machines with usage to show. Without any, there is no scope to choose.
     var otherMachines: [Machine] {
-        sharing.machines.filter { $0.usage?.rows.isEmpty == false }
+        sharing.machines.filter { $0.usage?.rows.isEmpty == false && !sharing.leftOut.contains($0.id) }
     }
 
     var metricFocus: StatsMetricFocus {
@@ -100,20 +100,23 @@ final class StatsStore {
         self.calendar = calendar
         let initialRange = defaults.enumValue(forKey: Self.selectedRangeKey, default: StatsTimeRange.allTime)
         self.selectedRange = initialRange
-        self.metricFocus = defaults.enumValue(forKey: StatsMetricFocus.defaultsKey, default: StatsMetricFocus.spend)
+        self.metricFocus = defaults.enumValue(forKey: StatsMetricFocus.defaultsKey, default: StatsMetricFocus.tokens)
         self.chosenScope = defaults.enumValue(forKey: Self.scopeKey, default: StatsScope.allMachines)
         self.localScanningEnabled = defaults.bool(forKey: Self.localScanningEnabledKey, default: true)
         self.snapshot = .empty(range: initialRange, at: now())
         // UserDefaults is safe to read from any thread; it just isn't marked so.
         nonisolated(unsafe) let settings = defaults
-        self.sharing = sharing ?? MachineSharing(defaults: defaults, directory: MachineDirectory()) {
+        self.sharing = sharing ?? MachineSharing(defaults: defaults, directory: MachineDirectory()) { sharing in
             // The setting is read for each count, so turning log scanning off also stops sharing the logs.
             MachineServer(source: SharedUsageSource { source in
                 Task { @MainActor in
                     let scans = settings.bool(forKey: Self.localScanningEnabledKey, default: true)
                     source.publish(scans ? await scanner.scanAll().records : [])
                 }
-            })
+            }, version: AppInfo.version) { [weak sharing] in
+                // The server answers on its own thread.
+                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.installUpdate() ?? false } }
+            }
         }
         self.sharing.didChange = { [weak self] in self?.recomputeSnapshot() }
         self.sharing.start()

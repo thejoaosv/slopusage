@@ -47,14 +47,20 @@ final class WrappedWindow: NSObject, NSWindowDelegate {
     }
 }
 
-/// Opens Wrapped from the Stats tab. In December and January only.
+/// Opens Wrapped, in December and January only. It tops every tab until the user opens that year's Wrapped,
+/// then only Stats.
 struct WrappedBanner: View {
     @Environment(AppContainer.self) private var container
+    @Environment(PopoverState.self) private var popover
+    @AppStorage("wrappedOpenedYear") private var openedYear = 0
     @State private var isHovered = false
 
     var body: some View {
-        if let year = WrappedReport.year(at: Date()), WrappedReport.hasEnough(container.stats.snapshot.allTimeDaily, in: year) {
-            Button { WrappedWindow.present(year: year, stats: container.stats) } label: {
+        if let year = WrappedReport.year(at: Date()), Self.shows(year, on: popover.dashboardTab, openedYear: openedYear), WrappedReport.hasEnough(container.stats.snapshot.allTimeDaily, in: year) {
+            Button {
+                openedYear = year
+                WrappedWindow.present(year: year, stats: container.stats)
+            } label: {
                 HStack(spacing: 10) {
                     Image(nsImage: ProviderMarks.image(for: "slopusage", side: 22, inset: 0))
                         .renderingMode(.template)
@@ -77,6 +83,11 @@ struct WrappedBanner: View {
             }
             .buttonStyle(.plain)
             .onHover { isHovered = $0 }
+            .padding(.bottom, PanelMetrics.sectionSpacing)
         }
+    }
+
+    static func shows(_ year: Int, on tab: DashboardTab, openedYear: Int) -> Bool {
+        tab == .stats || openedYear != year
     }
 }

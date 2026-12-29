@@ -2,6 +2,8 @@ import SwiftUI
 
 struct UpdateBannerCard: View {
     @Environment(UpdaterController.self) private var updater
+    @Environment(AppContainer.self) private var container
+    @Environment(PopoverState.self) private var popover
     let version: String
 
     var body: some View {
@@ -9,33 +11,27 @@ struct UpdateBannerCard: View {
             symbol: "arrow.down.circle",
             title: Text("Update Available"),
             message: Text("SlopUsage \(version) is ready to download."),
-            action: Button("Install Update") { updater.checkForUpdates() },
-            dismiss: { withAnimation(Motion.spring) { updater.availableUpdateVersion = nil } }
+            action: Button(updatesMachines ? "Update All Machines" : "Install Update") {
+                if updatesMachines {
+                    popover.toggle(.machines)
+                    Task { await container.machineUpdates.updateAll() }
+                } else {
+                    updater.checkForUpdates()
+                }
+            },
+            dismiss: { withAnimation(Motion.spring) { updater.closeBanner() } }
         )
+        .task { await container.machineUpdates.check() }
     }
+
+    private var updatesMachines: Bool { !container.machineUpdates.outdated.isEmpty }
 }
 
-struct DisplaySettingsBannerCard: View {
-    @Environment(PopoverState.self) private var popover
-
-    var body: some View {
-        DashboardBannerCard(
-            symbol: "info.circle",
-            title: Text("More Display Options"),
-            message: Text("Change how usage appears in the menu bar."),
-            action: Button("Open Settings") {
-                popover.settingsTab = .display
-                popover.toggle(.settings)
-            }
-        )
-    }
-}
-
-private struct DashboardBannerCard: View {
+struct DashboardBannerCard<Action: View>: View {
     let symbol: String
     let title: Text
     let message: Text
-    let action: Button<Text>
+    let action: Action
     var dismiss: (() -> Void)?
 
     var body: some View {

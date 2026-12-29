@@ -6,18 +6,18 @@ import XCTest
 @MainActor
 final class DashboardLiveLayoutTests: QuietWindowTestCase {
     private func hostList(
-        _ container: AppContainer, editingMenuBar: Bool = false, pasteboard: NSPasteboard = .withUniqueName()
+        _ container: AppContainer, customizing: Bool = false, pasteboard: NSPasteboard = .withUniqueName()
     ) -> (window: NSWindow, host: NSView, frames: ReorderFrames) {
         addTeardownBlock { pasteboard.releaseGlobally() }
         let frames = ReorderFrames()
-        let view = WidgetGroupedListView(reorderLift: .constant(nil), editingMenuBar: editingMenuBar, sharePasteboard: pasteboard)
+        let view = WidgetGroupedListView(reorderLift: .constant(nil), customizing: customizing, sharePasteboard: pasteboard)
             .frame(width: PanelMetrics.width - 2 * PanelMetrics.margin)
             .padding(.horizontal, PanelMetrics.margin)
             .coordinateSpace(name: ReorderSpace.name)
             .onPreferenceChange(ReorderFramePreferenceKey.self) { frames.byID = $0 }
             .slopUsageEnvironment(container, updater: UpdaterController())
             .environment(\.colorScheme, .light)
-        let (window, host) = editingMenuBar ? show(view.animationReduction(true), in: .titled) : show(view)
+        let (window, host) = customizing ? show(view.animationReduction(true), in: .titled) : show(view)
         return (window, host, frames)
     }
 
@@ -274,126 +274,127 @@ extension DashboardLiveLayoutTests {
         func frame(_ name: String) throws -> NSRect {
             try XCTUnwrap(control(name, in: host)?.value(forKey: "accessibilityFrame") as? NSValue, name).rectValue
         }
-        try await waitUntil { self.control("Customize Menu Bar", in: host, role: .button) != nil }
+        try await waitUntil { self.control("Customize", in: host, role: .button) != nil }
         XCTAssertNil(control("Show Priority Only", in: host))
-        let customize = try frame("Customize Menu Bar")
+        let customize = try frame("Customize")
         let gear = try frame("Options")
         XCTAssertLessThan(customize.maxX, gear.minX)
         XCTAssertEqual(customize.midY, gear.midY, accuracy: 1)
-        try press("Customize Menu Bar", in: host, role: .button)
+        try press("Customize", in: host, role: .button)
         try await waitUntil { self.control("Done", in: host, role: .button) != nil }
-        XCTAssertTrue(popover.isCustomizingMenuBar)
+        XCTAssertTrue(popover.isCustomizing)
         XCTAssertEqual(popover.screen, .dashboard)
         XCTAssertEqual(try frame("Done"), customize)
         XCTAssertEqual(try frame("Options"), gear)
         try press("Done", in: host, role: .button)
-        try await waitUntil { !popover.isCustomizingMenuBar && self.control("Customize Menu Bar", in: host) != nil }
-        XCTAssertEqual(try frame("Customize Menu Bar"), customize)
+        try await waitUntil { !popover.isCustomizing && self.control("Customize", in: host) != nil }
+        XCTAssertEqual(try frame("Customize"), customize)
         XCTAssertEqual(popover.dashboardTab, .allUsage)
 
         popover.dashboardTab = .priority
         try await waitUntil { self.control("Copy Priority Screenshot", in: host) != nil }
-        XCTAssertNil(control("Customize Menu Bar", in: host))
+        XCTAssertNil(control("Customize", in: host))
         XCTAssertNil(control("Done", in: host))
         XCTAssertLessThan(try frame("Copy Priority Screenshot").maxX, gear.minX)
         popover.dashboardTab = .allUsage
-        try await waitUntil { self.control("Customize Menu Bar", in: host) != nil }
-        try press("Customize Menu Bar", in: host, role: .button)
-        try await waitUntil { popover.isCustomizingMenuBar }
+        try await waitUntil { self.control("Customize", in: host) != nil }
+        try press("Customize", in: host, role: .button)
+        try await waitUntil { popover.isCustomizing }
         XCTAssertTrue(popover.back())
-        XCTAssertFalse(popover.isCustomizingMenuBar)
+        XCTAssertFalse(popover.isCustomizing)
         XCTAssertEqual(popover.dashboardTab, .allUsage)
         app.layout.setMetrics(app.layout.visibleDescriptors.map(\.id), shown: false)
-        try await waitUntil { self.control("Customize Menu Bar", in: host) == nil && self.control("Done", in: host) == nil }
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertNotNil(control("Customize", in: host), "It is where hidden rows are shown again.")
     }
 
-    func testCustomizeOpensDisplayAlongsideAnUpdateAndKeepsMenuBarChoices() async throws {
+    func testCustomizeHidesAPendingUpdateUntilDone() async throws {
         let (app, _, _, _) = try menuBarFixture()
-        let popover = app.popover
-        popover.settingsTab = .alerts
         let updater = UpdaterController()
+        updater.availableUpdateVersion = "0.8.1"
         let dashboard = DashboardView()
             .defaultAppStorage(isolatedDefaults())
             .slopUsageEnvironment(app, updater: updater)
             .animationReduction(true)
         let (_, host) = show(dashboard, in: .titled, size: CGSize(width: PanelMetrics.width, height: 600))
-        try await waitUntil { self.control("Customize Menu Bar", in: host, role: .button) != nil }
-        XCTAssertNil(control("Open Settings", in: host))
-        try press("Customize Menu Bar", in: host, role: .button)
-        try await waitUntil { self.control("Weekly", in: host, role: .checkBox) != nil }
-        XCTAssertNotNil(control("Open Settings", in: host, role: .button))
-        try press("Weekly", in: host)
-        app.layout.menuBarPriorityOnly = true
-        let choices = app.layout.state
-        updater.availableUpdateVersion = "0.8.1"
+        try await waitUntil { self.control("Install Update", in: host, role: .button) != nil }
+        try press("Customize", in: host, role: .button)
+        try await waitUntil { self.control("Install Update", in: host) == nil && self.control("Weekly", in: host, role: .checkBox) != nil }
+        XCTAssertEqual(updater.availableUpdateVersion, "0.8.1")
         try press("Done", in: host, role: .button)
         try await waitUntil { self.control("Install Update", in: host, role: .button) != nil }
-        try press("Customize Menu Bar", in: host, role: .button)
-        try await waitUntil { self.control("Open Settings", in: host, role: .button) != nil }
-        XCTAssertNil(control("Install Update", in: host))
-        XCTAssertEqual(updater.availableUpdateVersion, "0.8.1")
-        try press("Open Settings", in: host, role: .button)
-        try await waitUntil { self.control("Show Priority Only", in: host) != nil }
-        XCTAssertEqual(popover.screen, .settings)
-        XCTAssertEqual(popover.settingsTab, .display)
-        XCTAssertFalse(popover.isCustomizingMenuBar)
-        XCTAssertEqual(app.layout.state, choices)
-        XCTAssertTrue(popover.back())
-        try await waitUntil { self.control("Customize Menu Bar", in: host, role: .button) != nil }
-        XCTAssertEqual(popover.dashboardTab, .allUsage)
-        XCTAssertNil(control("Open Settings", in: host))
-        XCTAssertNotNil(control("Install Update", in: host, role: .button))
-        XCTAssertEqual(app.layout.state, choices)
     }
 
-    func testMenuBarEditsApplyImmediatelyAndCountAccountsInsteadOfReadings() async throws {
-        let (app, personal, _, other) = try menuBarFixture()
+    func testCustomizeShowsAndHidesRowsAndKeepsHiddenOnesListed() async throws {
+        let (app, personal, _, _) = try menuBarFixture()
         let layout = app.layout
-        let (_, host, _) = hostList(app, editingMenuBar: true)
-        func ids() -> [String] { app.dataStore.menuBarItems(using: layout).map(\.id) }
+        let (_, host, _) = hostList(app, customizing: true)
+        func shown() -> [String]? { app.dataStore.accounts(in: layout.displayGroups).first { $0.id == personal }?.lines.map(\.id) }
         func checked(_ name: String) -> Bool? {
             control(name, in: host, role: .checkBox)?.value(forKey: "accessibilityValue") as? Bool
         }
-        try await waitUntil { checked("Weekly") == true && ids().contains(personal + ".weekly") }
-        XCTAssertNil(control("Show Priority Only", in: host))
-        XCTAssertNil(control("Pin Weekly", in: host))
+        let session = personal + ".session", weekly = personal + ".weekly"
+        try await waitUntil { checked("Weekly") == true }
         XCTAssertFalse(nodes(in: host).contains {
             let value = $0.value(forKey: "accessibilityValue") as? String ?? ""
             return value.contains("%") || value.contains("18.40")
                 || $0.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.popUpButton.rawValue
-        }, "Customize only selects and orders readings.")
+        }, "Customize only shows, hides and orders rows.")
+        let selections = layout.state.menuBarSelections
         try press("Weekly", in: host)
-        try await waitUntil { checked("Weekly") == false && !ids().contains(personal + ".weekly") }
+        try await waitUntil { checked("Weekly") == false && shown() == [session] }
         try press("Weekly", in: host)
-        try await waitUntil { checked("Weekly") == true && ids().contains(personal + ".weekly") }
-        layout.menuBarLimit = .upToOne
-        XCTAssertEqual(ids(), [personal + ".session", personal + ".weekly"])
-        XCTAssertEqual(checked("Credits"), true)
-        layout.menuBarLimit = .upToThree
-        try press("Credits", in: host)
-        try await waitUntil { checked("Credits") == false && !ids().contains(other + ".credits") }
-        try press("Credits", in: host)
-        try await waitUntil { checked("Credits") == true && ids().contains(other + ".credits") }
+        try await waitUntil { checked("Weekly") == true && shown() == [session, weekly] }
+        XCTAssertEqual(layout.state.menuBarSelections, selections)
+        layout.setMetrics([session, weekly], shown: false)
+        XCTAssertEqual(shown(), [])
+        let (_, _, listed) = hostList(app)
+        try await waitUntil { !listed.byID.isEmpty }
+        XCTAssertNil(listed.byID[personal], "An account with every row unchecked leaves All Usage.")
+        try await waitUntil { checked("Weekly") == false }
+        try press("Weekly", in: host)
+        try await waitUntil { shown() == [weekly] }
     }
 
-    func testCustomizeCanUncheckASavedReadingBeforeItLoads() async throws {
-        let (app, _, _, other) = try menuBarFixture()
-        let layout = app.layout
-        let data = app.dataStore
-        let credits = other + ".credits"
-        layout.setMenuBar([credits], shown: true, in: data.accounts(in: layout.displayGroups))
-        data.snapshots[other] = nil
-        XCTAssertEqual(data.menuBarItems(using: layout).last?.value, "—")
-        app.popover.isCustomizingMenuBar = true
-        let (_, host, _) = hostList(app, editingMenuBar: true)
-        try await waitUntil { self.control("Credits", in: host, role: .checkBox) != nil }
-        try press("Credits", in: host)
-        try await waitUntil { !data.menuBarItems(using: layout).contains { $0.id == credits } }
-        XCTAssertTrue(layout.undo())
-        XCTAssertEqual(data.menuBarItems(using: layout).last?.id, credits)
-        app.popover.reset()
-        XCTAssertFalse(app.popover.isCustomizingMenuBar)
-        XCTAssertEqual(app.popover.screen, .dashboard)
+    func testDraggingARowInCustomizeOrdersAllUsageAndAClickHidesIt() async throws {
+        let (app, personal, _, _) = try menuBarFixture()
+        app.popover.isCustomizing = true
+        let dashboard = DashboardView()
+            .defaultAppStorage(isolatedDefaults())
+            .slopUsageEnvironment(app, updater: UpdaterController())
+            .animationReduction(false)
+        let frames = ReorderFrames()
+        let (window, host) = show(
+            dashboard.onPreferenceChange(ReorderFramePreferenceKey.self) { frames.byID = $0 },
+            in: .titled, size: CGSize(width: PanelMetrics.width, height: 600)
+        )
+        let session = personal + ".session", weekly = personal + ".weekly"
+        try await waitUntil { frames.byID[session] != nil && frames.byID[weekly] != nil }
+        try await Task.sleep(for: .milliseconds(80))
+        func shown() -> [String]? { app.dataStore.accounts(in: app.layout.displayGroups).first?.lines.map(\.id) }
+        func drag(_ id: String, onto target: String, from x: (CGRect) -> CGFloat) async throws {
+            let from = try XCTUnwrap(frames.byID[id]), to = try XCTUnwrap(frames.byID[target])
+            let start = CGPoint(x: x(from), y: from.midY)
+            send(.leftMouseDown, at: start, window, host)
+            for step in 1...8 {
+                send(.leftMouseDragged, at: CGPoint(x: start.x, y: start.y + (to.midY - start.y) * CGFloat(step) / 8), window, host)
+                try await Task.sleep(for: .milliseconds(40))
+            }
+            send(.leftMouseUp, at: CGPoint(x: start.x, y: to.midY), window, host)
+            try await Task.sleep(for: .milliseconds(400))
+        }
+        try await drag(weekly, onto: session) { $0.maxX - 8 }
+        XCTAssertEqual(shown(), [weekly, session], "by its grip")
+        try await drag(session, onto: weekly) { $0.minX + 40 }
+        XCTAssertEqual(shown(), [session, weekly], "by its name")
+        XCTAssertTrue(app.layout.state.hiddenMetricIDs.isEmpty, "Dragging never hides a row.")
+
+        let row = try XCTUnwrap(frames.byID[weekly])
+        click(CGPoint(x: row.minX + 40, y: row.midY), window, host)
+        try await waitUntil { shown() == [session] }
+        XCTAssertNotNil(frames.byID[weekly], "A hidden row stays in Customize.")
+        click(CGPoint(x: row.minX + 40, y: row.midY), window, host)
+        try await waitUntil { shown() == [session, weekly] }
     }
 
     func testCustomizeMovesReadingsAccountsAndProvidersWithoutTogglingAnything() async throws {
@@ -404,7 +405,7 @@ extension DashboardLiveLayoutTests {
         let weekly = personal + ".weekly"
         layout.setMenuBar([work + ".weekly"], shown: false, in: data.accounts(in: layout.displayGroups))
         let choices = layout.state.menuBarSelections
-        let (_, host, _) = hostList(app, editingMenuBar: true)
+        let (_, host, _) = hostList(app, customizing: true)
         try await waitUntil { self.control("Weekly", in: host, role: .checkBox) != nil }
         func move(_ name: String, _ direction: String) throws {
             let row = try XCTUnwrap(control(name, in: host), name)

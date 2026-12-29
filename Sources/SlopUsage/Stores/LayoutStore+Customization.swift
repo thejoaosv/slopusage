@@ -11,10 +11,15 @@ extension LayoutStore {
         orderedProviderIDs().compactMap { registry.provider(id: $0) }
     }
 
-    var displayGroups: [ProviderMetrics] {
+    var displayGroups: [ProviderMetrics] { groups { isMetricShown($0.id) } }
+
+    /// What Customize lists: hidden metrics too, so they can be shown again.
+    var customizableGroups: [ProviderMetrics] { groups { _ in true } }
+
+    private func groups(including isIncluded: (WidgetDescriptor) -> Bool) -> [ProviderMetrics] {
         orderedProviders().compactMap { provider in
             guard provider.isEnabled else { return nil }
-            let metrics = orderedSupportedMetrics(for: provider.id).filter { isMetricShown($0.id) }
+            let metrics = orderedSupportedMetrics(for: provider.id).filter(isIncluded)
             return metrics.isEmpty ? nil : ProviderMetrics(
                 provider: provider, metrics: metrics, unifiesAccounts: unifiesAccounts(of: provider.kind),
                 unifiedOrder: state.metricOrderByProvider[DashboardAccount.unifiedID(for: provider.kind)] ?? []

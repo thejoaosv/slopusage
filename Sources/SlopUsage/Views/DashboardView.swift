@@ -57,7 +57,7 @@ struct DashboardView: View {
                     case .escape:
                         return popover.back()
                     case .return:
-                        guard popover.screen == .dashboard, !popover.isCustomizingMenuBar else { return popover.back() }
+                        guard popover.screen == .dashboard, !popover.isCustomizing else { return popover.back() }
                         popover.toggle(.accounts)
                     case .settings:
                         popover.toggle(.settings)
@@ -85,10 +85,10 @@ struct DashboardView: View {
             // screen.
             .onChange(of: popover.screen) { _, screen in
                 reorderLift = nil
-                if screen == .settings { hasVisitedSettings = true }
+                if screen == .settingsPage { hasVisitedSettings = true }
                 if screen == .accounts { Task { await container.hubs.syncDue(maxAge: 60) } }
             }
-            .onChange(of: popover.isCustomizingMenuBar) { reorderLift = nil }
+            .onChange(of: popover.isCustomizing) { reorderLift = nil }
             .onChange(of: popover.customizeProviderID) { reorderLift = nil }
             .onChange(of: popover.accountsPage) { slideHeightWithPage() }
             // Each screen switch: pin to the outgoing screen for one render, then slide to the incoming
@@ -194,7 +194,7 @@ struct DashboardView: View {
         let pagerOffset = slideOffset(pages)
         let keepSettings = isSettingsKeptAlive
         // Settings rides its pager slot during a slide and parks off screen otherwise.
-        let settingsOffset = pages.firstIndex(of: .settings).map { CGFloat($0) * PanelMetrics.width + pagerOffset }
+        let settingsOffset = pages.firstIndex(of: .settingsPage).map { CGFloat($0) * PanelMetrics.width + pagerOffset }
             ?? PanelMetrics.width * 2
         return ZStack(alignment: .topLeading) {
             HStack(alignment: .top, spacing: 0) {
@@ -208,12 +208,12 @@ struct DashboardView: View {
             .offset(x: pagerOffset)
 
             if keepSettings {
-                screenView(.settings, includeChrome: pages.contains(.settings))
+                screenView(.settingsPage, includeChrome: pages.contains(.settingsPage))
                     .frame(width: PanelMetrics.width)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .offset(x: settingsOffset)
-                    .allowsHitTesting(popover.screen == .settings)
-                    .accessibilityHidden(popover.screen != .settings)
+                    .allowsHitTesting(popover.screen == .settingsPage)
+                    .accessibilityHidden(popover.screen != .settingsPage)
             }
         }
         .frame(width: PanelMetrics.width, alignment: .leading)
@@ -221,12 +221,12 @@ struct DashboardView: View {
     }
 
     private var isSettingsKeptAlive: Bool {
-        hasVisitedSettings || popover.screen == .settings
+        hasVisitedSettings || popover.screen == .settingsPage
     }
 
     @ViewBuilder
     private func pagerPage(_ screen: PopoverScreen, settingsKeptAlive: Bool) -> some View {
-        if screen == .settings && settingsKeptAlive {
+        if screen == .settingsPage && settingsKeptAlive {
             Color.clear
                 .allowsHitTesting(false)
         } else {
@@ -292,7 +292,11 @@ struct DashboardView: View {
             DashboardContentView(reorderLift: $reorderLift, scrollPosition: $dashboardScrollPosition)
         case .accounts:
             AccountsView(reorderLift: $reorderLift, pageAnimation: pageAnimation)
+        case .machines:
+            MachinesView()
         case .settings:
+            SettingsList()
+        case .settingsPage:
             SettingsScreen()
         }
     }

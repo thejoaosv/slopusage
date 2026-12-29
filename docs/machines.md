@@ -6,8 +6,8 @@ Tailscale account.
 
 ## Set up
 
-1. On your Mac, turn on **Settings → Stats → Machines → Combine Stats**. Your other machines
-   appear below it.
+1. On your Mac, open **Settings → Machines** and turn on **Combine Stats**. Your
+   other machines appear below it.
 2. For each Linux or Windows machine, click **Copy Command** and run it there once:
 
    ```sh
@@ -31,9 +31,33 @@ background. It counts again only when one of your machines asks.
 It updates itself: ten minutes after it starts and every six hours, it looks for a new stable release and
 runs the same command again. On a Linux machine without systemd, run the command yourself.
 
+## Manage your machines
+
+**Settings → Machines** lists this Mac and every other machine with its state and
+version. A machine's **…** menu can:
+
+- **Show Stats**: open the Stats tab for that machine alone.
+- **Leave Out of Stats**: stop counting it on this Mac. It stays in the list, and **Include in Stats**
+  counts it again.
+- **Copy Setup Command** and **Copy Uninstall Command**: for Linux and Windows.
+- **Remove**: forget the usage of a machine that is offline.
+
+### Update all at once
+
+When a machine runs an older version, **Machines** shows **Update Available**. **Update All** updates
+every machine that is on at the same time, each showing its own progress. This Mac goes last, because
+SlopUsage restarts to update. The dashboard's update banner offers the same as **Update All Machines**
+when other machines are behind too.
+
+- A machine that fails says why, and the others carry on. After five minutes without the new version, it
+  counts as failed.
+- Machines on 0.11 or older can't be updated from here. Linux and Windows machines update themselves
+  within six hours. Update a Mac from its own SlopUsage.
+- Any of your machines can start an update, but only to the newest official release. Nobody else's can.
+
 ## What is shared
 
-For each half hour, chat and model: the provider, the token counts, the cost if the log has one, and
+Each machine shares the SlopUsage version it runs, and its usage. For each half hour, chat and model: the provider, the token counts, the cost if the log has one, and
 the number of requests. Chats are numbered with a hash of their ID. Prompts, answers, file names and
 project names never leave the machine.
 
@@ -98,4 +122,7 @@ An app for another system can use the tool instead of reading logs itself:
 - `slopusage stats --json [--all-machines] [--range all|30d|7d|today]` prints a `StatsSnapshot`.
 - `GET http://<tailscale address>:47613/v1/usage` returns `MachineUsage` (`Machines/MachineUsage.swift`).
   It answers 503 during a first count, 403 to anyone else's machine, and 304 when `If-None-Match` has
-  the current `ETag`. Change `MachineUsage.currentVersion` when an old reader would misread the rows.
+  the current `ETag`. Every answer but a 403 has the version in
+  `SlopUsage-Version`. Change `MachineUsage.currentVersion` when an old reader would misread the rows.
+- `GET /v1/update` answers with only that version. `POST /v1/update` with the header `SlopUsage-Update: 1`
+  starts an update to the newest release: 202 when it starts, 501 when that copy can't update itself.

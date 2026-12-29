@@ -5,12 +5,12 @@ import XCTest
 
 @MainActor
 final class DisplaySettingsTests: QuietWindowTestCase {
-    /// General ends with Updates, Alerts opens with Thresholds, and Stats opens with Machines.
-    func testGeneralAlertsAndStatsListTheirHeadingsAndPickersInOrder() async throws {
-        let tabs: [(SettingsTab, [String])] = [
-            (.general, [DashboardTab.priority.label, "Privacy", "Updates"]),
+    func testGeneralMenuBarAlertsAndPrivacyListTheirHeadingsAndPickersInOrder() async throws {
+        let tabs: [(SettingsPage, [String])] = [
+            (.general, [DashboardTab.priority.label, "Updates"]),
             (.alerts, ["Thresholds", "30% left", "10% left", "Alerts"]),
-            (.stats, ["Machines", "Local Logs"]),
+            (.menuBar, ["3"]),
+            (.privacy, ["Local Logs"]),
         ]
         for (tab, expected) in tabs { try await assertHeadingsAndPickers(tab, expected) }
     }
@@ -19,27 +19,26 @@ final class DisplaySettingsTests: QuietWindowTestCase {
         try await assertHeadingsAndPickers(.display, [
             "Appearance", AppearanceSetting.system.label, TimeFormatSetting.auto.label,
             "Usage", WidgetDisplayMode.remaining.label, ResetDisplayMode.relative.label,
-            "Menu Bar", "3", "Unify Accounts",
+            "Unify Accounts",
         ])
     }
 
     func testEachDisplayRowExplainsItselfInAnInfoTooltipInsteadOfASecondLine() async throws {
         try await assertExplainedByInfoIcons(.display, [
             "Where usage would be at an even pace",
-            "Show only limits that need attention\nbased on your set thresholds.",
             "Show usage limits as if all accounts were one",
         ])
     }
 
-    func testEachGeneralAlertsStatsAndAdvancedRowExplainsItselfInAnInfoTooltipInsteadOfASecondLineOrAFooterNote() async throws {
-        let tabs: [(SettingsTab, [String])] = [
+    func testEachMenuBarAlertsPrivacyAndAdvancedRowExplainsItselfInAnInfoTooltipInsteadOfASecondLineOrAFooterNote() async throws {
+        let tabs: [(SettingsPage, [String])] = [
             (.alerts, [
                 "When a limit turns into a priority", "When a limit turns critically low", "Will run out before it resets",
                 "Over 50% left a day before its reset",
             ]),
-            (.general, ["Hide usage and account names from screen recordings"]),
-            (.stats, [
-                "Add up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names.",
+            (.menuBar, ["Show only limits that need attention\nbased on your set thresholds."]),
+            (.privacy, [
+                "Hide usage and account names from screen recordings",
                 "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.",
             ]),
             (.advanced, [
@@ -49,15 +48,13 @@ final class DisplaySettingsTests: QuietWindowTestCase {
         for (tab, explainers) in tabs { try await assertExplainedByInfoIcons(tab, explainers) }
     }
 
-    func testDisplayShowsTheSavedAccountLimitAndPrioritySwitch() async throws {
+    func testMenuBarShowsTheSavedAccountLimitAndPrioritySwitch() async throws {
         let defaults = isolatedDefaults()
         defaults.set("upToTwo", forKey: "menuBarLimit")
-        let (container, window, host) = showSettings(.display, defaults: defaults)
+        let (container, window, host) = showSettings(.menuBar, defaults: defaults)
         defer { window.close() }
         func prioritySwitch() -> NSObject? {
-            let all = accessibilityNodes(in: host)
-            guard let heading = all.firstIndex(where: { $0.value(forKey: "accessibilityLabel") as? String == "Menu Bar" }) else { return nil }
-            return all.dropFirst(heading + 1).first { $0.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.checkBox.rawValue }
+            accessibilityNodes(in: host).first { $0.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.checkBox.rawValue }
         }
         try await waitUntil { prioritySwitch() != nil }
         XCTAssertTrue(texts(in: host).contains("Max Accounts Shown"))
@@ -142,14 +139,14 @@ final class DisplaySettingsTests: QuietWindowTestCase {
         }
     }
 
-    private func assertHeadingsAndPickers(_ tab: SettingsTab, _ expected: [String], line: UInt = #line) async throws {
+    private func assertHeadingsAndPickers(_ tab: SettingsPage, _ expected: [String], line: UInt = #line) async throws {
         let (_, window, host) = showSettings(tab)
         defer { window.close() }
         try await waitUntil { self.headingsAndPickers(in: host).count >= expected.count }
         XCTAssertEqual(headingsAndPickers(in: host), expected, "\(tab)'s headings and pickers, in order", line: line)
     }
 
-    private func assertExplainedByInfoIcons(_ tab: SettingsTab, _ explainers: [String], line: UInt = #line) async throws {
+    private func assertExplainedByInfoIcons(_ tab: SettingsPage, _ explainers: [String], line: UInt = #line) async throws {
         let (_, window, host) = showSettings(tab)
         defer { window.close() }
         func tips(in element: Any) -> [String] {
@@ -162,13 +159,13 @@ final class DisplaySettingsTests: QuietWindowTestCase {
     }
 
     private func showSettings(
-        _ tab: SettingsTab, defaults: UserDefaults? = nil, notifications: AppNotifications = .shared
+        _ tab: SettingsPage, defaults: UserDefaults? = nil, notifications: AppNotifications = .shared
     ) -> (AppContainer, NSWindow, NSView) {
         useAccessibilityTree()
         let defaults = defaults ?? isolatedDefaults()
         let container = makeContainer(defaults: defaults)
-        container.popover.screen = .settings
-        container.popover.settingsTab = tab
+        container.popover.screen = .settingsPage
+        container.popover.settingsPage = tab
         let settings = SettingsScreen(notifications: notifications)
             .defaultAppStorage(defaults)
             .slopUsageEnvironment(container, updater: UpdaterController())

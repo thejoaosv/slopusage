@@ -1,19 +1,18 @@
-import AppKit
 import XCTest
 @testable import SlopUsage
 
 @MainActor
 final class UpdaterControllerTests: XCTestCase {
-    /// Finishing a session makes the app an accessory again, which the test undoes: left that way, the test
-    /// process could be activated by every window test after this one.
-    func testFinishingUpdateSessionClearsIndicator() {
-        QuietTestProcess.install()
+    func testTheBannerMovesOnToANewerVersionAndStaysClosedForOneTheUserClosed() {
         let updater = UpdaterController()
-        updater.availableUpdateVersion = "0.8.1"
+        updater.offer("0.10.1")
+        updater.offer("0.11.0")
+        XCTAssertEqual(updater.availableUpdateVersion, "0.11.0")
 
-        updater.standardUserDriverWillFinishUpdateSession()
-        if !QuietTestProcess.focusTestsRequested { NSApp.setActivationPolicy(.prohibited) }
-
+        updater.closeBanner()
+        updater.offer("0.11.0")
         XCTAssertNil(updater.availableUpdateVersion)
+        updater.offer("0.12.0")
+        XCTAssertEqual(updater.availableUpdateVersion, "0.12.0")
     }
 }

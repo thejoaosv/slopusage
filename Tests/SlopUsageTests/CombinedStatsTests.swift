@@ -16,8 +16,8 @@ final class CombinedStatsTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let peer = Tailscale.Peer(id: "n2", name: "server", host: "server.tail1.ts.net", os: "linux", isOnline: true)
         let status = Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: false, peers: [peer])
-        let directory = MachineDirectory(fileURL: file, network: { status }, fetch: { _, _ in (200, "\"t\"", body) })
-        return MachineSharing(defaults: defaults, directory: directory, makeServer: { nil })
+        let directory = MachineDirectory(fileURL: file, network: { status }, fetch: { _ in .init(status: 200, tag: "\"t\"", body: body) })
+        return MachineSharing(defaults: defaults, directory: directory, makeServer: { _ in nil })
     }
 
     func testStatsShowsAllMachinesOrTheOneTheUserPicksUntilSharingIsOff() async throws {
@@ -42,6 +42,13 @@ final class CombinedStatsTests: XCTestCase {
         XCTAssertEqual(stats.snapshot.tokens.total, 1_500)
         XCTAssertEqual(defaults.enumValue(forKey: StatsStore.scopeKey, default: StatsScope.thisMac), .machine("n2"), "the choice is saved")
         stats.scope = .allMachines
+        XCTAssertEqual(stats.snapshot.tokens.total, 1_520)
+
+        sharing.setLeftOut(true, sharing.machines[0])
+        XCTAssertTrue(stats.otherMachines.isEmpty)
+        XCTAssertEqual(stats.snapshot.tokens.total, 1_020)
+        XCTAssertEqual(try makeSharing(defaults, sharing: []).leftOut, ["n2"], "the choice is saved")
+        sharing.setLeftOut(false, sharing.machines[0])
         XCTAssertEqual(stats.snapshot.tokens.total, 1_520)
 
         stats.scope = .machine("n2")

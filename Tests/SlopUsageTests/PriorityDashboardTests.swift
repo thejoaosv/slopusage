@@ -73,43 +73,10 @@ final class PriorityDashboardTests: QuietWindowTestCase {
         try await waitUntil { hosted.frames.byID[reading].map { $0.minY < top - 50 } == true }
         let position = try XCTUnwrap(hosted.frames.byID[reading])
         for editing in [true, false] {
-            hosted.popover.isCustomizingMenuBar = editing
+            hosted.popover.isCustomizing = editing
             try await Task.sleep(for: .milliseconds(250))
             XCTAssertEqual(hosted.frames.byID[reading], position)
         }
-    }
-
-    func testDisplaySettingsRoundTripKeepsTheScrolledReadingWithReducedMotion() async throws {
-        useAccessibilityTree()
-        let hosted = hostDashboard(tab: .allUsage, pendingUpdate: "0.8.1")
-        let reading = hosted.accounts[3] + ".weekly"
-        try await waitUntil { hosted.frames.byID[reading] != nil }
-        let top = try XCTUnwrap(hosted.frames.byID[reading]).minY
-        let scroller = try XCTUnwrap(scrollViews(in: hosted.host).first)
-        scroller.contentView.scroll(to: NSPoint(x: 0, y: 120))
-        scroller.reflectScrolledClipView(scroller.contentView)
-        try await waitUntil { hosted.frames.byID[reading].map { $0.minY < top - 50 } == true }
-        let position = try XCTUnwrap(hosted.frames.byID[reading])
-        func button(_ label: String) -> NSObject? {
-            accessibilityNodes(in: hosted.host).first {
-                $0.value(forKey: "accessibilityLabel") as? String == label
-                    && $0.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.button.rawValue
-            }
-        }
-        func press(_ label: String) throws {
-            let target = try XCTUnwrap(button(label), label)
-            XCTAssertEqual((target as AnyObject).accessibilityPerformPress?(), true)
-        }
-        try press("Customize Menu Bar")
-        try await waitUntil { button("Open Settings") != nil && hosted.frames.byID[reading] == position }
-        try press("Open Settings")
-        try await waitUntil { hosted.popover.screen == .settings && !scroller.isDescendant(of: hosted.host) }
-        XCTAssertEqual(hosted.popover.settingsTab, .display)
-        try await waitUntil { button("Back") != nil }
-        try press("Back")
-        try await waitUntil { button("Customize Menu Bar") != nil && hosted.frames.byID[reading] != nil }
-        try await Task.sleep(for: .milliseconds(250))
-        XCTAssertEqual(hosted.frames.byID[reading], position)
     }
 
     func testPickingATabGoesBackToTheTop() async throws {
@@ -135,6 +102,7 @@ final class PriorityDashboardTests: QuietWindowTestCase {
             let popover = PopoverState()
             popover.dashboardTab = tab
             let view = DashboardContentView(reorderLift: .constant(nil), scrollPosition: .constant(ScrollPosition(edge: .top)))
+                .environment(makeContainer(defaults: defaults))
                 .environment(LayoutStore(registry: registry, defaults: defaults))
                 .environment(popover)
                 .environment(UpdaterController())

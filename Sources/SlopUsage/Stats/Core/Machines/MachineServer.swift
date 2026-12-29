@@ -55,16 +55,25 @@ final class SharedUsageSource: @unchecked Sendable {
 final class MachineServer: @unchecked Sendable {
     static let port: UInt16 = 47_613
     static let path = "/v1/usage"
+    /// GET says which version runs here, and POST installs the newest release.
+    static let updatePath = "/v1/update"
+    static let versionHeader = "SlopUsage-Version"
+    static let updateHeader = "SlopUsage-Update"
 
     private let source: SharedUsageSource
+    private let version: String
+    /// Starts an update to the newest release, or returns false when this copy can't update itself.
+    private let update: @Sendable () -> Bool
     /// A login to answer as well, for a tagged machine, which has no owner to compare with.
     private let allowedLogin: String?
     private let lock = NSLock()
     private var listener: TCPSocket?
     private var isStopped = false
 
-    init(source: SharedUsageSource, allowedLogin: String? = nil) {
+    init(source: SharedUsageSource, version: String, allowedLogin: String? = nil, update: @escaping @Sendable () -> Bool) {
         self.source = source
+        self.version = version
+        self.update = update
         self.allowedLogin = allowedLogin
     }
 
@@ -122,23 +131,28 @@ final class MachineServer: @unchecked Sendable {
 
     func respond(to head: String, isAllowed: () -> Bool) -> Data {
         let lines = head.components(separatedBy: "\r\n")
-        guard lines[0].hasPrefix("GET "), Self.isAddressedHere(lines) else { return Self.response("400 Bad Request") }
+        // The caller's choice ends at whether to update: what is installed is always the newest release.
+        let isUpdate = lines[0].hasPrefix("POST \(Self.updatePath) ") && Self.header(Self.updateHeader, in: lines) != nil
+        guard isUpdate || lines[0].hasPrefix("GET "), Self.isAddressedHere(lines) else { return Self.response("400 Bad Request") }
         guard isAllowed() else { return Self.response("403 Forbidden") }
-        guard lines[0].hasPrefix("GET \(Self.path) ") else { return Self.response("404 Not Found") }
-        guard let usage = source.latest(patience: 5) else { return Self.response("503 Service Unavailable") }
-        let known = lines.dropFirst().first { $0.lowercased().hasPrefix("if-none-match:") }?.dropFirst("if-none-match:".count)
-        if known?.trimmingCharacters(in: .whitespaces) == usage.tag {
-            return Self.response("304 Not Modified", tag: usage.tag)
-        }
-        return Self.response("200 OK", tag: usage.tag, body: usage.body)
+        if isUpdate { return response(update() ? "202 Accepted" : "501 Not Implemented") }
+        if lines[0].hasPrefix("GET \(Self.updatePath) ") { return response("200 OK") }
+        guard lines[0].hasPrefix("GET \(Self.path) ") else { return response("404 Not Found") }
+        guard let usage = source.latest(patience: 5) else { return response("503 Service Unavailable") }
+        if Self.header("If-None-Match", in: lines) == usage.tag { return response("304 Not Modified", tag: usage.tag) }
+        return response("200 OK", tag: usage.tag, body: usage.body)
+    }
+
+    private static func header(_ name: String, in lines: [String]) -> String? {
+        let start = name.lowercased() + ":"
+        return lines.dropFirst().first { $0.lowercased().hasPrefix(start) }
+            .map { $0.dropFirst(start.count).trimmingCharacters(in: .whitespaces) }
     }
 
     /// Refuses other host names: a web page open on one of the user's machines could point its own name at
     /// this address to read the answer.
     private static func isAddressedHere(_ lines: [String]) -> Bool {
-        guard let line = lines.first(where: { $0.lowercased().hasPrefix("host:") }) else { return false }
-        let host = line.dropFirst("host:".count).trimmingCharacters(in: .whitespaces).lowercased()
-            .split(separator: ":").first.map(String.init) ?? ""
+        let host = header("Host", in: lines)?.lowercased().split(separator: ":").first.map(String.init) ?? ""
         return host.hasSuffix(".ts.net") || host.split(separator: ".").compactMap { UInt8($0) }.count == 4
     }
 
@@ -152,8 +166,14 @@ final class MachineServer: @unchecked Sendable {
         return String(decoding: head, as: UTF8.self)
     }
 
-    private static func response(_ status: String, tag: String? = nil, body: Data = Data()) -> Data {
+    /// An answer to one of the user's own machines, which may know the version.
+    private func response(_ status: String, tag: String? = nil, body: Data = Data()) -> Data {
+        Self.response(status, version: version, tag: tag, body: body)
+    }
+
+    private static func response(_ status: String, version: String? = nil, tag: String? = nil, body: Data = Data()) -> Data {
         var head = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n"
+        if let version { head += "\(versionHeader): \(version)\r\n" }
         if let tag { head += "ETag: \(tag)\r\n" }
         return Data((head + "\r\n").utf8) + body
     }

@@ -41,7 +41,11 @@ struct SlopUsageTool {
         }
         // The first count reads every log, so it starts before anyone asks.
         _ = source.latest(patience: 0)
-        MachineServer(source: source, allowedLogin: allowedLogin).run()
+        MachineServer(source: source, version: ToolVersion.current, allowedLogin: allowedLogin) {
+            guard Updater.isSupported else { return false }
+            Task.detached(priority: .utility) { await Updater.check(allowedLogin: allowedLogin) }
+            return true
+        }.run()
     }
 
     private static func status(rest: [String]) async {
@@ -49,8 +53,8 @@ struct SlopUsageTool {
         guard let network = Tailscale.status() else {
             fail("Tailscale isn't connected on this machine. Install it from https://tailscale.com/download, sign in, and try again.")
         }
-        let url = URL(string: "http://\(network.address):\(MachineServer.port)\(MachineServer.path)")!
-        switch await MachineDirectory.download(url, tag: nil)?.status {
+        let request = MachineDirectory.request(host: network.address, path: MachineServer.path)!
+        switch await MachineDirectory.download(request)?.status {
         case 200: print("Sharing this machine's usage. Your Mac finds it by itself.")
         case 503: print("Counting this machine's usage for the first time. Your Mac finds it when that's done.")
         case 403 where network.isTagged:

@@ -10,8 +10,6 @@ struct StatsDashboardView: View {
     var body: some View {
         @Bindable var stats = container.stats
         VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
-            WrappedBanner()
-
             CapsuleSegments(
                 options: StatsTimeRange.allCases.map { ($0, $0.label) },
                 selection: $stats.selectedRange,
@@ -62,7 +60,7 @@ struct StatsDashboardView: View {
                     .font(.system(size: 13, weight: .semibold))
                 Text(stats.localScanningEnabled
                     ? String(localized: "Use Claude Code, Codex, Copilot, OpenCode, or add a provider account to see stats.")
-                    : String(localized: "Local log scanning is turned off in Settings → Stats."))
+                    : String(localized: "Local log scanning is turned off in Settings → Privacy."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -85,6 +83,7 @@ struct StatsDashboardView: View {
 private struct StatsMachinePicker: View {
     let machines: [Machine]
     @Binding var scope: StatsScope
+    @Environment(PopoverState.self) private var popover
 
     var body: some View {
         Menu {
@@ -99,6 +98,8 @@ private struct StatsMachinePicker: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
+            Divider()
+            Button("Manage Machines…") { popover.toggle(.machines) }
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: symbol)
@@ -137,7 +138,7 @@ private struct StatsMachinePicker: View {
     }
 }
 
-private extension Machine {
+extension Machine {
     var symbol: String {
         switch os {
         case "linux": "server.rack"
