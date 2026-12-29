@@ -156,8 +156,6 @@ The workflow needs these repository secrets (Settings → Secrets and variables 
   Passwords.
 - Generate the Sparkle key pair once with Sparkle's `generate_keys` tool. If the two keys don't match,
   signing is silently skipped.
-- Before the first release, delete the `gh-pages` branch this fork inherited. It holds the update feed of
-  OpenUsage, and the workflow would add SlopUsage to it instead of starting a new one.
 - Keep the repository public, because Sparkle fetches the DMG and appcast anonymously. After the first
   release, confirm that Settings → Pages → Source is GitHub Actions; `deploy-pages.yml` publishes `gh-pages`.
 
