@@ -3,6 +3,31 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.12.4</title>
+            <pubDate>Tue, 29 Dec 2026 20:02:51 +0000</pubDate>
+            <sparkle:version>969</sparkle:version>
+            <sparkle:shortVersionString>0.12.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### Fixed
+- Windows PCs can update again. Microsoft Defender mistook the update for malware and blocked it. SlopUsage now replaces its own files, without PowerShell.
+
+A Windows PC on 0.12.3 or older can't get this by itself. Run the setup command there once more, in PowerShell:
+
+```powershell
+irm https://thejoaosv.github.io/slopusage/install.ps1 | iex
+```
+
+---
+
+### Changelog
+**Full Changelog**: [v0.12.3...v0.12.4](https://github.com/thejoaosv/slopusage/compare/v0.12.3...v0.12.4)
+
+- [65b580b](https://github.com/thejoaosv/slopusage/commit/65b580b3c47c1d7306aa3ec2fae7aef704a6631c) Update the Windows tool without PowerShell by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.12.4/SlopUsage-0.12.4.dmg" length="22380034" type="application/octet-stream" sparkle:edSignature="Jupiw5XXIDNT4UGdwax6f22imO5+aISN/cpfeWBT09+HwuiZR7BBm08oOns1sW5mV5eONTnZU3G8xYlaNK67Bw=="/>
+        </item>
+        <item>
             <title>0.12.3</title>
             <pubDate>Tue, 29 Dec 2026 19:04:46 +0000</pubDate>
             <sparkle:version>968</sparkle:version>
