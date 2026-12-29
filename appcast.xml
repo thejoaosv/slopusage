@@ -3,6 +3,37 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.12.0</title>
+            <pubDate>Tue, 29 Dec 2026 15:10:13 +0000</pubDate>
+            <sparkle:version>965</sparkle:version>
+            <sparkle:shortVersionString>0.12.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### New
+- **Update every machine at once**: Machines has its own page that shows each machine's version, with a button that updates them all. A machine needs 0.12.0 or later before the button can update it, so this helps from the next release on.
+- **Customize now controls All Usage**: uncheck a row to hide it, and drag rows from anywhere to reorder them. Hidden rows stay listed in Customize, so you can bring them back.
+- **Simpler Settings**: one grouped list, with Accounts and Machines at the top.
+
+### Changed
+- Customize no longer picks what the menu bar shows. The menu bar starts with session and weekly limits, and keeps what you already chose. To add or remove a reading, right-click it in All Usage and choose **Show in Menu Bar**.
+- The Wrapped banner shows on every tab until you open it once, then only in Stats.
+- Daily Heatmap and Top Providers start on Tokens.
+
+### Fixed
+- An update found earlier no longer stops the app from looking for a newer one. **Install Update** now installs the newest version.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.11.0...v0.12.0](https://github.com/thejoaosv/slopusage/compare/v0.11.0...v0.12.0)
+
+- [38fc33a](https://github.com/thejoaosv/slopusage/commit/38fc33aa9265d95f37e1590e01e809c13acff503) Import FoundationNetworking in the machine tests, for Linux and Windows by @thejoaosv
+- [f41d0ef](https://github.com/thejoaosv/slopusage/commit/f41d0ef2f2765ad67533ed651007cda5f646558a) Manage machines in one place, and make Customize control All Usage by @thejoaosv
+- [dc506d7](https://github.com/thejoaosv/slopusage/commit/dc506d76fc230f3f811f09d5926236de4d47fdf5) Use one Mac job in CI, and retry when GitHub has no runner by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.12.0/SlopUsage-0.12.0.dmg" length="21570689" type="application/octet-stream" sparkle:edSignature="A5mutd+KdzTovNic1E3MWr8LmAc4ewMyDpANG8dOyj/do/NWZGrqNVH6iDsL4DuZg/S7xSX9ZUbnHs0xlQq+DQ=="/>
+        </item>
+        <item>
             <title>0.11.0</title>
             <pubDate>Tue, 29 Dec 2026 12:26:44 +0000</pubDate>
             <sparkle:version>962</sparkle:version>
