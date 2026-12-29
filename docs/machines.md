@@ -6,7 +6,7 @@ Tailscale account.
 
 ## Set up
 
-1. On your Mac, turn on **Settings → Advanced → Machines → Combine Stats**. Your other machines
+1. On your Mac, turn on **Settings → Stats → Machines → Combine Stats**. Your other machines
    appear below it.
 2. For each Linux or Windows machine, click **Copy Command** and run it there once:
 

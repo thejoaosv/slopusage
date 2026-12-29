@@ -34,6 +34,7 @@ struct SettingsScreen: View {
             case .general: generalTab
             case .display: displayTab
             case .alerts: alertsTab
+            case .stats: statsTab
             case .advanced: advancedTab
             }
         }
@@ -57,6 +58,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder
     private var generalTab: some View {
+        @Bindable var hideFromScreenShare = container.hideFromScreenShare
         Section {
             Toggle("Launch at Login", isOn: Binding(
                 get: { launchAtLogin.isEnabled },
@@ -73,10 +75,10 @@ struct SettingsScreen: View {
             }
         }
         .onChange(of: defaultTab) { _, newValue in popover.dashboardTab = newValue }
-        Section("Appearance") {
-            picker("Theme", selection: $appearance, options: AppearanceSetting.allCases.map { ($0, $0.label) })
-                .onChange(of: appearance) { AppearanceSetting.applyCurrent() }
-            picker("Time Format", selection: $timeFormat, options: TimeFormatSetting.allCases.map { ($0, $0.label) })
+        Section("Privacy") {
+            Toggle(isOn: $hideFromScreenShare.isEnabled) {
+                Self.titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
+            }
         }
         updatesSection
     }
@@ -101,6 +103,11 @@ struct SettingsScreen: View {
     private var displayTab: some View {
         @Bindable var dataStore = dataStore
         @Bindable var layout = layout
+        Section("Appearance") {
+            picker("Theme", selection: $appearance, options: AppearanceSetting.allCases.map { ($0, $0.label) })
+                .onChange(of: appearance) { AppearanceSetting.applyCurrent() }
+            picker("Time Format", selection: $timeFormat, options: TimeFormatSetting.allCases.map { ($0, $0.label) })
+        }
         Section("Usage") {
             picker("Show Usage As", selection: $dataStore.meterStyle, options: WidgetDisplayMode.allCases.map { ($0, $0.label) })
             picker("Reset Times", selection: $dataStore.resetDisplayMode, options: ResetDisplayMode.allCases.map { ($0, $0.label) })
@@ -187,13 +194,10 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var advancedTab: some View {
-        @Bindable var hideFromScreenShare = container.hideFromScreenShare
+    private var statsTab: some View {
         @Bindable var stats = container.stats
-        #if SLOPUSAGE_DEVELOPMENT
-        DevelopmentDataSettings()
-        #endif
-        Section {
+        MachineSettings(sharing: stats.sharing)
+        Section("Local Logs") {
             Toggle(isOn: $stats.localScanningEnabled) {
                 Self.titled("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
             }
@@ -206,17 +210,14 @@ struct SettingsScreen: View {
                 }
                 .disabled(stats.isScanning)
             }
-        } header: {
-            Text("Stats")
         }
-        MachineSettings(sharing: stats.sharing)
-        Section {
-            Toggle(isOn: $hideFromScreenShare.isEnabled) {
-                Self.titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
-            }
-        } header: {
-            Text("Privacy")
-        }
+    }
+
+    @ViewBuilder
+    private var advancedTab: some View {
+        #if SLOPUSAGE_DEVELOPMENT
+        DevelopmentDataSettings()
+        #endif
         Section {
             LabeledContent {
                 switch commandLineTool.status {

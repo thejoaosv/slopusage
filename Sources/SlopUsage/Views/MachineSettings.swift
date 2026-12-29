@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Settings → Advanced → Machines: adds up the usage of the user's computers, and helps set up the others.
+/// Settings → Stats → Machines: adds up the usage of the user's computers, and helps set up the others.
 struct MachineSettings: View {
     let sharing: MachineSharing
     @State private var copiedID: String?

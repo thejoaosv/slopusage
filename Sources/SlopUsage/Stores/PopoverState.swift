@@ -23,13 +23,14 @@ enum AccountsPage: Hashable, Sendable {
 }
 
 enum SettingsTab: Hashable, Sendable, CaseIterable {
-    case general, display, alerts, advanced
+    case general, display, alerts, stats, advanced
 
     var title: String {
         switch self {
         case .general: String(localized: "General")
         case .display: String(localized: "Display")
         case .alerts: String(localized: "Alerts")
+        case .stats: String(localized: "Stats")
         case .advanced: String(localized: "Advanced")
         }
     }
@@ -39,6 +40,7 @@ enum SettingsTab: Hashable, Sendable, CaseIterable {
         case .general: "gearshape"
         case .display: "macwindow"
         case .alerts: "bell"
+        case .stats: "chart.bar"
         case .advanced: "terminal"
         }
     }

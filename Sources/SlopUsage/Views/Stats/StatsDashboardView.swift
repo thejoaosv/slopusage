@@ -60,7 +60,7 @@ struct StatsDashboardView: View {
                     .font(.system(size: 13, weight: .semibold))
                 Text(stats.localScanningEnabled
                     ? String(localized: "Use Claude Code, Codex, Copilot, OpenCode, or add a provider account to see stats.")
-                    : String(localized: "Local log scanning is turned off in Settings → Advanced."))
+                    : String(localized: "Local log scanning is turned off in Settings → Stats."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

@@ -5,17 +5,19 @@ import XCTest
 
 @MainActor
 final class DisplaySettingsTests: QuietWindowTestCase {
-    /// General ends with Appearance then Updates, and Alerts opens with Thresholds above Alerts.
-    func testGeneralAndAlertsListTheirHeadingsAndPickersInOrder() async throws {
+    /// General ends with Updates, Alerts opens with Thresholds, and Stats opens with Machines.
+    func testGeneralAlertsAndStatsListTheirHeadingsAndPickersInOrder() async throws {
         let tabs: [(SettingsTab, [String])] = [
-            (.general, [DashboardTab.priority.label, "Appearance", AppearanceSetting.system.label, TimeFormatSetting.auto.label, "Updates"]),
+            (.general, [DashboardTab.priority.label, "Privacy", "Updates"]),
             (.alerts, ["Thresholds", "30% left", "10% left", "Alerts"]),
+            (.stats, ["Machines", "Local Logs"]),
         ]
         for (tab, expected) in tabs { try await assertHeadingsAndPickers(tab, expected) }
     }
 
-    func testDisplayStartsWithUsageAndResetSettings() async throws {
+    func testDisplayStartsWithAppearanceAndUsage() async throws {
         try await assertHeadingsAndPickers(.display, [
+            "Appearance", AppearanceSetting.system.label, TimeFormatSetting.auto.label,
             "Usage", WidgetDisplayMode.remaining.label, ResetDisplayMode.relative.label,
             "Menu Bar", "3", "Unify Accounts",
         ])
@@ -29,15 +31,18 @@ final class DisplaySettingsTests: QuietWindowTestCase {
         ])
     }
 
-    func testEachAlertsAndAdvancedRowExplainsItselfInAnInfoTooltipInsteadOfASecondLineOrAFooterNote() async throws {
+    func testEachGeneralAlertsStatsAndAdvancedRowExplainsItselfInAnInfoTooltipInsteadOfASecondLineOrAFooterNote() async throws {
         let tabs: [(SettingsTab, [String])] = [
             (.alerts, [
                 "When a limit turns into a priority", "When a limit turns critically low", "Will run out before it resets",
                 "Over 50% left a day before its reset",
             ]),
-            (.advanced, [
+            (.general, ["Hide usage and account names from screen recordings"]),
+            (.stats, [
                 "Add up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names.",
-                "Hide usage and account names from screen recordings",
+                "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.",
+            ]),
+            (.advanced, [
                 "Adds a global slopusage command that prints the usage the app last fetched.", "How much detail SlopUsage writes to the macOS log. Choose Debug while you reproduce a problem.",
             ]),
         ]
@@ -147,8 +152,9 @@ final class DisplaySettingsTests: QuietWindowTestCase {
     private func assertExplainedByInfoIcons(_ tab: SettingsTab, _ explainers: [String], line: UInt = #line) async throws {
         let (_, window, host) = showSettings(tab)
         defer { window.close() }
-        func tips(in view: NSView) -> [String] {
-            accessibilityNodes(in: view).compactMap { $0.value(forKey: "accessibilityHelp") as? String }.filter { !$0.isEmpty }
+        func tips(in element: Any) -> [String] {
+            guard let node = element as? NSObject else { return [] }
+            return [node.value(forKey: "accessibilityHelp") as? String ?? ""].filter { !$0.isEmpty } + children(of: node).flatMap(tips)
         }
         try await waitUntil { Set(explainers).isSubset(of: tips(in: host)) }
         XCTAssertEqual(tips(in: host).filter(explainers.contains), explainers, "\(tab): each row's info icon carries what it does, in order", line: line)

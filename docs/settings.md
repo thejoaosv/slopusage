@@ -1,7 +1,15 @@
 # Settings
 
-Open Settings from the panel's gear menu or press **⌘,**. It has four tabs: General, Display,
-Alerts, and Advanced. Changes apply at once. Hover the ⓘ beside a setting to see what it does.
+Open Settings from the panel's gear menu or press **⌘,**. It has five tabs:
+
+- **General:** startup, the shortcut, [Privacy](#privacy), and [Updates](#updates).
+- **Display:** [Appearance](#appearance), [Usage](#usage-display), [Menu Bar](#menu-bar), and
+  [Unify Accounts](#unify-accounts).
+- **Alerts:** [Thresholds](#thresholds) and [Alerts](#alerts).
+- **Stats:** [Machines](#machines) and [Local Logs](#local-logs).
+- **Advanced:** the [command line](#command-line) and [Debug](#debug).
+
+Changes apply at once. Hover the ⓘ beside a setting to see what it does.
 
 ## General
 
@@ -9,16 +17,33 @@ Alerts, and Advanced. Changes apply at once. Hover the ⓘ beside a setting to s
 - **Default Tab.** Priority or All Usage, the tab the panel opens to.
 - **Global Shortcut.** Opens and closes the panel from any app. Click the field and press the keys.
 
-## Appearance
+## Privacy
 
-- **Theme.** System, Light, or Dark.
-- **Time Format.** Auto (your macOS locale), 12-hour, or 24-hour.
+- **Privacy Mode.** Shows the app icon instead of your usage, and blurs account names in the panel,
+  while your screen is shared or recorded. Copied pictures blur account names while it's on. Off by
+  default.
+
+See [Privacy](privacy.md).
+
+## Updates
+
+- **Check Automatically.** Checks about once an hour and shows **Update Available** on the
+  dashboard.
+- **Beta Updates.** Includes pre-release builds.
+- **Check for Updates…** checks now.
+
+The dev build disables these. See [Updates](updates.md).
 
 ## Language
 
 SlopUsage follows your macOS language. English and Simplified Chinese are supported. To use another
 language for SlopUsage only, pick it in System Settings → General → Language & Region → Applications.
 Provider, model, plan, and organization names show as the provider reports them.
+
+## Appearance
+
+- **Theme.** System, Light, or Dark.
+- **Time Format.** Auto (your macOS locale), 12-hour, or 24-hour.
 
 ## Usage display
 
@@ -31,7 +56,7 @@ Click a limit's amount or reset on the dashboard to flip either one.
 
 ## Menu Bar
 
-Open [Settings → Display](../assets/menu-bar-display.png) to change these options.
+Open [Settings → Display](../assets/settings-display-light.jpg) to change these options.
 From **All Usage → Customize**, click **Open Settings** to go there directly.
 
 - **Max Accounts Shown.** Choose 1 through 5 or All. The default is 3. Each account with
@@ -84,13 +109,11 @@ Use It or Lose It notify again once the limit recovers. Click a notification to 
   Below it, each machine shows its state and, if it isn't set up, a command to copy. See
   [Combine stats from several machines](machines.md).
 
-## Privacy
+## Local Logs
 
-- **Privacy Mode.** Shows the app icon instead of your usage, and blurs account names in the panel,
-  while your screen is shared or recorded. Copied pictures blur account names while it's on. Off by
-  default.
-
-See [Privacy](privacy.md).
+- **Local Log Scanning.** Reads the usage logs your AI tools keep on this Mac, for the Stats tab. On
+  by default. See [Privacy](privacy.md).
+- **Rescan Now.** Reads every log again, and updates prices.
 
 ## Command line
 
@@ -101,15 +124,6 @@ See [Privacy](privacy.md).
 
 - **Log Level.** Error, Warning, Info (default), or Debug. Choose Debug while you reproduce a
   problem. See [Debugging](debugging.md).
-
-## Updates
-
-- **Check Automatically.** Checks about once an hour and shows **Update Available** on the
-  dashboard.
-- **Beta Updates.** Includes pre-release builds.
-- **Check for Updates…** checks now.
-
-The dev build disables these. See [Updates](updates.md).
 
 ## Upgrading from 0.7.x
 

@@ -15,7 +15,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
 - **[All Your Machines](docs/machines.md)**: Stats can add up your Macs, Linux machines and Windows PCs over Tailscale, set up with one command each
 - **Combined Data Sources**:
-  - Incremental local log & database scanning (toggleable in **Settings → Advanced**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
+  - Incremental local log & database scanning (toggleable in **Settings → Stats**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**
   - Persistent disk storage of SlopUsage's provider API histories (**Cursor**, **OpenRouter**, **Capy**, **Ollama**, **Codex**) so history beyond 30 days accumulates permanently without double-counting
 - **No Telemetry**: the upstream analytics and crash reporting are removed.
 
@@ -33,9 +33,15 @@ Hidden readings keep their settings, even when you [unify accounts](docs/dashboa
 Upgrading from 0.8.1? [Priority pins for your current accounts carry over](docs/menu-bar.md#upgrading-from-081).
 The beta keeps a separate layout so you can go back.
 
-| Priority | All Usage |
-| --- | --- |
-| <img src="assets/priority-light.jpg" alt="Pinned, running out and used up limits in Priority" width="400"> | <img src="assets/all-usage-light.jpg" alt="Claude, ChatGPT and Cursor limits in All Usage" width="400"> |
+| Priority | All Usage | Stats |
+| --- | --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/priority-dark.jpg"><img src="assets/priority-light.jpg" alt="Limits running out, to use before they reset, and used up in Priority" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/all-usage-dark.jpg"><img src="assets/all-usage-light.jpg" alt="Claude, ChatGPT and Grok Build limits in All Usage" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.jpg"><img src="assets/stats-light.jpg" alt="Spend, streaks, peak days and a heatmap across all machines in Stats" width="270"></picture> |
+
+[Settings](docs/settings.md) has a tab for each part of the app:
+
+| Stats and Machines | Alerts | Display |
+| --- | --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-stats-dark.jpg"><img src="assets/settings-stats-light.jpg" alt="Combine Stats with two connected machines and one to set up" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-alerts-dark.jpg"><img src="assets/settings-alerts-light.jpg" alt="Warning and critical thresholds, and a switch per alert" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-display-dark.jpg"><img src="assets/settings-display-light.jpg" alt="Appearance, usage, menu bar and unified accounts" width="270"></picture> |
 
 ## Installation
 
@@ -66,7 +72,7 @@ Requires macOS 15 (Sequoia) or later, on Apple Silicon or Intel.
   a [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) server
 
 Add your accounts from the app's Accounts screen. SlopUsage never reads other tools'
-credentials. The Stats tab reads their local usage logs, which you can turn off in Settings → Advanced.
+credentials. The Stats tab reads their local usage logs, which you can turn off in Settings → Stats.
 See [Accounts](docs/accounts.md). Coming from 0.7.x? See [Upgrading from 0.7.x](docs/settings.md#upgrading-from-07x).
 
 ## Features

@@ -2216,12 +2216,22 @@
         }
       }
     },
-    "Local log scanning is turned off in Settings → Advanced." : {
+    "Local log scanning is turned off in Settings → Stats." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在“设置 → 高级”中关闭本地日志扫描。"
+            "value" : "已在“设置 → 统计”中关闭本地日志扫描。"
+          }
+        }
+      }
+    },
+    "Local Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地日志"
           }
         }
       }
