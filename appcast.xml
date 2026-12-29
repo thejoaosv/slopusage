@@ -3,6 +3,41 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.10.0</title>
+            <pubDate>Tue, 29 Dec 2026 11:06:26 +0000</pubDate>
+            <sparkle:version>960</sparkle:version>
+            <sparkle:shortVersionString>0.10.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### New
+- **Combine stats from all your machines**: Stats can now add up your Macs, Linux machines and Windows PCs over [Tailscale](https://tailscale.com). A menu picks All Machines, This Mac, or any other machine.
+- **One command to set up**: turn on Settings → Advanced → Machines → Combine Stats, then copy the command and run it once on each Linux or Windows machine. It installs a small background tool that updates itself.
+- **Private**: only token counts, models and costs are shared, directly between machines on your own Tailscale account. Prompts, answers, and file and project names never leave a machine.
+
+### Improved
+- The first Stats count is much faster and uses far less memory: 29 seconds instead of almost 7 minutes on a large set of logs.
+
+### Good to know
+- Combine Stats is off until you turn it on. Every machine needs Tailscale and the same Tailscale account.
+- On Windows, the tool starts when you sign in.
+- The build for ARM Linux hasn't been tried on a real machine yet.
+
+More in [Combine stats from several machines](https://github.com/thejoaosv/slopusage/blob/main/docs/machines.md).
+
+---
+
+### Changelog
+**Full Changelog**: [v0.9.0...v0.10.0](https://github.com/thejoaosv/slopusage/compare/v0.9.0...v0.10.0)
+
+- [a51f8cb](https://github.com/thejoaosv/slopusage/commit/a51f8cbefe81d066ccba9660d535040fbe5c7169) Print plain quotes from the tool, and remove its data on Windows by @thejoaosv
+- [00958e4](https://github.com/thejoaosv/slopusage/commit/00958e4d5de26f1924fcd179c10d5a369de9d164) Install on Windows without an administrator prompt by @thejoaosv
+- [565593a](https://github.com/thejoaosv/slopusage/commit/565593a1f99bbfe7eed7b6ece06629c238523ac4) Let a CI run number the tool, to try its updates by @thejoaosv
+- [cdf1aa1](https://github.com/thejoaosv/slopusage/commit/cdf1aa163c2dafec5e91de166878fa98fa274922) Build the tool's sockets with glibc and on Windows by @thejoaosv
+- [e1ee3f5](https://github.com/thejoaosv/slopusage/commit/e1ee3f5bd9ce11419af646a635523a20a955691e) Combine stats from all your machines over Tailscale by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.10.0/SlopUsage-0.10.0.dmg" length="19870469" type="application/octet-stream" sparkle:edSignature="Y8NEXrjqJdxuz6kCaVtLC3JUaltS1m9pf0nkDvZw+Cqw02bEFlmbz2pnSxjBNlB8PiIpdWfUI8DMQcatym0dDA=="/>
+        </item>
+        <item>
             <title>0.9.0</title>
             <pubDate>Tue, 29 Dec 2026 02:56:54 +0000</pubDate>
             <sparkle:version>955</sparkle:version>
