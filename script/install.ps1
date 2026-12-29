@@ -21,7 +21,7 @@ function Stop-Tool {
 if ($Uninstall) {
     Stop-Tool
     Remove-ItemProperty $runKey -Name SlopUsage -ErrorAction SilentlyContinue
-    Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $folder, "$env:LOCALAPPDATA\SlopUsage" -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "SlopUsage is removed from this PC."
     return
 }

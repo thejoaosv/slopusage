@@ -69,7 +69,7 @@ enum Updater {
             try process.run()
             process.waitUntilExit()
         } catch {
-            AppLog.warn(.cache, "the update didn’t start: \(error.logDescription)")
+            AppLog.warn(.cache, "the update didn't start: \(error.logDescription)")
         }
     }
 }

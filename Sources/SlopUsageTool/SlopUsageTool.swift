@@ -3,6 +3,7 @@ import Foundation
 /// `slopusage` for Linux and Windows: counts this machine's AI usage and shares it with the user's others.
 @main
 struct SlopUsageTool {
+    // Everything printed is plain ASCII, because Windows PowerShell garbles the rest.
     static let usage = """
     Usage: slopusage <command>
 
@@ -26,13 +27,13 @@ struct SlopUsageTool {
         case "stats": await stats(arguments)
         case "version", "--version": print(ToolVersion.current)
         case "help", "--help", "-h": print(usage, terminator: "")
-        default: fail("there is no command “\(command)”.\n\n\(usage)")
+        default: fail("there is no command \"\(command)\".\n\n\(usage)")
         }
     }
 
     private static func serve(allowedLogin: String?, rest: [String]) {
         rejectExtra(rest)
-        if let allowedLogin, !Updater.isLogin(allowedLogin) { fail("“\(allowedLogin)” isn’t a Tailscale login.") }
+        if let allowedLogin, !Updater.isLogin(allowedLogin) { fail("\"\(allowedLogin)\" isn't a Tailscale login.") }
         Updater.start(allowedLogin: allowedLogin)
         let scanner = StatsScannerActor()
         let source = SharedUsageSource { source in
@@ -46,15 +47,15 @@ struct SlopUsageTool {
     private static func status(rest: [String]) async {
         rejectExtra(rest)
         guard let network = Tailscale.status() else {
-            fail("Tailscale isn’t connected on this machine. Install it from https://tailscale.com/download, sign in, and try again.")
+            fail("Tailscale isn't connected on this machine. Install it from https://tailscale.com/download, sign in, and try again.")
         }
         let url = URL(string: "http://\(network.address):\(MachineServer.port)\(MachineServer.path)")!
         switch await MachineDirectory.download(url, tag: nil)?.status {
-        case 200: print("Sharing this machine’s usage. Your Mac finds it by itself.")
-        case 503: print("Counting this machine’s usage for the first time. Your Mac finds it when that’s done.")
+        case 200: print("Sharing this machine's usage. Your Mac finds it by itself.")
+        case 503: print("Counting this machine's usage for the first time. Your Mac finds it when that's done.")
         case 403 where network.isTagged:
-            fail("this machine has a Tailscale tag, so it has no owner to share with. Run “slopusage serve --allow <your Tailscale login>”.")
-        default: fail("the sharing service isn’t running on this machine. Run the installer again.")
+            fail("this machine has a Tailscale tag, so it has no owner to share with. Run \"slopusage serve --allow <your Tailscale login>\".")
+        default: fail("the sharing service isn't running on this machine. Run the installer again.")
         }
     }
 
@@ -62,7 +63,7 @@ struct SlopUsageTool {
         var arguments = given
         let ranges: [String: StatsTimeRange] = ["all": .allTime, "30d": .days30, "7d": .days7, "today": .today]
         let rangeName = takeValue("--range", from: &arguments) ?? "all"
-        guard let range = ranges[rangeName] else { fail("“\(rangeName)” isn’t a range. Use all, 30d, 7d or today.") }
+        guard let range = ranges[rangeName] else { fail("\"\(rangeName)\" isn't a range. Use all, 30d, 7d or today.") }
         let printsJSON = takeFlag("--json", from: &arguments)
         let includesOthers = takeFlag("--all-machines", from: &arguments)
         rejectExtra(arguments)
@@ -72,7 +73,7 @@ struct SlopUsageTool {
         var records = scan.records
         if includesOthers {
             let others = await MachineDirectory().refresh()
-            if !others.isConnected { AppLog.warn(.cache, "Tailscale isn’t connected, so other machines count as they last were.") }
+            if !others.isConnected { AppLog.warn(.cache, "Tailscale isn't connected, so other machines count as they last were.") }
             records = MachineUsage(records: records).statsRecords + others.machines.flatMap { $0.usage?.statsRecords ?? [] }
         }
         let snapshot = StatsAggregator.aggregate(localRecords: records, apiHistory: [], sources: scan.sources, rates: await rates, range: range)
@@ -115,7 +116,7 @@ struct SlopUsageTool {
     }
 
     private static func rejectExtra(_ arguments: [String]) {
-        if let extra = arguments.first { fail("“\(extra)” isn’t an option here.\n\n\(usage)") }
+        if let extra = arguments.first { fail("\"\(extra)\" isn't an option here.\n\n\(usage)") }
     }
 
     private static func fail(_ message: String) -> Never {
