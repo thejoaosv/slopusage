@@ -1,7 +1,8 @@
 # Accounts
 
-The Accounts screen lists your accounts. Open it from the panel's gear menu or press Return
-on the dashboard.
+The Accounts screen lists your accounts, showing where each one is signed in and checked (for
+example, shared across devices, checked by your main machine, or signed in on specific machines
+for Antigravity). Open it from the panel's gear menu or press Return on the dashboard.
 
 ## Add an account
 
@@ -17,7 +18,7 @@ on the dashboard.
 | Sign-in | What to do |
 |---|---|
 | Browser | Sign in in the browser that opens. If it shows a code, paste it and click **Continue**. |
-| [Antigravity](providers.md#antigravity) CLI | Install `agy` 1.5.22 or later on the machine checking it (your Mac or [main machine](machines.md#choose-a-main-machine)), sign in with Google, and paste the code into SlopUsage. |
+| [Antigravity](providers.md#antigravity) CLI | Install `agy` 1.5.22 or later on the machine checking it (your Mac or [main machine](machines.md#choose-a-main-machine)), pick the machine if more than one is available, sign in with Google, and paste the code into SlopUsage. |
 | Device code | Copy the code, click **Open Browser**, and enter it if the page doesn't fill it in. |
 | API key | Create a key on the linked page, paste it, and click **Add Account**. |
 | Organization billing | Enter the organization and a token from an owner or billing manager, and click **Add Account**. |
@@ -64,7 +65,10 @@ it. If the provider refuses it, the old key stays. Copilot organization accounts
 
 ## Remove an account
 
-**Remove Account…** at the bottom of the account's page deletes its sign-in from this Mac. For an
+**Remove Account…** at the bottom of the account's page deletes its sign-in (from all shared
+devices when sharing is on, or from this Mac otherwise). For Antigravity, the **Signed In On**
+section lets you add a fallback machine, re-authenticate, or remove the sign-in from one machine
+while keeping the others, or use **Remove from All Machines…** to remove it everywhere. For an
 account from a CLIProxyAPI hub, remove the login on the hub or remove the whole hub.
 
 ## Where things are stored

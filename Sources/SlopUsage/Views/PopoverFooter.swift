@@ -175,6 +175,10 @@ struct PopoverFooter: View {
             }
             .keyboardShortcut(.return, modifiers: [])
 
+            Button { popover.toggle(.machines) } label: {
+                Label("Machines", systemImage: "desktopcomputer")
+            }
+
             Button { popover.toggle(.settings) } label: {
                 Label("Settings", systemImage: "gearshape")
             }

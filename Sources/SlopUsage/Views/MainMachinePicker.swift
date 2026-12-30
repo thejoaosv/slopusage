@@ -36,14 +36,14 @@ struct MainMachineNote: View {
         let signIns = container.signIns
         if let problem = signIns.mainProblem { return problem }
         guard let main = signIns.main, main.host != signIns.own, container.mainLimits.isAnswering == false else { return nil }
-        return String(localized: "\(main.name) isn’t answering, so this device checks your limits itself until it’s back.")
+        return String(localized: "\(main.name) isn’t answering. Devices are checking limits directly until it’s back.")
     }
 
     private var text: LocalizedStringKey {
         switch container.signIns.main {
-        case nil: "Checks your limits and collects your stats for all your devices, so they get everything at once. Choose one that’s always on. It gets your sign-ins."
-        case let main? where main.host == container.signIns.own: "This Mac checks your limits and collects your stats for your other devices."
-        case let main?: "\(main.name) checks your limits and collects your stats. When it’s off, each device does that itself."
+        case nil: "Pick an always-on machine to check limits, renew sign-ins, and collect stats for all your devices in one go."
+        case let main? where main.host == container.signIns.own: "This Mac checks limits, refreshes resets, and collects stats for all your devices."
+        case let main?: "\(main.name) checks limits, refreshes resets, and collects stats for all your devices. If it’s offline, each device checks directly."
         }
     }
 }

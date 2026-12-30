@@ -902,4 +902,77 @@ final class MainMachineTests: XCTestCase {
             XCTFail("missing Session line")
         }
     }
+
+    func testAccountLocationReportsMergedAntigravityHostsAndRemovesSingleMachine() async throws {
+        let clock = TestClock(Date())
+        let main = makeMac(Self.main, http: http, now: { clock.now })
+        let mac = makeMac(Self.mac, http: http, now: { clock.now })
+
+        let email = "multi@example.com"
+        let mainProfile = AntigravityProfile(id: UUID(), email: email)
+        let macProfile = AntigravityProfile(id: UUID(), email: email)
+        let mainID = try main.accounts.add(kind: .antigravity, label: email, credential: .antigravity(mainProfile)).cardID
+        let macID = try mac.accounts.add(kind: .antigravity, label: email, credential: .antigravity(macProfile)).cardID
+
+        main.signIns.turnOn()
+        try await waitUntil { main.signIns.isOn }
+        main.signIns.makeCode()
+        mac.signIns.join(Self.main, code: main.signIns.code?.text)
+        try await waitUntil { mac.signIns.isOn }
+        await mac.signIns.choose(studio)
+
+        main.dataStore.store(ProviderSnapshot(providerID: mainID, displayName: "Antigravity", lines: [.percent("Session", 10)], refreshedAt: clock.now), for: mainID)
+        await mac.remoteAntigravity.discover(forced: true)
+
+        let entries = mac.antigravityHostEntries(for: macID)
+        XCTAssertEqual(entries.map(\.name), ["Studio", "This Mac"])
+        XCTAssertEqual(entries.map(\.role), [.main, .fallback])
+        XCTAssertEqual(mac.antigravityExpectedEmail(for: macID), email)
+        XCTAssertEqual(mac.antigravityAccountCount(on: Self.main), 1)
+        XCTAssertEqual(mac.antigravityAccountCount(on: nil), 1)
+
+        let provider = try XCTUnwrap(mac.layout.provider(id: macID))
+        let summary = mac.accountSyncSummary(for: provider)
+        XCTAssertEqual(summary.listSubtitle, "Studio · This Mac")
+        XCTAssertEqual(summary.checkedBy, "Studio (Main)")
+
+        // Neither Studio nor This Mac should be offered again when adding a fallback for this account.
+        XCTAssertTrue(mac.antigravityAvailableTargets(excluding: macID).isEmpty)
+
+        // Removing only This Mac leaves Studio intact as a remote Antigravity account.
+        let thisMacEntry = try XCTUnwrap(entries.first { $0.target == .thisMac })
+        let error = await mac.removeAntigravity(from: thisMacEntry, providerID: macID)
+        XCTAssertNil(error)
+        XCTAssertEqual(mac.antigravityAccountCount(on: nil), 0)
+        XCTAssertEqual(mac.antigravityAccountCount(on: Self.main), 1)
+        XCTAssertEqual(mac.remoteAntigravity.records.count, 1)
+    }
+
+    func testDirectAntigravityTargetOpensSignInImmediately() async throws {
+        let store = makeAccountStore()
+        let url = try XCTUnwrap(URL(string: "https://accounts.google.com/o/oauth2/auth"))
+        let started = TestSwitch(false)
+        let flow = AddAccountFlow(
+            store: store,
+            openURL: { _ in },
+            login: { _, _, _, _ in
+                started.value = true
+                return StubLogin(prompt: .browser(url, acceptsPastedCode: true)) { input in
+                    var it = input.makeAsyncIterator()
+                    _ = await it.next()
+                    throw LoginError.cancelled
+                }
+            },
+            initialAntigravityTarget: .thisMac,
+            expectedAntigravityEmail: "dev@example.com"
+        )
+        defer { flow.cancel() }
+        XCTAssertTrue(flow.isDirectEntry)
+        XCTAssertFalse(flow.isChoosingAntigravityTarget)
+        XCTAssertEqual(flow.antigravityTarget, .thisMac)
+        XCTAssertEqual(flow.expectedAntigravityEmail, "dev@example.com")
+        flow.startSigningInAgain()
+        try await waitUntil { flow.prompt != nil }
+        XCTAssertTrue(started.value)
+    }
 }

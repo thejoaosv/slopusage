@@ -86,6 +86,12 @@ final class PopoverState {
     }
     /// The account the Add Account sheet signs in again, in place of adding a new one.
     var signingInAgainProviderID: String?
+    /// A specific remote Antigravity machine/account being re-authenticated.
+    var signingInAgainRemoteTarget: (host: String, name: String, accountID: String)?
+    /// Pre-selected machine when opening Antigravity sign-in directly from an account or machine row.
+    var antigravitySignInTarget: AntigravityTarget?
+    /// Existing Google email shown as a hint when adding a fallback Antigravity sign-in on another machine.
+    var antigravityExpectedEmail: String?
     var dashboardTab = DashboardTab.priority {
         didSet {
             if dashboardTab != .allUsage { isCustomizing = false }
@@ -156,6 +162,29 @@ final class PopoverState {
     func show(dashboardTab: DashboardTab) {
         self.dashboardTab = dashboardTab
         popoverShown = true
+    }
+
+    func beginAntigravitySignIn(on target: AntigravityTarget, expectedEmail: String? = nil) {
+        signingInAgainProviderID = nil
+        signingInAgainRemoteTarget = nil
+        antigravitySignInTarget = target
+        antigravityExpectedEmail = expectedEmail
+        isAddingAccount = true
+    }
+
+    func beginRemoteAntigravityReauth(host: String, name: String, accountID: String, expectedEmail: String? = nil) {
+        signingInAgainProviderID = nil
+        antigravitySignInTarget = nil
+        signingInAgainRemoteTarget = (host, name, accountID)
+        antigravityExpectedEmail = expectedEmail
+        isAddingAccount = true
+    }
+
+    func clearAddAccountContext() {
+        signingInAgainProviderID = nil
+        signingInAgainRemoteTarget = nil
+        antigravitySignInTarget = nil
+        antigravityExpectedEmail = nil
     }
 
     func reset() {

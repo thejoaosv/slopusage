@@ -38,7 +38,7 @@ struct SharingCard: View {
                 }
             }
             .cardSurface()
-            Text("Sign in once, and see your limits and stats on all your machines and your iPhone, even with the others off. It goes encrypted over Tailscale, without your chats or project names.")
+            Text("Syncs your accounts, sign-ins, and stats across your machines and iPhone over Tailscale. Chats and project names never leave your device.")
                 .font(.panel(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

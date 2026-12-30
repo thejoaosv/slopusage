@@ -1,7 +1,7 @@
 name: Tool
 
-# Tests and builds `slopusage`, the Linux and Windows tool. CI runs it on every change, and a release
-# publishes what it builds.
+# Tests `slopusage`, the Linux and Windows tool. PR CI runs tests only; releases (and manual
+# workflow_dispatch runs) also build and upload the packaged Linux/Windows binaries.
 on:
   workflow_call:
     inputs:
@@ -11,6 +11,10 @@ on:
       ref:
         required: false
         type: string
+      build_artifacts:
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -41,6 +45,7 @@ jobs:
         run: swift test
 
       - name: Cache Static Linux SDK
+        if: ${{ inputs.build_artifacts }}
         id: static-sdk
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -51,6 +56,7 @@ jobs:
 
       # One file with everything in it, so it runs on any distribution.
       - name: Ensure the Static Linux SDK is installed
+        if: ${{ inputs.build_artifacts }}
         run: |
           SDK_ID="swift-6.4.4-RELEASE_static-linux-0.1.0"
           if ! swift sdk list | grep -Fq "$SDK_ID"; then
@@ -61,17 +67,20 @@ jobs:
           swift sdk list | grep -Fq "$SDK_ID"
 
       - name: Build
+        if: ${{ inputs.build_artifacts }}
         env:
           VERSION: ${{ inputs.version }}
         run: script/build_tool.sh "$VERSION"
 
       - name: Check it starts
+        if: ${{ inputs.build_artifacts }}
         run: |
           tar -xzf dist/slopusage-linux-x86_64.tar.gz -C /tmp
           /tmp/slopusage version
           /tmp/slopusage stats
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ inputs.build_artifacts }}
         with:
           name: tool-linux
           path: dist/slopusage-linux-*
@@ -107,11 +116,13 @@ jobs:
 
       # It also starts the built tool.
       - name: Build
+        if: ${{ inputs.build_artifacts }}
         env:
           VERSION: ${{ inputs.version }}
         run: script/build_tool.ps1 $env:VERSION
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ inputs.build_artifacts }}
         with:
           name: tool-windows
           path: dist/slopusage-windows-*

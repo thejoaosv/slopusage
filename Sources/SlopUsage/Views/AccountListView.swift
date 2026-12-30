@@ -40,8 +40,12 @@ struct AccountListView: View {
     }
 
     private func accountRow(_ provider: Provider) -> some View {
-        AccountListRow(
+        let summary = container.accountSyncSummary(for: provider)
+        let hasProblem = provider.isEnabled && container.dataStore.problem(for: provider.id) != nil
+        return AccountListRow(
             provider: provider,
+            subtitle: summary.listSubtitle,
+            hasProblem: hasProblem,
             grip: { ReorderGrip().highPriorityGesture(accountDragGesture(for: provider)) },
             onOpen: { popover.customizeProviderID = provider.id }
         )
@@ -50,11 +54,12 @@ struct AccountListView: View {
     }
 
     private func accountDragGesture(for provider: Provider) -> some Gesture {
-        reorderDragGesture(
+        let summary = container.accountSyncSummary(for: provider)
+        return reorderDragGesture(
             id: provider.id,
             frameStore: frameStore,
             lift: $reorderLift,
-            preview: { AccountListRow(provider: provider, grip: { ReorderGrip() }).liftedRowSurface() },
+            preview: { AccountListRow(provider: provider, subtitle: summary.listSubtitle, grip: { ReorderGrip() }).liftedRowSurface() },
             orderedIDs: { directProviders.map(\.id) },
             reorder: { layout.reorderProvider(dragged: provider.id, target: $0) }
         )

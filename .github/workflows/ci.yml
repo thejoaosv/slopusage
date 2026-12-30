@@ -2,8 +2,7 @@ name: CI
 
 on:
   # The Swift edition ships from `main`. The frozen Tauri edition is preserved on `tauri-legacy`.
-  push:
-    branches: [main]
+  # Run on PRs (and manual dispatch) only — merged commits already passed PR checks, and tags run Release.
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -19,13 +18,12 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
-# The checks build the package in three configurations (debug, debug with the development sample
-# data, release). They run one after another in a single job, because GitHub is often short of Mac
-# runners, and every extra job is one more that may never get one. A cached `.build` does not help:
-# SwiftPM recompiles every dependency after a restore anyway. So the job caches only the fetched
-# packages, keyed on Package.resolved, which skips the clone.
+# The checks run the package tests (debug + development sample data) and iOS/localization checks in
+# one macOS job so we don't pay multiple runner startups. Release packaging (`swift build -c release`
+# + `verify_no_demo.sh` + static Linux/Windows tool archives) runs in release.yml on `v*` tags (and
+# manual workflow_dispatch) rather than burning minutes on every PR.
 #
 # retry.yml reruns the job when GitHub found no runner for it.
 #
@@ -247,20 +245,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: swift test -Xswiftc -DSLOPUSAGE_DEVELOPMENT --filter 'DevelopmentDemoTests|DevelopmentDataModeTests'
 
-      # The release configuration has its own products and never gets SLOPUSAGE_DEVELOPMENT, so this is
-      # the clean production build verify_no_demo.sh needs. One invocation builds both products,
-      # SlopUsage and slopusage-cli.
-      - name: Build release
-        id: release
-        if: ${{ !cancelled() }}
-        run: swift build -c release
-
-      # `.build/release` is SwiftPM's release bin directory; reading it directly skips another ~10s
-      # `swift build --show-bin-path` startup. verify_no_demo.sh fails if either executable is missing.
-      - name: Verify production excludes development sample data
-        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
-        run: ./script/verify_no_demo.sh .build/release/SlopUsage .build/release/slopusage-cli
-
   tool:
     name: Linux and Windows Tool
     needs: [gate]
@@ -268,6 +252,7 @@ jobs:
     uses: ./.github/workflows/tool.yml
     with:
       version: ${{ inputs.tool_version || 'dev' }}
+      build_artifacts: ${{ github.event_name == 'workflow_dispatch' }}
 
   # Branch protection requires the "Build and Test" check. Always run it so gated PRs explicitly fail
   # instead of being skipped (GitHub treats skipped required checks as passing).

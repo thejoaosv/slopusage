@@ -77,19 +77,27 @@ struct AccountListPage: View {
 
 private struct AccountRow: View {
     let provider: Provider
+    @Environment(AppContainer.self) private var container
     @Environment(WidgetDataStore.self) private var dataStore
 
     var body: some View {
+        let summary = container.accountSyncSummary(for: provider)
         HStack(spacing: 12) {
             ProviderIcon(id: provider.icon, side: 18, inset: 0.04)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(provider.displayName)
-                if let label = provider.labelBesideName {
-                    Text(label)
-                        .font(.subheadline)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(provider.displayName)
+                    if let label = provider.labelBesideName {
+                        Text(label)
+                            .foregroundStyle(.secondary)
+                            .accountNameStyle(of: provider)
+                    }
+                }
+                if let subtitle = summary.listSubtitle {
+                    Text(verbatim: subtitle)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                        .accountNameStyle(of: provider)
                 }
             }
             .lineLimit(1)
@@ -105,7 +113,7 @@ private struct AccountRow: View {
     }
 }
 
-/// One account: its name, the limits it shows and their order, and its sign-in.
+/// One account: its name, the limits it shows and their order, where it is signed in, and its sign-in.
 struct AccountPage: View {
     let providerID: String
     @Environment(AppContainer.self) private var container
@@ -115,10 +123,11 @@ struct AccountPage: View {
     @State private var name = ""
     @State private var usesKey: Bool?
     @State private var removalError: String?
+    @State private var removingMachine: AntigravityMachineEntry?
 
     var body: some View {
         if let provider = layout.provider(id: providerID) {
-            // Nil for an account only the Mac signs in to.
+            // Nil for an account only a computer signs in to.
             let account = container.accounts.account(cardID: providerID)
             Form {
                 problem(of: provider, account)
@@ -146,10 +155,14 @@ struct AccountPage: View {
                     origin(of: provider)
                 }
                 limits
-                if let account, provider.hubHost == nil {
-                    signIn(to: account, provider)
-                } else if provider.isRemoteAntigravity {
+                if provider.kind == .antigravity {
+                    antigravityHostsSection(provider)
                     remoteAntigravityRemoval(of: provider)
+                } else {
+                    syncSection(for: provider)
+                    if let account, provider.hubHost == nil {
+                        signIn(to: account, provider)
+                    }
                 }
             }
             .contentMargins(.top, 8, for: .scrollContent)
@@ -157,6 +170,28 @@ struct AccountPage: View {
             .task(id: providerID) {
                 name = account.map { $0.kind.accountName($0.label) } ?? ""
                 usesKey = await container.signsInWithKey(providerID)
+            }
+            .confirmationDialog(
+                removingMachine.map { String(localized: "Remove from \($0.name)?") } ?? "",
+                isPresented: Binding(get: { removingMachine != nil }, set: { if !$0 { removingMachine = nil } }),
+                titleVisibility: .visible
+            ) {
+                if let entry = removingMachine {
+                    Button("Remove", role: .destructive) {
+                        removingMachine = nil
+                        Task {
+                            let error = await container.removeAntigravity(from: entry, providerID: providerID)
+                            removalError = error
+                            if error == nil, layout.provider(id: providerID) == nil {
+                                popover.customizeProviderID = nil
+                            }
+                        }
+                    }
+                }
+            } message: {
+                if let entry = removingMachine {
+                    Text("Its Antigravity sign-in is deleted from \(entry.name). Other machines stay signed in.")
+                }
             }
         }
     }
@@ -167,7 +202,7 @@ struct AccountPage: View {
         // Vercel signs in both ways, so wait until it is known which one this account uses.
         let canSignIn = provider.isEnabled && provider.hubHost == nil && (
             (account?.authMethod == .oauth && (account?.kind != .vercel || usesKey == false) && (problem != nil || usesKey == true))
-            || (provider.isRemoteAntigravity && problem != nil)
+            || (provider.kind == .antigravity && problem != nil)
         )
         if problem != nil || canSignIn {
             Section {
@@ -175,9 +210,132 @@ struct AccountPage: View {
                     Label { Text(problem) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.notice) }
                 }
                 if canSignIn {
-                    Button("Sign In Again…") {
-                        popover.signingInAgainProviderID = providerID
-                        popover.isAddingAccount = true
+                    if provider.kind == .antigravity,
+                       let hosts = Optional(container.antigravityHostEntries(for: providerID)),
+                       let failing = hosts.first(where: { $0.problem != nil }) ?? hosts.first,
+                       case .remote(let host, let machineName) = failing.target,
+                       let remoteID = failing.remoteAccountID {
+                        Button("Sign In Again on \(machineName)…") {
+                            popover.beginRemoteAntigravityReauth(
+                                host: host, name: machineName, accountID: remoteID,
+                                expectedEmail: container.antigravityExpectedEmail(for: providerID)
+                            )
+                        }
+                    } else {
+                        Button("Sign In Again…") {
+                            popover.signingInAgainProviderID = providerID
+                            popover.isAddingAccount = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func antigravityHostsSection(_ provider: Provider) -> some View {
+        let hosts = container.antigravityHostEntries(for: providerID)
+        let availableTargets = container.antigravityAvailableTargets(excluding: providerID)
+        let expectedEmail = container.antigravityExpectedEmail(for: providerID)
+        let hasMainHost = hosts.contains { $0.role == .main }
+        Section {
+            ForEach(hosts) { entry in
+                HStack(spacing: 12) {
+                    Image(systemName: entry.symbol)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(verbatim: entry.name)
+                            if hosts.count > 1 || entry.role == .main {
+                                Text(verbatim: entry.role.badge)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(entry.role == .main ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 1)
+                                    .background(
+                                        entry.role == .main ? AnyShapeStyle(.tint.opacity(0.14)) : AnyShapeStyle(Theme.controlFill),
+                                        in: Capsule()
+                                    )
+                            }
+                        }
+                        Text(verbatim: antigravityHostSubtitle(entry))
+                            .font(.caption)
+                            .foregroundStyle(entry.problem != nil || !entry.isOnline ? AnyShapeStyle(Theme.notice) : AnyShapeStyle(.secondary))
+                    }
+                    Spacer(minLength: 0)
+                    Menu {
+                        if case .remote(let host, let name) = entry.target, let remoteID = entry.remoteAccountID {
+                            Button("Sign In Again…") {
+                                popover.beginRemoteAntigravityReauth(host: host, name: name, accountID: remoteID, expectedEmail: expectedEmail)
+                            }
+                        }
+                        if hosts.count > 1 {
+                            Divider()
+                            Button("Remove from \(entry.name)…", role: .destructive) { removingMachine = entry }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if availableTargets.count == 1, let only = availableTargets.first {
+                Button {
+                    popover.beginAntigravitySignIn(on: only.target, expectedEmail: expectedEmail)
+                } label: {
+                    Text(only.isMain
+                         ? "Sign In on \(only.name) (Main)…"
+                         : (hasMainHost ? "Add Fallback on \(only.name)…" : "Sign In on \(only.name)…"))
+                }
+            } else if availableTargets.count > 1 {
+                Menu {
+                    ForEach(availableTargets) { option in
+                        Button {
+                            popover.beginAntigravitySignIn(on: option.target, expectedEmail: expectedEmail)
+                        } label: {
+                            Text(option.isMain ? "\(option.name) (Main)" : option.name)
+                        }
+                    }
+                } label: {
+                    Text(hasMainHost ? "Add Fallback on Another Machine…" : "Sign In on Another Machine…")
+                }
+            }
+        } header: {
+            Text("Signed In On")
+        } footer: {
+            let names = hosts.map(\.name)
+            if names.count > 1 {
+                Text("Antigravity keeps its sign-in on each machine. SlopUsage checks \(names[0]) first, then \(names.dropFirst().formatted(.list(type: .and))) if offline.")
+            } else if let first = names.first {
+                Text("Antigravity keeps its sign-in on each machine. Sign in on another machine to add a fallback when \(first) is offline.")
+            }
+        }
+    }
+
+    private func antigravityHostSubtitle(_ entry: AntigravityMachineEntry) -> String {
+        if let problem = entry.problem { return problem }
+        if !entry.isOnline { return String(localized: "Offline") }
+        switch entry.role {
+        case .main: return String(localized: "Checks limits first for all devices")
+        case .primary: return String(localized: "Checks limits directly")
+        case .fallback: return String(localized: "Fallback when primary is offline")
+        }
+    }
+
+    @ViewBuilder
+    private func syncSection(for provider: Provider) -> some View {
+        let summary = container.accountSyncSummary(for: provider)
+        if !provider.isFromMac && provider.hubHost == nil {
+            Section("Sync") {
+                LabeledContent("Sign-In") {
+                    Text(verbatim: summary.signInLocation)
+                        .foregroundStyle(.secondary)
+                }
+                if let checkedBy = summary.checkedBy {
+                    LabeledContent("Checked By") {
+                        Text(verbatim: checkedBy)
+                            .foregroundStyle(summary.isMainOffline ? AnyShapeStyle(Theme.notice) : AnyShapeStyle(.secondary))
                     }
                 }
             }
@@ -207,9 +365,7 @@ struct AccountPage: View {
 
     @ViewBuilder
     private func origin(of provider: Provider) -> some View {
-        if provider.isRemoteAntigravity {
-            Text("Signed in on \(provider.remoteMachineNames.formatted(.list(type: .and)))")
-        } else if provider.isFromMac {
+        if provider.isFromMac {
             Text("Signed in on your Mac")
         } else if let host = provider.hubHost {
             Text("Managed by \(host)")
@@ -219,19 +375,20 @@ struct AccountPage: View {
     }
 
     private func remoteAntigravityRemoval(of provider: Provider) -> some View {
-        Section {
+        let hostNames = container.antigravityHostEntries(for: providerID).map(\.name)
+        return Section {
             RemovalRow(
-                title: "Remove Account…",
+                title: hostNames.count > 1 ? "Remove from All Machines…" : "Remove Account…",
                 question: String(localized: "Remove \(provider.fullName)?"),
-                confirmation: "Remove Account",
-                message: "Its Antigravity sign-in is deleted from \(provider.remoteMachineNames.formatted(.list(type: .and))). You can add the account again at any time."
+                confirmation: hostNames.count > 1 ? "Remove from All" : "Remove Account",
+                message: "Its Antigravity sign-in is deleted from \((hostNames.isEmpty ? provider.remoteMachineNames : hostNames).formatted(.list(type: .and))). You can add the account again at any time."
             ) {
                 Task {
-                    let failed = await container.remoteAntigravity.remove(recordID: providerID)
-                    if failed.isEmpty {
-                        popover.customizeProviderID = nil
+                    let error = await container.removeAntigravityEverywhere(providerID: providerID)
+                    if let error {
+                        removalError = error
                     } else {
-                        removalError = String(localized: "Couldn’t remove the sign-in from \(failed.formatted(.list(type: .and))). Try again when it’s online.")
+                        popover.customizeProviderID = nil
                     }
                 }
             }

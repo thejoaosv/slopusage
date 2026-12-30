@@ -34,11 +34,22 @@ struct MachineRow: View {
     let machine: Machine
     let sharing: MachineSharing
     let updates: MachineUpdates
+    var isMain = false
+    var canChooseMain = false
+    var antigravityCount = 0
+    var onToggleMain: (() -> Void)? = nil
+    var onAddAntigravity: (() -> Void)? = nil
     let showStats: (StatsScope) -> Void
     @State private var hasCopied = false
 
     var body: some View {
-        MachineRowLayout(symbol: machine.symbol, name: machine.name, detail: detail, phase: phase) {
+        MachineRowLayout(
+            symbol: machine.symbol,
+            name: machine.name,
+            badge: isMain ? String(localized: "Main") : nil,
+            detail: detail,
+            phase: phase
+        ) {
             if updates.isOutdated(machine) {
                 Button("Update") { Task { await updates.update(machine) } }
                     .disabled(updates.isRunning)
@@ -66,12 +77,17 @@ struct MachineRow: View {
     private var isLeftOut: Bool { sharing.leftOut.contains(machine.id) }
 
     /// A Mac that isn't set up has nothing to do from here.
-    private var hasMenu: Bool { machine.usage != nil || machine.installCommand != nil }
+    private var hasMenu: Bool {
+        machine.usage != nil || machine.installCommand != nil || (canChooseMain && onToggleMain != nil) || onAddAntigravity != nil
+    }
 
     private var detail: String {
         var parts = [machine.stateLabel]
         if [.ready, .counting, .incompatible].contains(machine.state) {
             parts.append(machine.version ?? String(localized: "0.11 or older"))
+        }
+        if antigravityCount > 0 {
+            parts.append(String(localized: "^[\(antigravityCount) Antigravity](inflect: true)"))
         }
         if isLeftOut { parts.append(String(localized: "Not in Stats")) }
         return parts.joined(separator: " · ")
@@ -79,6 +95,15 @@ struct MachineRow: View {
 
     @ViewBuilder
     private var menuItems: some View {
+        if canChooseMain, let onToggleMain {
+            Button(isMain ? "Stop Being Main Machine" : "Set as Main Machine") { onToggleMain() }
+        }
+        if let onAddAntigravity {
+            Button("Add Antigravity Sign-In…") { onAddAntigravity() }
+        }
+        if (canChooseMain && onToggleMain != nil) || onAddAntigravity != nil, machine.usage != nil {
+            Divider()
+        }
         if machine.usage != nil {
             if !isLeftOut { Button("Show Stats") { showStats(.machine(machine.id)) } }
             Button(isLeftOut ? "Include in Stats" : "Leave Out of Stats") { sharing.setLeftOut(!isLeftOut, machine) }
@@ -98,6 +123,7 @@ struct MachineRow: View {
 struct MachineRowLayout<Controls: View>: View {
     let symbol: String
     let name: String
+    var badge: String? = nil
     let detail: String
     let phase: MachineUpdates.Phase?
     @ViewBuilder var controls: Controls
@@ -110,8 +136,18 @@ struct MachineRowLayout<Controls: View>: View {
                 .frame(width: PanelMetrics.scaled(20))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: name)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(verbatim: name)
+                        .lineLimit(1)
+                    if let badge {
+                        Text(verbatim: badge)
+                            .font(.panel(size: 10, weight: .semibold))
+                            .foregroundStyle(.tint)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(.tint.opacity(0.14), in: Capsule())
+                    }
+                }
                 status
                     .font(.panel(size: 11))
                     .fixedSize(horizontal: false, vertical: true)

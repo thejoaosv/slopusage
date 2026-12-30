@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AccountListRow<Grip: View>: View {
     let provider: Provider
+    var subtitle: String? = nil
+    var hasProblem = false
     @ViewBuilder var grip: Grip
     var onOpen: () -> Void = {}
 
@@ -9,23 +11,39 @@ struct AccountListRow<Grip: View>: View {
         AccountsPageRow(icon: provider.icon, openLabel: "Open \(provider.fullName)", onOpen: onOpen) {
             grip
         } title: {
-            Text(provider.displayName)
-                .foregroundStyle(provider.isEnabled ? .primary : .secondary)
-                .layoutPriority(1)
-            if let accountLabel = provider.labelBesideName {
-                Text(accountLabel)
-                    .foregroundStyle(.secondary)
-                    .concealingAccountName(of: provider)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text(provider.displayName)
+                        .foregroundStyle(provider.isEnabled ? .primary : .secondary)
+                        .layoutPriority(1)
+                    if let accountLabel = provider.labelBesideName {
+                        Text(accountLabel)
+                            .foregroundStyle(.secondary)
+                            .concealingAccountName(of: provider)
+                    }
+                    if !provider.isEnabled {
+                        Text("Disabled")
+                            .font(.panel(size: 10, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Theme.controlFill, in: Capsule())
+                    }
+                }
+                if let subtitle {
+                    Text(verbatim: subtitle)
+                        .font(.panel(size: 11))
+                        .foregroundStyle(.secondary)
+                }
             }
-            if !provider.isEnabled {
-                Text("Disabled")
-                    .font(.panel(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(Theme.controlFill, in: Capsule())
+            if hasProblem {
+                Spacer(minLength: 4)
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.panel(size: 11))
+                    .foregroundStyle(Theme.notice)
+                    .accessibilityLabel("Needs Attention")
             }
         }
     }

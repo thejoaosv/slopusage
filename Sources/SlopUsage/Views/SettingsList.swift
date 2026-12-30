@@ -9,7 +9,7 @@ struct SettingsList: View {
         PopoverScrollView {
             VStack(spacing: PanelMetrics.sectionSpacing) {
                 card {
-                    let accounts = container.accounts.accounts.count
+                    let accounts = container.layout.registry.providers.count
                     row(String(localized: "Accounts"), symbol: "person.crop.circle", value: accounts.formatted()) { popover.toggle(.accounts) }
                     row(String(localized: "Machines"), symbol: "desktopcomputer", value: machines) { popover.toggle(.machines) }
                 }
