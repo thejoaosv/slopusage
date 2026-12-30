@@ -35,7 +35,7 @@ enum AntigravityAccountFile {
         let path = lockURL.withUnsafeFileSystemRepresentation { $0.map { String(cString: $0) } } ?? lockURL.path
         let handle: HANDLE = try path.withCString(encodedAs: UTF16.self) { wide in
             for _ in 0..<100 {
-                let h = CreateFileW(wide, DWORD(GENERIC_READ | GENERIC_WRITE), 0, nil, DWORD(OPEN_ALWAYS), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+                let h = CreateFileW(wide, DWORD(GENERIC_READ) | DWORD(GENERIC_WRITE), 0, nil, DWORD(OPEN_ALWAYS), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
                 if let h, h != INVALID_HANDLE_VALUE { return h }
                 Sleep(50)
             }
