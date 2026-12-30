@@ -66,7 +66,7 @@ enum AntigravityAccountFile {
         #if os(Windows)
         try data.write(to: url, options: .atomic)
         #else
-        let tmp = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+        let tmp = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).\(Foundation.UUID().uuidString).tmp")
         guard FileManager.default.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
             throw CocoaError(.fileWriteUnknown)
         }
@@ -225,7 +225,7 @@ final class MainMachineRole {
         let usage = try await AntigravityUsageMapper.map(antigravityCLI.usage(profile: newProfile.id))
         // Re-check duplicates after suspension so two concurrent logins for the same email cannot both commit.
         try accounts.checkForDuplicate(credential, kind: .antigravity, organization: nil)
-        let id = UUID()
+        let id = Foundation.UUID()
         var pendingAccount = Account(id: id, kind: .antigravity, label: label)
         pendingAccount.antigravityProfile = newProfile
         let previousLocal = localAntigravityAccounts

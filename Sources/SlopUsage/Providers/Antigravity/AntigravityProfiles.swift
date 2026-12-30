@@ -10,7 +10,7 @@ import WinSDK
 import Foundation
 
 extension AntigravityCLI {
-    func home(_ profile: UUID) -> URL {
+    func home(_ profile: Foundation.UUID) -> URL {
         root.appending(path: profile.uuidString, directoryHint: .isDirectory)
     }
 
@@ -127,16 +127,16 @@ extension AntigravityCLI {
         }
     }
 
-    private func pending(_ id: UUID) -> URL {
+    private func pending(_ id: Foundation.UUID) -> URL {
         home(id).appending(path: ".slopusage-pending")
     }
 
-    func markPending(_ id: UUID) throws {
+    func markPending(_ id: Foundation.UUID) throws {
         try checkHome(home(id))
         try Data().write(to: pending(id), options: .withoutOverwriting)
     }
 
-    func accept(_ id: UUID) throws {
+    func accept(_ id: Foundation.UUID) throws {
         try checkHome(home(id))
         try FileManager.default.removeItem(at: pending(id))
     }
@@ -148,9 +148,9 @@ extension AntigravityCLI {
             guard let data = stored as? Data, let entries = try JSONSerialization.jsonObject(with: data) as? [Any] else {
                 throw ProviderError.invalidResponse
             }
-            let ids = Set(entries.compactMap { entry -> UUID? in
+            let ids = Set(entries.compactMap { entry -> Foundation.UUID? in
                 let profile = (entry as? [String: Any])?["antigravityProfile"] as? [String: Any]
-                return (profile?["id"] as? String).flatMap(UUID.init)
+                return (profile?["id"] as? String).flatMap(Foundation.UUID.init)
             })
             recoverInterruptedSignIns(keeping: ids)
         } catch {
@@ -158,12 +158,12 @@ extension AntigravityCLI {
         }
     }
 
-    func recoverInterruptedSignIns(keeping ids: Set<UUID>) {
+    func recoverInterruptedSignIns(keeping ids: Set<Foundation.UUID>) {
         let fm = FileManager.default
         do {
             try checkRoot()
             for name in try fm.contentsOfDirectory(atPath: root.path) {
-                guard let id = UUID(uuidString: name), name == id.uuidString,
+                guard let id = Foundation.UUID(uuidString: name), name == id.uuidString,
                       (try? fm.attributesOfItem(atPath: home(id).path)[.type] as? FileAttributeType) == .typeDirectory,
                       (try? fm.attributesOfItem(atPath: pending(id).path)[.type] as? FileAttributeType) == .typeRegular else { continue }
                 do {

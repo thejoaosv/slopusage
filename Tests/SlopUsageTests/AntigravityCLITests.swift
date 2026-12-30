@@ -396,13 +396,13 @@ final class AntigravityWindowsProfileTests: XCTestCase {
 
     func testWindowsCheckHomeRejectsHardLinksAndDirectoryJunctions() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appending(path: "AntigravityWinTest-\(UUID())")
+        let root = fm.temporaryDirectory.appending(path: "AntigravityWinTest-\(Foundation.UUID())")
         let profiles = root.appending(path: "Profiles")
         try fm.createDirectory(at: profiles, withIntermediateDirectories: true)
         addTeardownBlock { try? fm.removeItem(at: root) }
 
         let cli = AntigravityCLI(root: profiles)
-        let id = UUID()
+        let id = Foundation.UUID()
         try cli.create(profile: id)
         let home = cli.home(id)
         let normalFile = home.appending(path: "normal.txt")
