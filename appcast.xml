@@ -3,6 +3,35 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.13.0</title>
+            <pubDate>Wed, 30 Dec 2026 02:06:28 +0000</pubDate>
+            <sparkle:version>976</sparkle:version>
+            <sparkle:shortVersionString>0.13.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### New
+- **Share Sign-Ins**, in Settings → Machines. Sign in to an account once, and its limits work on all your Macs and your iPhone, even with the others off. It is off until you turn it on. A new device joins with a code or your approval, and sign-ins go encrypted from device to device over Tailscale. Update SlopUsage on your Linux and Windows machines too, and they pass sign-ins along without being able to read them. Antigravity and CLIProxyAPI accounts aren't shared.
+- **SlopUsage for iPhone**: your limits, and the stats of all your machines over Tailscale, in an app with widgets. It isn't on the App Store yet: [build it from source](https://github.com/thejoaosv/slopusage/blob/main/docs/iphone.md).
+
+### Fixed
+- API spend in Stats no longer changes between launches. Models without a price from their maker took a random reseller's. Your totals may shift once after this update.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.12.4...v0.13.0](https://github.com/thejoaosv/slopusage/compare/v0.12.4...v0.13.0)
+
+- [aad82221](https://github.com/thejoaosv/slopusage/commit/aad82221a0af4cc01f2d228bf1fd5ad8c0331255) Test uploads on Windows at a size Swift can send there by @thejoaosv
+- [63917ac7](https://github.com/thejoaosv/slopusage/commit/63917ac74509f1f3011f7abe1d804d92b4f106f8) Fill in the address when a code is scanned from Settings by @thejoaosv
+- [ad6a4a22](https://github.com/thejoaosv/slopusage/commit/ad6a4a229b27d44b06c174528e3a853ff0b4a805) Build the iPhone app with Xcode 26 too by @thejoaosv
+- [bf2534b9](https://github.com/thejoaosv/slopusage/commit/bf2534b96a4e913dd17956b7f843b6e6b50414ff) Share sign-ins between the user's Macs and iPhones by @thejoaosv
+- [81274cba](https://github.com/thejoaosv/slopusage/commit/81274cba9ec157b0d84380d2841a4e3e35196132) Let the iPhone finish a sign-in by @thejoaosv
+- [c1171ab4](https://github.com/thejoaosv/slopusage/commit/c1171ab4a58166fcf6a1859f0b5f983b43d946be) Add an iPhone app with widgets, and share a Mac's limits with it by @thejoaosv
+- [d802d7d6](https://github.com/thejoaosv/slopusage/commit/d802d7d6b5954d1129b6591bbc2ffe7c270005b6) Price a model the same after every launch by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.13.0/SlopUsage-0.13.0.dmg" length="22659920" type="application/octet-stream" sparkle:edSignature="N6GlDhO7DjKLiX+xWHTf7Fi78cZeYJtTRhO525I7VP9925hCZF+fNuVw6DyGD76xiei/iJulTQfgL3rvQNjODg=="/>
+        </item>
+        <item>
             <title>0.12.4</title>
             <pubDate>Tue, 29 Dec 2026 20:02:51 +0000</pubDate>
             <sparkle:version>969</sparkle:version>
