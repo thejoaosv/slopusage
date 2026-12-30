@@ -26,6 +26,17 @@ final class ModelPricingEngineTests: XCTestCase {
         XCTAssertEqual(priced.cacheSavingsUsd ?? 0, 9.0, accuracy: 0.0001)
     }
 
+    func testAModelOnlyResellersListCostsTheSameEveryTime() {
+        let entries = (0..<20).flatMap { index in
+            ["reseller-m", "gemini-3.1-pro"].map {
+                #""shop\#(index + 10)/\#($0)": {"input_cost_per_token": 0.0000\#(index + 10), "output_cost_per_token": 0}"#
+            }
+        }
+        let table = ModelRateTable.parseLiteLLM(data: Data("{\(entries.joined(separator: ","))}".utf8), source: .live)
+        XCTAssertEqual(table.lookup("reseller-m")?.speeds.standard.inputCostPerToken ?? 0, 0.00001, accuracy: 1e-12, "the first by name")
+        XCTAssertEqual(table.lookup("gemini-3.1-pro"), ModelRateTable.bundled.lookup("gemini-3.1-pro"), "the maker's price beats a reseller's")
+    }
+
     func testLiteLLMParsingFirstPartyPrecedenceAliasesContextTiersAndSpeed() throws {
         let json = """
         {

@@ -230,7 +230,8 @@ struct ModelRateTable: Sendable {
 
     private static func addBareAliases(to table: inout [String: ModelRate]) {
         var candidates: [String: (rate: ModelRate, firstParty: Bool)] = [:]
-        for (key, rate) in table {
+        // In order, so a model only resellers list costs the same after every launch.
+        for (key, rate) in table.sorted(by: { $0.key < $1.key }) {
             let alias: String
             if key.contains("/") {
                 alias = bareModelName(key)
@@ -241,6 +242,8 @@ struct ModelRateTable: Sendable {
             }
             guard !alias.isEmpty, alias != key, table[alias] == nil else { continue }
             let firstParty = isFirstParty(key)
+            // The bundled rate is the maker's own, so it beats a reseller's.
+            guard firstParty || bundledRates[alias] == nil else { continue }
             if let existing = candidates[alias] {
                 if firstParty && !existing.firstParty {
                     candidates[alias] = (rate, true)
