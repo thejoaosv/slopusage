@@ -49,7 +49,8 @@ The beta keeps a separate layout so you can go back.
 ## Installation
 
 Download the DMG from the [latest release](https://github.com/thejoaosv/slopusage/releases/latest), open
-it, and drag SlopUsage to your Applications folder. It updates itself from there.
+it, and drag SlopUsage to your Applications folder. The app updates itself through the
+[signed update feed](docs/updates.md#where-updates-come-from).
 
 Requires macOS 15 (Sequoia) or later, on Apple Silicon or Intel.
 

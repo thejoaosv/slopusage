@@ -25,5 +25,8 @@ The menu bar beta [keeps its layout separate from 0.8.1](menu-bar.md#upgrading-f
 
 - Builds come from SlopUsage's GitHub releases. The appcast is
   `https://thejoaosv.github.io/slopusage/appcast.xml`.
+- The Deploy Pages workflow publishes the same signed update feed to the project site and the
+  [personal Pages repository](https://github.com/thejoaosv/thejoaosv.github.io) that serves the original
+  URL. Its repository-scoped deploy key is stored as the `ORIGINAL_PAGES_DEPLOY_KEY` Actions secret.
 - Each download is notarized by Apple and signed by SlopUsage. The app refuses anything that doesn't match.
 - Only the official release build updates. Local developer builds don't.

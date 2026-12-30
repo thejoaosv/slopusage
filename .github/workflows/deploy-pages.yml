@@ -47,3 +47,37 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+
+  publish-original-feed:
+    # Installed apps already have the original Pages URL in their Info.plist.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out published update files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: gh-pages
+          path: published
+          persist-credentials: false
+      - name: Check out the site serving the original URL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: thejoaosv/thejoaosv.github.io
+          ref: main
+          path: original-site
+          ssh-key: ${{ secrets.ORIGINAL_PAGES_DEPLOY_KEY }}
+      - name: Publish the appcast and installers at the original path
+        run: |
+          cp published/{appcast.xml,install.sh,install.ps1} original-site/slopusage/
+          git -C published rev-parse HEAD > original-site/slopusage-source-revision.txt
+          git -C original-site add slopusage/ slopusage-source-revision.txt
+          if git -C original-site diff --cached --quiet; then
+            exit 0
+          fi
+
+          git -C original-site -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Publish SlopUsage update feed'
+          git -C original-site push origin HEAD:main
