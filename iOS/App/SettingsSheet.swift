@@ -56,14 +56,16 @@ struct SettingsSheet: View {
                 }
             }
             Section {
-                Link("Report an Issue…", destination: URL(string: "https://github.com/thejoaosv/slopusage/issues/new/choose")!)
-                Link("SlopUsage on GitHub", destination: URL(string: "https://github.com/thejoaosv/slopusage")!)
+                Link("Report an Issue…", destination: URL(string: "https://github.com/zulelabs/slopusage/issues/new/choose")!)
+                Link("SlopUsage on GitHub", destination: URL(string: "https://github.com/zulelabs/slopusage")!)
             } footer: {
                 Text("SlopUsage \(AppInfo.version)")
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { Theme.appBackground }
     }
 
     @ViewBuilder
@@ -83,6 +85,8 @@ struct SettingsSheet: View {
             MachinesPage()
         case .display:
             Form { DisplaySettings() }
+                .scrollContentBackground(.hidden)
+                .background { Theme.appBackground }
                 .navigationTitle(SettingsPage.display.title)
         case .alerts:
             Form {
@@ -90,6 +94,8 @@ struct SettingsSheet: View {
                     Link("Notifications are off for SlopUsage. Open Settings to turn them on.", destination: URL(string: UIApplication.openNotificationSettingsURLString)!)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { Theme.appBackground }
             .navigationTitle(SettingsPage.alerts.title)
         }
     }

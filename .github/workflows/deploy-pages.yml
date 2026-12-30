@@ -1,4 +1,4 @@
-# Deploys the gh-pages branch content (appcast.xml) to the live Pages site.
+# Deploys the live Pages site (landing page + assets from main, appcast.xml + installers from gh-pages).
 #
 # The repo's Pages source is "GitHub Actions", not "Deploy from a branch": GitHub's legacy
 # branch-deploy pipeline repeatedly failed server-side ("Deployment failed, try again later",
@@ -8,13 +8,22 @@
 # Trigger notes (why workflow_run and not `on: push branches: [gh-pages]`): the Release workflow
 # pushes to gh-pages with the built-in GITHUB_TOKEN, and GitHub suppresses workflow triggers from
 # GITHUB_TOKEN pushes. workflow_run on its completion is the reliable signal — and it requires this
-# file to live on the default branch, which also makes manual dispatch work.
+# file to live on the default branch, which also makes manual dispatch and site/** pushes work.
 name: Deploy Pages
 
 on:
   workflow_run:
     workflows: ["Release"]
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "assets/*.jpg"
+      - "assets/*.png"
+      - "assets/*.webp"
+      - "assets/*.svg"
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,21 +37,46 @@ concurrency:
 
 jobs:
   deploy:
-    # Deploy after a successful publish; a failed Release never touched gh-pages, so skip.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Deploy after a successful publish, manual dispatch, or site update on main.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: blacksmith-4vcpu-ubuntu-2604
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - name: Check out site and assets from main
+        uses: useblacksmith/checkout@v1
+        with:
+          ref: main
+          path: repo
+
+      - name: Check out published update feed from gh-pages
+        uses: useblacksmith/checkout@v1
         with:
           ref: gh-pages
+          path: published
+
+      - name: Assemble Pages site
+        run: |
+          mkdir -p _site/assets
+          cp published/.nojekyll _site/ 2>/dev/null || touch _site/.nojekyll
+          for f in appcast.xml install.sh install.ps1; do
+            [ -f "published/$f" ] && cp "published/$f" "_site/$f"
+          done
+          if [ -d repo/site ]; then
+            cp -R repo/site/. _site/
+          fi
+          for ext in jpg jpeg png webp svg; do
+            for f in repo/assets/*."$ext"; do
+              [ -f "$f" ] && cp "$f" _site/assets/
+            done
+          done
+          ls -la _site _site/assets
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
-          path: .
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
@@ -50,7 +84,7 @@ jobs:
 
   publish-original-feed:
     # Installed apps already have the original Pages URL in their Info.plist.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch'
     runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       contents: read

@@ -49,6 +49,14 @@ final class SignInSharing {
     /// The user turned it on, and it waits for Tailscale or for another device's approval.
     static let wantedKey = "signInSharingWanted"
     static let ownHostKey = "signInSharingOwnHost"
+    static let mainHostKey = "signInSharingMainHost"
+
+    /// Reads the shared item-ID -> local Account UUID map without needing Keychain access (used by iOS widgets).
+    static func knownAccountIDs(in defaults: UserDefaults) -> [String: UUID] {
+        guard let data = defaults.data(forKey: knownKey),
+              let entries = try? JSONDecoder().decode([String: Known].self, from: data) else { return [:] }
+        return entries.mapValues(\.account)
+    }
 
     private(set) var state = State.off
     /// Why turning it on failed.
@@ -166,6 +174,7 @@ final class SignInSharing {
         requests = []
         defaults.set(false, forKey: Self.enabledKey)
         defaults.set(false, forKey: Self.wantedKey)
+        defaults.removeObject(forKey: Self.mainHostKey)
         if let key { shelf.forget(key.group) }
         key = nil
         main = nil
@@ -281,6 +290,11 @@ final class SignInSharing {
     private func readMain() {
         guard let key else { return }
         let choice: MainChoice? = shelf.items(in: key.group)[key.mainID].flatMap { key.open($0, id: key.mainID) }
+        if let host = choice?.machine?.host {
+            if defaults.string(forKey: Self.mainHostKey) != host { defaults.set(host, forKey: Self.mainHostKey) }
+        } else if defaults.object(forKey: Self.mainHostKey) != nil {
+            defaults.removeObject(forKey: Self.mainHostKey)
+        }
         guard main != choice?.machine else { return }
         main = choice?.machine
         didChooseMain()

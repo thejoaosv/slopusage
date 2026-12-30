@@ -32,8 +32,34 @@ enum Theme {
     #if os(macOS)
     static let cardFill = Color(nsColor: .quaternarySystemFill)
     #else
-    /// Cards on iOS are lighter than the page, as in the Settings app.
-    static let cardFill = Color(uiColor: .secondarySystemGroupedBackground)
+    /// Translucent cards that sit cleanly over the iOS olive/sage backdrop gradient.
+    static let cardFill = adaptive(
+        light: UIColor(white: 1.0, alpha: 0.78),
+        dark: UIColor(red: 0.13, green: 0.14, blue: 0.11, alpha: 0.76)
+    )
+
+    /// Ambient SlopUsage gradient background (dark olive-charcoal / light warm lime-sage).
+    static var appBackground: some View {
+        LinearGradient(
+            colors: [
+                adaptive(
+                    light: UIColor(red: 0.816, green: 0.867, blue: 0.514, alpha: 1),
+                    dark: UIColor(red: 0.165, green: 0.184, blue: 0.094, alpha: 1)
+                ),
+                adaptive(
+                    light: UIColor(red: 0.863, green: 0.906, blue: 0.651, alpha: 1),
+                    dark: UIColor(red: 0.122, green: 0.137, blue: 0.075, alpha: 1)
+                ),
+                adaptive(
+                    light: UIColor(red: 0.933, green: 0.945, blue: 0.831, alpha: 1),
+                    dark: UIColor(red: 0.078, green: 0.082, blue: 0.059, alpha: 1)
+                ),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+    }
     #endif
     static let hairline = adaptive(light: NSColor(white: 0, alpha: 0.05), dark: NSColor(white: 1, alpha: 0.06))
     static let meterTrack = adaptive(light: NSColor(white: 0, alpha: 0.09), dark: NSColor(white: 1, alpha: 0.12))

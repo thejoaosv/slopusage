@@ -80,11 +80,11 @@ enum Updater {
     private static func install(_ version: String, allowedLogin: String?) async {
         do {
             #if os(Windows)
-            try await WindowsUpdate.install(version, from: testURL ?? "https://github.com/thejoaosv/slopusage/releases/latest/download", allowedLogin: allowedLogin)
+            try await WindowsUpdate.install(version, from: testURL ?? "https://github.com/zulelabs/slopusage/releases/latest/download", allowedLogin: allowedLogin)
             #else
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
-            process.arguments = ["-c", #"curl -fsSL "$0" | sh -s -- "$@""#, "\(testURL ?? "https://thejoaosv.github.io/slopusage")/install.sh"]
+            process.arguments = ["-c", #"curl -fsSL "$0" | sh -s -- "$@""#, "\(testURL ?? "https://zulelabs.github.io/slopusage")/install.sh"]
                 + (allowedLogin.map { ["--allow", $0] } ?? [])
             try process.run()
             process.waitUntilExit()

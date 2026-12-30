@@ -47,6 +47,8 @@ struct ConnectView: View {
                     Link("Get Tailscale", destination: URL(string: "https://apps.apple.com/app/tailscale/id1470499037")!)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { Theme.appBackground }
             .navigationTitle("Connect Your Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -36,7 +36,7 @@ struct MachinesPage: View {
                 .controlSize(.large)
         }
         .frame(maxHeight: .infinity)
-        .background(Theme.panelBody)
+        .background { Theme.appBackground }
     }
 
     private var machines: some View {
@@ -55,7 +55,6 @@ struct MachinesPage: View {
                             updates: updates,
                             isMain: machine.host != nil && machine.host == signIns.main?.host,
                             canChooseMain: container.offersMainMachine && machine.version != nil && machine.host != nil,
-                            antigravityCount: machine.host.map { container.antigravityAccountCount(on: $0) } ?? 0,
                             onToggleMain: { toggleMain(for: machine) },
                             onAddAntigravity: machine.state == .ready && machine.version != nil && signIns.isOn
                                 ? machine.host.map { host in { popover.beginAntigravitySignIn(on: .remote(host: host, name: machine.name)) } }
@@ -79,6 +78,8 @@ struct MachinesPage: View {
                     }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { Theme.appBackground }
         .contentMargins(.top, 8, for: .scrollContent)
     }
 

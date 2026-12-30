@@ -30,7 +30,6 @@ struct MachinesView: View {
                                 updates: updates,
                                 isMain: machine.host != nil && machine.host == container.signIns.main?.host,
                                 canChooseMain: container.offersMainMachine && machine.version != nil && machine.host != nil,
-                                antigravityCount: machine.host.map { container.antigravityAccountCount(on: $0) } ?? 0,
                                 onToggleMain: { toggleMain(for: machine) },
                                 onAddAntigravity: machine.state == .ready && machine.version != nil && container.signIns.isOn
                                     ? machine.host.map { host in { popover.beginAntigravitySignIn(on: .remote(host: host, name: machine.name)) } }
@@ -104,15 +103,11 @@ struct MachinesView: View {
 
     private var thisMac: some View {
         let isMain = container.signIns.main != nil && container.signIns.main?.host == container.signIns.own
-        let agyCount = container.antigravityAccountCount(on: nil)
-        let detail = agyCount > 0
-            ? "SlopUsage \(AppInfo.version) · " + String(localized: "\(agyCount) Antigravity")
-            : "SlopUsage \(AppInfo.version)"
         return MachineRowLayout(
             symbol: "laptopcomputer",
             name: String(localized: "This Mac"),
             badge: isMain ? String(localized: "Main") : nil,
-            detail: detail,
+            detail: "SlopUsage \(AppInfo.version)",
             phase: updates.thisMacPhase
         ) {
             Menu {

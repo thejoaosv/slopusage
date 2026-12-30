@@ -12,12 +12,12 @@ one needs Tailscale and the same Tailscale account.
 
    ```sh
    # Linux
-   curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh
+   curl -fsSL https://zulelabs.github.io/slopusage/install.sh | sh
    ```
 
    ```powershell
    # Windows, in PowerShell
-   irm https://thejoaosv.github.io/slopusage/install.ps1 | iex
+   irm https://zulelabs.github.io/slopusage/install.ps1 | iex
    ```
 
 3. On another Mac, install SlopUsage and turn on **Share Between Machines** there too. Then click **Allow** on the
@@ -158,7 +158,7 @@ accounts' names, plans and last readings, and that provider-reported usage, with
 A tagged machine needs your Tailscale login, the email you sign in to Tailscale with:
 
 ```sh
-curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh -s -- --allow you@example.com
+curl -fsSL https://zulelabs.github.io/slopusage/install.sh | sh -s -- --allow you@example.com
 ```
 
 ## The `slopusage` tool
@@ -180,11 +180,11 @@ log. If your AI tools keep their logs in another folder, set the tool's variable
 To remove it:
 
 ```sh
-curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh -s -- --uninstall
+curl -fsSL https://zulelabs.github.io/slopusage/install.sh | sh -s -- --uninstall
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://thejoaosv.github.io/slopusage/install.ps1))) -Uninstall
+& ([scriptblock]::Create((irm https://zulelabs.github.io/slopusage/install.ps1))) -Uninstall
 ```
 
 ## For developers
