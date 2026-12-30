@@ -3,6 +3,32 @@
     <channel>
         <title>SlopUsage</title>
         <item>
+            <title>0.14.0</title>
+            <pubDate>Wed, 30 Dec 2026 11:49:17 +0000</pubDate>
+            <sparkle:version>977</sparkle:version>
+            <sparkle:shortVersionString>0.14.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### New
+- **Share Between Machines**: one switch, in Settings → Machines, shares your accounts, sign-ins, limits and stats. It replaces Combine Stats and Share Sign-Ins. If you only had Combine Stats on, click **Share Sign-Ins** there to share those too.
+- **Your iPhone shows in Machines** once it connects, with when it was last seen.
+- **The iPhone app is redesigned** with the system's tabs, lists and sheets, larger text and full-width bars. It isn't on the App Store yet: [build it from source](https://github.com/thejoaosv/slopusage/blob/main/docs/iphone.md).
+
+### Fixed
+- A machine that is off now counts on devices that never reached it, such as a new iPhone. They get the newest usage another of your machines saved. Update SlopUsage on your machines for this.
+- Sharing that you turn on while Tailscale is off now starts once it connects.
+- A QR code for adding an iPhone closes once it is used.
+
+---
+
+### Changelog
+**Full Changelog**: [v0.13.0...v0.14.0](https://github.com/thejoaosv/slopusage/compare/v0.13.0...v0.14.0)
+
+- [940ae27](https://github.com/thejoaosv/slopusage/commit/940ae2772c2d9e49d19f6d29f7b9c5ae2aefa8e1) Share everything with one switch, and redesign the iPhone app by @thejoaosv
+
+]]></description>
+            <enclosure url="https://github.com/thejoaosv/slopusage/releases/download/v0.14.0/SlopUsage-0.14.0.dmg" length="22832101" type="application/octet-stream" sparkle:edSignature="9mUAR3RPeEKn9W+iBmVu+MroMuHy/+oWn70J0Qp8qJeJgVrQsN0sfF2V3bwkcRxTLh8UzLv5LcqtsGB/KOJBAA=="/>
+        </item>
+        <item>
             <title>0.13.0</title>
             <pubDate>Wed, 30 Dec 2026 02:06:28 +0000</pubDate>
             <sparkle:version>976</sparkle:version>
