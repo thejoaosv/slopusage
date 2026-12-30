@@ -30,12 +30,12 @@ jobs:
   deploy:
     # Deploy after a successful publish; a failed Release never touched gh-pages, so skip.
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         with:
           ref: gh-pages
 
@@ -51,18 +51,18 @@ jobs:
   publish-original-feed:
     # Installed apps already have the original Pages URL in their Info.plist.
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       contents: read
     steps:
       - name: Check out published update files
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: useblacksmith/checkout@v1
         with:
           ref: gh-pages
           path: published
           persist-credentials: false
       - name: Check out the site serving the original URL
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: useblacksmith/checkout@v1
         with:
           repository: thejoaosv/thejoaosv.github.io
           ref: main
