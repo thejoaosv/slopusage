@@ -45,13 +45,30 @@ final class MainLimits {
         let key = host.lowercased()
         invalidatedAt[key] = now()
         if last?.host.lowercased() == key { last = nil }
+        PhoneLink.invalidateLimitsETag(for: host)
+    }
+
+    /// Ensures we know whether this device is the main machine without blocking known non-main devices
+    /// behind a full multi-peer `signIns.sync()` on launch.
+    private func ensureKnownRole(for main: MainMachine) async {
+        guard !signIns.hasLooked else { return }
+        #if os(iOS)
+        // An iPhone is never the main machine: kick off shelf sync in the background and read limits immediately.
+        Task { await signIns.sync() }
+        #else
+        if let knownOwn = signIns.knownOwnHost, knownOwn != main.host {
+            Task { await signIns.sync() }
+        } else {
+            await signIns.sync()
+        }
+        #endif
     }
 
     /// The main machine's reading of the account. Nil when this device has to read it itself.
     /// When `afterReset` is true, asks the main machine to recheck this account right away (including its resets).
     func reading(of account: Account, forced: Bool, afterReset: Bool = false) async -> ProviderSnapshot? {
-        guard signIns.isOn, signIns.main != nil, account.canShareSignIn || account.kind == .antigravity else { return nil }
-        if !signIns.hasLooked { await signIns.sync() }
+        guard signIns.isOn, let initialMain = signIns.main, account.canShareSignIn || account.kind == .antigravity else { return nil }
+        await ensureKnownRole(for: initialMain)
         guard let main = signIns.main, main.host != signIns.own else { return nil }
 
         let limits: SharedLimits?
@@ -94,8 +111,8 @@ final class MainLimits {
 
     /// Reuses the shared limits answer from the main machine without sending an extra request.
     func latestLimits(forced: Bool) async -> SharedLimits? {
-        guard signIns.isOn, signIns.main != nil else { return nil }
-        if !signIns.hasLooked { await signIns.sync() }
+        guard signIns.isOn, let initialMain = signIns.main else { return nil }
+        await ensureKnownRole(for: initialMain)
         guard let main = signIns.main, main.host != signIns.own else { return nil }
         return await latest(from: main, forced: forced)
     }

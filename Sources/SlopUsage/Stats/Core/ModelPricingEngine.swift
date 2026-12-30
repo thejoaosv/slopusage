@@ -1,4 +1,13 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#elseif canImport(ucrt)
+import ucrt
+#endif
 
 /// Per-token API pricing rates (in USD per single token).
 struct TokenRates: Hashable, Sendable {
@@ -100,6 +109,26 @@ struct PricedUsage: Hashable, Sendable {
 struct ModelRateTable: Sendable {
     private let rates: [String: ModelRate]
     let source: PricingTableSource
+    private let lookupCache = LookupCache()
+
+    private final class LookupCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entries: [String: ModelRate?] = [:]
+
+        func get(_ key: String) -> ModelRate?? {
+            lock.lock()
+            let hit = entries[key]
+            lock.unlock()
+            return hit
+        }
+
+        func set(_ key: String, value: ModelRate?) {
+            lock.lock()
+            if entries.count >= 1024 { entries.removeAll(keepingCapacity: true) }
+            entries[key] = value
+            lock.unlock()
+        }
+    }
 
     static let liteLLMURL = URL(
         string: "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -124,6 +153,14 @@ struct ModelRateTable: Sendable {
     /// Looks up a rate for `model`, checking exact normalized match, stripped bracket variants (`[1m]`),
     /// Copilot dotted Claude names, Antigravity effort suffixes, and trailing date suffixes.
     func lookup(_ model: String) -> ModelRate? {
+        if let exact = rates[model] { return exact }
+        if let cached = lookupCache.get(model) { return cached }
+        let resolved = resolveLookup(model)
+        lookupCache.set(model, value: resolved)
+        return resolved
+    }
+
+    private func resolveLookup(_ model: String) -> ModelRate? {
         let normalized = Self.stripVariantSuffix(Self.normalizeKey(model))
         let bare = Self.bareModelName(normalized)
         guard !bare.isEmpty, !Self.unpriceableModels.contains(bare) else { return nil }
@@ -147,13 +184,18 @@ struct ModelRateTable: Sendable {
     }
 
     func price(_ record: StatsRecord) -> PricedUsage {
+        let rate = record.rateModel.flatMap(lookup) ?? lookup(record.model)
+        return price(record, resolvedRate: rate)
+    }
+
+    /// Fast path for callers that memoize `lookup(_:)` across records sharing the same model name.
+    func price(_ record: StatsRecord, resolvedRate rate: ModelRate?) -> PricedUsage {
         let reported: Double? = if let usd = record.reportedCostUsd, usd.isFinite, usd >= 0 {
             usd
         } else {
             nil
         }
 
-        let rate = record.rateModel.flatMap(lookup) ?? lookup(record.model)
         guard let rate else {
             if let reported {
                 return PricedUsage(costUsd: reported, costSource: .providerReported, cacheSavingsUsd: nil)
@@ -186,23 +228,402 @@ struct ModelRateTable: Sendable {
 
     // MARK: - LiteLLM JSON Parsing
 
+    /// Zero-ObjC-bridging UTF-8 scanner for LiteLLM's top-level `{ "<model>": { ... } }` catalog.
+    /// Skips all non-pricing metadata fields at raw byte speed (~5-7x faster than JSONSerialization).
+    private struct FastLiteLLMScanner {
+        let base: UnsafePointer<UInt8>
+        let count: Int
+        var pos: Int = 0
+
+        @inline(__always)
+        mutating func skipWS() {
+            while pos < count {
+                let b = base[pos]
+                if b == 0x20 || b == 0x0A || b == 0x0D || b == 0x09 { pos += 1 } else { break }
+            }
+        }
+
+        /// Reads a JSON string; fast-paths unescaped ASCII strings directly from the raw byte slice.
+        mutating func readString() -> String? {
+            skipWS()
+            guard pos < count, base[pos] == 0x22 /* '"' */ else { return nil }
+            pos += 1
+            let start = pos
+            var hasEscape = false
+            while pos < count {
+                let b = base[pos]
+                if b == 0x22 {
+                    let end = pos
+                    pos += 1
+                    if !hasEscape {
+                        return String(decoding: UnsafeBufferPointer(start: base.advanced(by: start), count: end - start), as: UTF8.self)
+                    }
+                    let slice = Data(bytes: base.advanced(by: start - 1), count: (end - start) + 2)
+                    return try? JSONDecoder().decode(String.self, from: slice)
+                }
+                if b == 0x5C /* '\\' */ {
+                    hasEscape = true
+                    pos += 2
+                    continue
+                }
+                pos += 1
+            }
+            return nil
+        }
+
+        /// Returns the raw unescaped byte range `(start, len)` of a JSON string without allocating a `String`.
+        /// Returns `nil` if invalid, or `(-1, 0)` if it contained escapes (caller falls back to `readString`).
+        @inline(__always)
+        mutating func readUnescapedStringSlice() -> (start: Int, len: Int)? {
+            skipWS()
+            guard pos < count, base[pos] == 0x22 else { return nil }
+            let saved = pos
+            pos += 1
+            let start = pos
+            while pos < count {
+                let b = base[pos]
+                if b == 0x22 {
+                    let len = pos - start
+                    pos += 1
+                    return (start, len)
+                }
+                if b == 0x5C {
+                    pos = saved
+                    return (-1, 0)
+                }
+                pos += 1
+            }
+            return nil
+        }
+
+        @inline(__always)
+        func sliceEquals(_ start: Int, _ len: Int, _ literal: StaticString) -> Bool {
+            guard len == literal.utf8CodeUnitCount else { return false }
+            let litPtr = literal.utf8Start
+            for i in 0..<len {
+                if base[start + i] != litPtr[i] { return false }
+            }
+            return true
+        }
+
+        @inline(__always)
+        func sliceStartsWith(_ start: Int, _ len: Int, _ prefix: StaticString) -> Bool {
+            let pLen = prefix.utf8CodeUnitCount
+            guard len >= pLen else { return false }
+            let litPtr = prefix.utf8Start
+            for i in 0..<pLen {
+                if base[start + i] != litPtr[i] { return false }
+            }
+            return true
+        }
+
+        @inline(__always)
+        func sliceContainsAbove(_ start: Int, _ len: Int) -> Bool {
+            guard len >= 7 else { return false }
+            // Look for "_above_"
+            let end = start + len - 7
+            var i = start
+            while i <= end {
+                if base[i] == 0x5F, base[i + 1] == 0x61, base[i + 2] == 0x62,
+                   base[i + 3] == 0x6F, base[i + 4] == 0x76, base[i + 5] == 0x65,
+                   base[i + 6] == 0x5F {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+
+        /// Reads a JSON number into `Double` directly from ASCII bytes; returns `nil` and skips value if not a finite number.
+        mutating func readNumberOrSkip() -> Double? {
+            skipWS()
+            guard pos < count else { return nil }
+            let b = base[pos]
+            guard b == 0x2D || (b >= 0x30 && b <= 0x39) else {
+                _ = skipValue()
+                return nil
+            }
+            let start = pos
+            while pos < count {
+                let c = base[pos]
+                if (c >= 0x30 && c <= 0x39) || c == 0x2E || c == 0x2D || c == 0x2B || c == 0x65 || c == 0x45 {
+                    pos += 1
+                } else {
+                    break
+                }
+            }
+            let len = pos - start
+            return withUnsafeTemporaryAllocation(of: CChar.self, capacity: len + 1) { buf in
+                guard let ptr = buf.baseAddress else { return nil }
+                for i in 0..<len { ptr[i] = CChar(bitPattern: base[start + i]) }
+                ptr[len] = 0
+                var endPtr: UnsafeMutablePointer<CChar>?
+                let val = strtod(ptr, &endPtr)
+                guard let endPtr, endPtr == ptr.advanced(by: len), val.isFinite else { return nil }
+                return val
+            }
+        }
+
+        /// Skips any valid JSON value (`{...}`, `[...]`, `"..."`, number, `true`, `false`, `null`) at raw byte speed.
+        mutating func skipValue() -> Bool {
+            skipWS()
+            guard pos < count else { return false }
+            let b = base[pos]
+            switch b {
+            case 0x22: // string
+                pos += 1
+                while pos < count {
+                    let c = base[pos]
+                    if c == 0x22 { pos += 1; return true }
+                    if c == 0x5C { pos += 2; continue }
+                    pos += 1
+                }
+                return false
+            case 0x7B, 0x5B: // object or array
+                var depth = 1
+                pos += 1
+                while pos < count && depth > 0 {
+                    let c = base[pos]
+                    if c == 0x22 {
+                        pos += 1
+                        while pos < count {
+                            let s = base[pos]
+                            if s == 0x22 { pos += 1; break }
+                            if s == 0x5C { pos += 2; continue }
+                            pos += 1
+                        }
+                        continue
+                    }
+                    if c == 0x7B || c == 0x5B { depth += 1 }
+                    else if c == 0x7D || c == 0x5D { depth -= 1 }
+                    pos += 1
+                }
+                return depth == 0
+            default:
+                while pos < count {
+                    let c = base[pos]
+                    if c == 0x2C || c == 0x7D || c == 0x5D || c == 0x20 || c == 0x0A || c == 0x0D || c == 0x09 {
+                        return true
+                    }
+                    pos += 1
+                }
+                return true
+            }
+        }
+
+        mutating func readProviderSpecificFast() -> Double? {
+            skipWS()
+            guard pos < count, base[pos] == 0x7B else {
+                _ = skipValue()
+                return nil
+            }
+            pos += 1
+            var result: Double?
+            while pos < count {
+                skipWS()
+                guard pos < count else { return nil }
+                if base[pos] == 0x7D { pos += 1; return result }
+                guard let slice = readUnescapedStringSlice() else { return nil }
+                let isFast: Bool
+                if slice.start == -1 {
+                    guard let s = readString() else { return nil }
+                    isFast = (s == "fast")
+                } else {
+                    isFast = sliceEquals(slice.start, slice.len, "fast")
+                }
+                skipWS()
+                guard pos < count, base[pos] == 0x3A else { return nil }
+                pos += 1
+                if isFast {
+                    if let d = readNumberOrSkip(), d > 0 { result = d }
+                } else {
+                    guard skipValue() else { return nil }
+                }
+                skipWS()
+                if pos < count, base[pos] == 0x2C { pos += 1 }
+            }
+            return nil
+        }
+
+        mutating func parseEntry() -> LiteLLMRawEntry? {
+            skipWS()
+            guard pos < count else { return nil }
+            if base[pos] != 0x7B {
+                _ = skipValue()
+                return nil
+            }
+            pos += 1
+            var entry = LiteLLMRawEntry()
+            var thresholds = Set<Int>()
+
+            while pos < count {
+                skipWS()
+                guard pos < count else { return nil }
+                if base[pos] == 0x7D {
+                    pos += 1
+                    if !thresholds.isEmpty { entry.tierThresholds = thresholds.sorted(by: >) }
+                    return entry
+                }
+                guard let slice = readUnescapedStringSlice() else { return nil }
+                let keyStart: Int
+                let keyLen: Int
+                var escapedKey: String? = nil
+                if slice.start == -1 {
+                    guard let s = readString() else { return nil }
+                    escapedKey = s
+                    keyStart = 0; keyLen = 0
+                } else {
+                    keyStart = slice.start; keyLen = slice.len
+                }
+
+                skipWS()
+                guard pos < count, base[pos] == 0x3A else { return nil }
+                pos += 1
+
+                if escapedKey == nil {
+                    // Ultra-fast prefix dispatch on first byte avoids checking irrelevant keys!
+                    let first = keyLen > 0 ? base[keyStart] : 0
+                    if first == 0x69 /* 'i' */ && sliceStartsWith(keyStart, keyLen, "input_cost_per_token") {
+                        if keyLen == 20 {
+                            if let d = readNumberOrSkip() { entry.inputCost = d }
+                        } else if sliceEquals(keyStart, keyLen, "input_cost_per_token_priority") {
+                            if let d = readNumberOrSkip() { entry.extraPrices["input_cost_per_token_priority"] = d }
+                        } else if sliceEquals(keyStart, keyLen, "input_cost_per_token_ultrafast") {
+                            if let d = readNumberOrSkip() { entry.extraPrices["input_cost_per_token_ultrafast"] = d }
+                        } else if sliceStartsWith(keyStart, keyLen, "input_cost_per_token_above_") {
+                            if let d = readNumberOrSkip() {
+                                let name = String(decoding: UnsafeBufferPointer(start: base.advanced(by: keyStart), count: keyLen), as: UTF8.self)
+                                entry.extraPrices[name] = d
+                                let tail = name.dropFirst("input_cost_per_token_above_".count)
+                                if let kIndex = tail.firstIndex(of: "k") {
+                                    let rest = tail[kIndex...]
+                                    if (rest == "k_tokens" || rest == "k_tokens_priority" || rest == "k_tokens_ultrafast"),
+                                       let thousands = Int(tail[..<kIndex]), thousands > 0 {
+                                        thresholds.insert(thousands)
+                                    }
+                                }
+                            }
+                        } else {
+                            guard skipValue() else { return nil }
+                        }
+                    } else if first == 0x6F /* 'o' */ && sliceStartsWith(keyStart, keyLen, "output_cost_per_token") {
+                        if keyLen == 21 {
+                            if let d = readNumberOrSkip() { entry.outputCost = d }
+                        } else if sliceEquals(keyStart, keyLen, "output_cost_per_token_priority") {
+                            if let d = readNumberOrSkip() { entry.extraPrices["output_cost_per_token_priority"] = d }
+                        } else if sliceEquals(keyStart, keyLen, "output_cost_per_token_ultrafast") {
+                            if let d = readNumberOrSkip() { entry.extraPrices["output_cost_per_token_ultrafast"] = d }
+                        } else if sliceContainsAbove(keyStart, keyLen) {
+                            if let d = readNumberOrSkip() {
+                                let name = String(decoding: UnsafeBufferPointer(start: base.advanced(by: keyStart), count: keyLen), as: UTF8.self)
+                                entry.extraPrices[name] = d
+                            }
+                        } else {
+                            guard skipValue() else { return nil }
+                        }
+                    } else if first == 0x63 /* 'c' */ && sliceStartsWith(keyStart, keyLen, "cache_") {
+                        if sliceEquals(keyStart, keyLen, "cache_read_input_token_cost") {
+                            if let d = readNumberOrSkip() { entry.cacheReadCost = d }
+                        } else if sliceEquals(keyStart, keyLen, "cache_creation_input_token_cost") {
+                            if let d = readNumberOrSkip() { entry.cacheWrite5mCost = d }
+                        } else if sliceEquals(keyStart, keyLen, "cache_creation_input_token_cost_above_1hr") {
+                            if let d = readNumberOrSkip() { entry.cacheWrite1hCost = d }
+                        } else if sliceStartsWith(keyStart, keyLen, "cache_read_input_token_cost_")
+                            || sliceStartsWith(keyStart, keyLen, "cache_creation_input_token_cost_") {
+                            if let d = readNumberOrSkip() {
+                                let name = String(decoding: UnsafeBufferPointer(start: base.advanced(by: keyStart), count: keyLen), as: UTF8.self)
+                                entry.extraPrices[name] = d
+                            }
+                        } else {
+                            guard skipValue() else { return nil }
+                        }
+                    } else if first == 0x61 /* 'a' */ && sliceEquals(keyStart, keyLen, "alias_of") {
+                        skipWS()
+                        if pos < count, base[pos] == 0x22 {
+                            entry.aliasOf = readString()
+                        } else {
+                            guard skipValue() else { return nil }
+                        }
+                    } else if first == 0x70 /* 'p' */ && sliceEquals(keyStart, keyLen, "provider_specific_entry") {
+                        entry.fastMultiplier = readProviderSpecificFast()
+                    } else {
+                        guard skipValue() else { return nil }
+                    }
+                } else {
+                    guard skipValue() else { return nil }
+                }
+
+                skipWS()
+                if pos < count, base[pos] == 0x2C { pos += 1 }
+            }
+            return nil
+        }
+
+        mutating func parseCatalog() -> [(String, LiteLLMRawEntry)]? {
+            skipWS()
+            guard pos < count, base[pos] == 0x7B else { return nil }
+            pos += 1
+            var entries: [(String, LiteLLMRawEntry)] = []
+            entries.reserveCapacity(2048)
+
+            while pos < count {
+                skipWS()
+                guard pos < count else { return nil }
+                if base[pos] == 0x7D { pos += 1; return entries }
+                guard let name = readString() else { return nil }
+                skipWS()
+                guard pos < count, base[pos] == 0x3A else { return nil }
+                pos += 1
+                skipWS()
+                if pos < count, base[pos] == 0x7B {
+                    guard let entry = parseEntry() else { return nil }
+                    if entry.inputCost != nil || entry.aliasOf != nil {
+                        entries.append((name, entry))
+                    }
+                } else {
+                    guard skipValue() else { return nil }
+                }
+                skipWS()
+                if pos < count, base[pos] == 0x2C { pos += 1 }
+            }
+            return nil
+        }
+    }
+
+    private struct LiteLLMRawEntry {
+        var aliasOf: String?
+        var fastMultiplier: Double?
+        var inputCost: Double?
+        var outputCost: Double?
+        var cacheReadCost: Double?
+        var cacheWrite5mCost: Double?
+        var cacheWrite1hCost: Double?
+        var extraPrices: [String: Double] = [:]
+        var tierThresholds: [Int] = []
+    }
+
     static func parseLiteLLM(data: Data, source: PricingTableSource) -> ModelRateTable {
-        guard let rawObject = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        let parsedEntries: [(String, LiteLLMRawEntry)]? = data.withUnsafeBytes { rawBuf in
+            guard let base = rawBuf.bindMemory(to: UInt8.self).baseAddress else { return nil }
+            var scanner = FastLiteLLMScanner(base: base, count: rawBuf.count)
+            return scanner.parseCatalog()
+        }
+        guard let entries = parsedEntries else {
             return .bundled
         }
 
         var table: [String: ModelRate] = [:]
+        table.reserveCapacity(entries.count + Self.bundledRates.count)
         var aliasTargets: [String: String] = [:]
 
-        for (rawName, rawValue) in rawObject {
-            guard let entry = rawValue as? [String: Any] else { continue }
+        for (rawName, entry) in entries {
             let key = normalizeKey(rawName)
             guard !key.isEmpty else { continue }
-            if let standard = readTokenRates(entry: entry, suffix: "") {
+            if let standard = readBaseTokenRates(entry: entry) {
                 let speeds = readSpeedRates(entry: entry, standard: standard, suffix: "")
                 let tiers = readContextTiers(entry: entry, base: standard)
                 table[key] = ModelRate(speeds: speeds, contextTiers: tiers)
-            } else if let target = entry["alias_of"] as? String {
+            } else if let target = entry.aliasOf {
                 let normalizedTarget = normalizeKey(target)
                 if !normalizedTarget.isEmpty { aliasTargets[key] = normalizedTarget }
             }
@@ -228,10 +649,93 @@ struct ModelRateTable: Sendable {
         return ModelRateTable(rates: table, source: source)
     }
 
+    private static func readBaseTokenRates(entry: LiteLLMRawEntry) -> TokenRates? {
+        guard let input = entry.inputCost, let output = entry.outputCost else { return nil }
+        let cacheWrite5m = entry.cacheWrite5mCost ?? input
+        let cacheWrite1h = entry.cacheWrite1hCost ?? cacheWrite5m
+        return TokenRates(
+            inputCostPerToken: input,
+            outputCostPerToken: output,
+            cacheReadCostPerToken: entry.cacheReadCost,
+            cacheCreationCostPerToken: cacheWrite5m,
+            cacheCreation1hCostPerToken: cacheWrite1h
+        )
+    }
+
+    private static func readTokenRates(
+        prices: [String: Double],
+        suffix: String,
+        standard: TokenRates? = nil,
+        outputFallback: Double? = nil
+    ) -> TokenRates? {
+        guard !prices.isEmpty else { return nil }
+        let input = prices["input_cost_per_token\(suffix)"]
+        let output = prices["output_cost_per_token\(suffix)"] ?? outputFallback
+        guard let input, let output else { return nil }
+
+        let rawCacheRead = prices["cache_read_input_token_cost\(suffix)"]
+        let rawCacheWrite5m = prices["cache_creation_input_token_cost\(suffix)"]
+        let rawCacheWrite1h = prices["cache_creation_input_token_cost_above_1hr\(suffix)"]
+
+        let cacheRead: Double? = rawCacheRead ?? {
+            guard let standard, let baseRead = standard.cacheReadCostPerToken, standard.inputCostPerToken > 0 else {
+                return nil
+            }
+            return (baseRead / standard.inputCostPerToken) * input
+        }()
+
+        let cacheWrite5m: Double = rawCacheWrite5m ?? {
+            if let standard, standard.inputCostPerToken > 0 {
+                return (standard.cacheCreationCostPerToken / standard.inputCostPerToken) * input
+            }
+            return input
+        }()
+
+        let cacheWrite1h: Double = rawCacheWrite1h ?? {
+            if let standard, standard.inputCostPerToken > 0 {
+                return (standard.cacheCreation1hCostPerToken / standard.inputCostPerToken) * input
+            }
+            return cacheWrite5m
+        }()
+
+        return TokenRates(
+            inputCostPerToken: input,
+            outputCostPerToken: output,
+            cacheReadCostPerToken: cacheRead,
+            cacheCreationCostPerToken: cacheWrite5m,
+            cacheCreation1hCostPerToken: cacheWrite1h
+        )
+    }
+
+    private static func readSpeedRates(entry: LiteLLMRawEntry, standard: TokenRates, suffix: String) -> SpeedRates {
+        let fast: TokenRates? = if let fastMultiplier = entry.fastMultiplier {
+            standard.scaled(by: fastMultiplier)
+        } else {
+            readTokenRates(prices: entry.extraPrices, suffix: "\(suffix)_priority", standard: standard)
+        }
+        let ultrafast = readTokenRates(prices: entry.extraPrices, suffix: "\(suffix)_ultrafast", standard: standard)
+        return SpeedRates(standard: standard, fast: fast, ultrafast: ultrafast)
+    }
+
+    private static func readContextTiers(entry: LiteLLMRawEntry, base: TokenRates) -> [ContextTier] {
+        guard !entry.tierThresholds.isEmpty else { return [] }
+        return entry.tierThresholds.map { thousands in
+            let suffix = "_above_\(thousands)k_tokens"
+            let standard = readTokenRates(
+                prices: entry.extraPrices, suffix: suffix, standard: base, outputFallback: base.outputCostPerToken
+            ) ?? base
+            return ContextTier(
+                thresholdTokens: thousands * 1_000,
+                rates: readSpeedRates(entry: entry, standard: standard, suffix: suffix)
+            )
+        }
+    }
+
     private static func addBareAliases(to table: inout [String: ModelRate]) {
-        var candidates: [String: (rate: ModelRate, firstParty: Bool)] = [:]
-        // In order, so a model only resellers list costs the same after every launch.
-        for (key, rate) in table.sorted(by: { $0.key < $1.key }) {
+        // Filter to alias-eligible keys before sorting, avoiding sorting thousands of bare keys twice.
+        var eligible: [(key: String, alias: String, rate: ModelRate)] = []
+        eligible.reserveCapacity(table.count / 2)
+        for (key, rate) in table {
             let alias: String
             if key.contains("/") {
                 alias = bareModelName(key)
@@ -241,15 +745,23 @@ struct ModelRateTable: Sendable {
                 continue
             }
             guard !alias.isEmpty, alias != key, table[alias] == nil else { continue }
-            let firstParty = isFirstParty(key)
+            eligible.append((key, alias, rate))
+        }
+        guard !eligible.isEmpty else { return }
+        eligible.sort { $0.key < $1.key }
+
+        var candidates: [String: (rate: ModelRate, firstParty: Bool)] = [:]
+        candidates.reserveCapacity(eligible.count)
+        for item in eligible {
+            let firstParty = isFirstParty(item.key)
             // The bundled rate is the maker's own, so it beats a reseller's.
-            guard firstParty || bundledRates[alias] == nil else { continue }
-            if let existing = candidates[alias] {
+            guard firstParty || bundledRates[item.alias] == nil else { continue }
+            if let existing = candidates[item.alias] {
                 if firstParty && !existing.firstParty {
-                    candidates[alias] = (rate, true)
+                    candidates[item.alias] = (item.rate, true)
                 }
             } else {
-                candidates[alias] = (rate, firstParty)
+                candidates[item.alias] = (item.rate, firstParty)
             }
         }
         for (alias, entry) in candidates {
@@ -278,98 +790,28 @@ struct ModelRateTable: Sendable {
         return nil
     }
 
-    private static func finiteDouble(_ value: Any?) -> Double? {
-        if let number = value as? NSNumber, !TranscriptParseSupport.isBoolean(number) {
-            let d = number.doubleValue
-            return d.isFinite ? d : nil
-        }
-        if let d = value as? Double, d.isFinite { return d }
-        return nil
-    }
-
-    private static func readTokenRates(
-        entry: [String: Any],
-        suffix: String,
-        standard: TokenRates? = nil,
-        outputFallback: Double? = nil
-    ) -> TokenRates? {
-        guard let input = finiteDouble(entry["input_cost_per_token\(suffix)"]),
-              let output = finiteDouble(entry["output_cost_per_token\(suffix)"]) ?? outputFallback
-        else { return nil }
-
-        let cacheRead: Double? = finiteDouble(entry["cache_read_input_token_cost\(suffix)"]) ?? {
-            guard let standard, let baseRead = standard.cacheReadCostPerToken, standard.inputCostPerToken > 0 else {
-                return nil
-            }
-            return (baseRead / standard.inputCostPerToken) * input
-        }()
-
-        let cacheWrite5m: Double = finiteDouble(entry["cache_creation_input_token_cost\(suffix)"]) ?? {
-            if let standard, standard.inputCostPerToken > 0 {
-                return (standard.cacheCreationCostPerToken / standard.inputCostPerToken) * input
-            }
-            return input
-        }()
-
-        let cacheWrite1h: Double = finiteDouble(entry["cache_creation_input_token_cost_above_1hr\(suffix)"]) ?? {
-            if let standard, standard.inputCostPerToken > 0 {
-                return (standard.cacheCreation1hCostPerToken / standard.inputCostPerToken) * input
-            }
-            return cacheWrite5m
-        }()
-
-        return TokenRates(
-            inputCostPerToken: input,
-            outputCostPerToken: output,
-            cacheReadCostPerToken: cacheRead,
-            cacheCreationCostPerToken: cacheWrite5m,
-            cacheCreation1hCostPerToken: cacheWrite1h
-        )
-    }
-
-    private static func readSpeedRates(entry: [String: Any], standard: TokenRates, suffix: String) -> SpeedRates {
-        let fastMultiplier: Double? = {
-            guard let specific = entry["provider_specific_entry"] as? [String: Any],
-                  let fast = finiteDouble(specific["fast"]), fast > 0
-            else { return nil }
-            return fast
-        }()
-        let fast: TokenRates? = if let fastMultiplier {
-            standard.scaled(by: fastMultiplier)
-        } else {
-            readTokenRates(entry: entry, suffix: "\(suffix)_priority", standard: standard)
-        }
-        let ultrafast = readTokenRates(entry: entry, suffix: "\(suffix)_ultrafast", standard: standard)
-        return SpeedRates(standard: standard, fast: fast, ultrafast: ultrafast)
-    }
-
-    private static func readContextTiers(entry: [String: Any], base: TokenRates) -> [ContextTier] {
-        var thresholds = Set<Int>()
-        for key in entry.keys where key.hasPrefix("input_cost_per_token_above_") {
-            let tail = key.dropFirst("input_cost_per_token_above_".count)
-            guard let kIndex = tail.firstIndex(of: "k") else { continue }
-            let rest = tail[kIndex...]
-            guard rest == "k_tokens" || rest == "k_tokens_priority" || rest == "k_tokens_ultrafast" else { continue }
-            if let thousands = Int(tail[..<kIndex]), thousands > 0 {
-                thresholds.insert(thousands)
-            }
-        }
-        return thresholds.sorted(by: >).map { thousands in
-            let suffix = "_above_\(thousands)k_tokens"
-            let standard = readTokenRates(
-                entry: entry, suffix: suffix, standard: base, outputFallback: base.outputCostPerToken
-            ) ?? base
-            return ContextTier(
-                thresholdTokens: thousands * 1_000,
-                rates: readSpeedRates(entry: entry, standard: standard, suffix: suffix)
-            )
-        }
-    }
-
     // MARK: - Model Name Normalization
 
+    private static let effortSuffixes = [
+        "-extra-low", "-low", "-medium", "-high", "-max",
+        "-tiered", "-thinking", "-agent", "-orchestrator", "-preview"
+    ]
+
     static func normalizeKey(_ model: String) -> String {
-        model.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let utf8 = model.utf8
+        if !utf8.isEmpty,
+           let first = utf8.first, first > 0x20,
+           let last = utf8.last, last > 0x20 {
+            var needsLower = false
+            for b in utf8 {
+                if (b >= 0x41 && b <= 0x5A) || b >= 0x80 {
+                    needsLower = true
+                    break
+                }
+            }
+            if !needsLower { return model }
+        }
+        return model.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     static func bareModelName(_ key: String) -> String {
@@ -382,29 +824,73 @@ struct ModelRateTable: Sendable {
         return String(key[..<bracket])
     }
 
+    /// Converts `claude-<letters>-<digits>.<digits>` (followed by `-` or end) to dash-separated form without regex.
     static func normalizeDottedClaude(_ bare: String) -> String {
         guard bare.hasPrefix("claude-") else { return bare }
-        return bare.replacingOccurrences(
-            of: #"^(claude-[a-z]+-\d+)\.(\d+)(?=-|$)"#,
-            with: "$1-$2",
-            options: .regularExpression
-        )
+        let utf8 = bare.utf8
+        var i = utf8.index(utf8.startIndex, offsetBy: 7) // after "claude-"
+        let familyStart = i
+        while i < utf8.endIndex, utf8[i] >= 0x61 && utf8[i] <= 0x7A { utf8.formIndex(after: &i) }
+        guard i > familyStart, i < utf8.endIndex, utf8[i] == 0x2D /* '-' */ else { return bare }
+        utf8.formIndex(after: &i)
+        let majorStart = i
+        while i < utf8.endIndex, utf8[i] >= 0x30 && utf8[i] <= 0x39 { utf8.formIndex(after: &i) }
+        guard i > majorStart, i < utf8.endIndex, utf8[i] == 0x2E /* '.' */ else { return bare }
+        let dotIdx = i
+        utf8.formIndex(after: &i)
+        let minorStart = i
+        while i < utf8.endIndex, utf8[i] >= 0x30 && utf8[i] <= 0x39 { utf8.formIndex(after: &i) }
+        guard i > minorStart, (i == utf8.endIndex || utf8[i] == 0x2D) else { return bare }
+        return String(bare[..<dotIdx]) + "-" + String(bare[utf8.index(after: dotIdx)...])
     }
 
     static func stripEffortSuffix(_ bare: String) -> String {
-        bare.replacingOccurrences(
-            of: #"-(?:extra-low|low|medium|high|max|tiered|thinking|agent|orchestrator|preview)$"#,
-            with: "",
-            options: .regularExpression
-        )
+        for suffix in effortSuffixes where bare.hasSuffix(suffix) {
+            return String(bare.dropLast(suffix.count))
+        }
+        return bare
     }
 
+    /// Strips trailing `-20YYYYMM` (`-20\d{6}`) or `-20YY-MM-DD` (`-20\d{2}-\d{2}-\d{2}`) without regex.
     static func stripDateSuffix(_ bare: String) -> String {
-        bare.replacingOccurrences(
-            of: #"-(?:20\d{6}|20\d{2}-\d{2}-\d{2})$"#,
-            with: "",
-            options: .regularExpression
-        )
+        let utf8 = bare.utf8
+        let len = utf8.count
+        @inline(__always)
+        func isDigit(_ b: UInt8) -> Bool { b >= 0x30 && b <= 0x39 }
+
+        // Check `-20\d{6}` (9 bytes)
+        if len > 9 {
+            let start = utf8.index(utf8.endIndex, offsetBy: -9)
+            let b0 = utf8[start]
+            let i1 = utf8.index(after: start)
+            let i2 = utf8.index(after: i1)
+            if b0 == 0x2D, utf8[i1] == 0x32, utf8[i2] == 0x30 {
+                var idx = utf8.index(after: i2)
+                var ok = true
+                for _ in 0..<6 {
+                    if !isDigit(utf8[idx]) { ok = false; break }
+                    utf8.formIndex(after: &idx)
+                }
+                if ok { return String(bare[..<start]) }
+            }
+        }
+        // Check `-20\d{2}-\d{2}-\d{2}` (11 bytes)
+        if len > 11 {
+            let start = utf8.index(utf8.endIndex, offsetBy: -11)
+            var idx = start
+            func next() -> UInt8 {
+                let v = utf8[idx]
+                utf8.formIndex(after: &idx)
+                return v
+            }
+            if next() == 0x2D, next() == 0x32, next() == 0x30,
+               isDigit(next()), isDigit(next()),
+               next() == 0x2D, isDigit(next()), isDigit(next()),
+               next() == 0x2D, isDigit(next()), isDigit(next()) {
+                return String(bare[..<start])
+            }
+        }
+        return bare
     }
 
     // MARK: - Bundled Fallback Rates

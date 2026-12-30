@@ -12,18 +12,64 @@ struct StatsHeatmapCard: View {
     @State private var hoveredDay: String?
     @State private var gridWidth: CGFloat = 0
     @State private var pinnedDay: String?
+    @State private var cachedGrid: CachedGrid?
+
+    private struct CachedGrid {
+        let daily: [StatsDailyPoint]
+        let metric: StatsHeatmapMetric
+        let referenceDay: String
+        let grid: StatsHeatmapGrid
+        let cellsByDay: [String: StatsHeatmapCell]
+    }
 
     private var activeMetric: StatsHeatmapMetric {
         forcedMetric ?? storedMetric
     }
 
+    private var referenceDay: String {
+        StatsCalendar.dayString(from: referenceDate)
+    }
+
+    private var currentGrid: (grid: StatsHeatmapGrid, cellsByDay: [String: StatsHeatmapCell]) {
+        if let cached = cachedGrid,
+           cached.metric == activeMetric,
+           cached.referenceDay == referenceDay,
+           cached.daily == daily {
+            return (cached.grid, cached.cellsByDay)
+        }
+        let built = StatsHeatmapGrid.build(daily: daily, metric: activeMetric, referenceDate: referenceDate)
+        var index: [String: StatsHeatmapCell] = [:]
+        index.reserveCapacity(112)
+        for week in built.weeks {
+            for cell in week.cells {
+                if let day = cell.day { index[day] = cell }
+            }
+        }
+        return (built, index)
+    }
+
+    private func refreshCachedGrid() {
+        let refDay = referenceDay
+        if let cached = cachedGrid,
+           cached.metric == activeMetric,
+           cached.referenceDay == refDay,
+           cached.daily == daily {
+            return
+        }
+        let built = StatsHeatmapGrid.build(daily: daily, metric: activeMetric, referenceDate: referenceDate)
+        var index: [String: StatsHeatmapCell] = [:]
+        index.reserveCapacity(112)
+        for week in built.weeks {
+            for cell in week.cells {
+                if let day = cell.day { index[day] = cell }
+            }
+        }
+        cachedGrid = CachedGrid(daily: daily, metric: activeMetric, referenceDay: refDay, grid: built, cellsByDay: index)
+    }
+
     var body: some View {
-        let grid = StatsHeatmapGrid.build(
-            daily: daily,
-            metric: activeMetric,
-            referenceDate: referenceDate
-        )
-        let inspectedCell = resolveInspectedCell(in: grid)
+        let (grid, cellsByDay) = currentGrid
+        let inspectedCell = (hoveredDay ?? pinnedDay).flatMap { cellsByDay[$0] }
 
         VStack(alignment: .leading, spacing: 8) {
             headerRow
@@ -35,6 +81,10 @@ struct StatsHeatmapCard: View {
         .padding(PanelMetrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
+        .onAppear { refreshCachedGrid() }
+        .onChange(of: daily) { refreshCachedGrid() }
+        .onChange(of: activeMetric) { refreshCachedGrid() }
+        .onChange(of: referenceDay) { refreshCachedGrid() }
     }
 
     private var headerRow: some View {
@@ -162,16 +212,6 @@ struct StatsHeatmapCard: View {
                 .foregroundStyle(.tertiary)
         }
         .accessibilityElement(children: .ignore)
-    }
-
-    private func resolveInspectedCell(in grid: StatsHeatmapGrid) -> StatsHeatmapCell? {
-        guard let day = hoveredDay ?? pinnedDay else { return nil }
-        for week in grid.weeks {
-            if let match = week.cells.first(where: { $0.day == day }) {
-                return match
-            }
-        }
-        return nil
     }
 
     private func weekdayLabel(_ row: Int) -> String {

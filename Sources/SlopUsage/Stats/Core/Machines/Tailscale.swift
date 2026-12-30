@@ -32,14 +32,74 @@ enum Tailscale {
         var os = ""
     }
 
+    private static let statusTTL: TimeInterval = 10
+    private static let ownerTTL: TimeInterval = 30
+
+    private final class SingleFlightCache<Key: Hashable, Value>: @unchecked Sendable {
+        private let condition = NSCondition()
+        private var entries: [Key: (value: Value, expiresAt: Date)] = [:]
+        private var inFlight: Set<Key> = []
+
+        func getOrFetch(key: Key, ttl: TimeInterval, fetch: () -> Value?) -> Value? {
+            let now = Date()
+            condition.lock()
+            while true {
+                if let cached = entries[key], cached.expiresAt > now {
+                    condition.unlock()
+                    return cached.value
+                }
+                if !inFlight.contains(key) {
+                    inFlight.insert(key)
+                    condition.unlock()
+                    break
+                }
+                condition.wait()
+            }
+            let fetched = fetch()
+            let doneAt = Date()
+            condition.lock()
+            inFlight.remove(key)
+            if let fetched {
+                if entries.count > 128 {
+                    entries = entries.filter { $0.value.expiresAt > doneAt }
+                }
+                entries[key] = (fetched, doneAt.addingTimeInterval(ttl))
+            }
+            condition.broadcast()
+            condition.unlock()
+            return fetched
+        }
+    }
+
+    private static let statusCache = SingleFlightCache<Int, Status>()
+    private static let ownerCache = SingleFlightCache<String, Owner>()
+
+    /// Strips the trailing `:port` from an IPv4 (`100.x.y.z:12345`) or IPv6 (`[fd7a:...]:12345`) address.
+    private static func peerIP(from address: String) -> String {
+        if address.hasPrefix("["), let close = address.firstIndex(of: "]") {
+            return String(address[address.index(after: address.startIndex)..<close])
+        }
+        if let colon = address.lastIndex(of: ":"), address.firstIndex(of: ":") == colon {
+            return String(address[..<colon])
+        }
+        return address
+    }
+
     /// Nil when Tailscale isn't installed, signed in and connected.
+    /// Coalesces concurrent calls and caches a connected status for 10 seconds to avoid spawning redundant CLI processes.
     static func status() -> Status? {
-        run(["status", "--json"]).flatMap(parseStatus)
+        statusCache.getOrFetch(key: 0, ttl: statusTTL) {
+            run(["status", "--json"]).flatMap(parseStatus)
+        }
     }
 
     /// Who the machine behind a connection from `address` (`ip:port`) belongs to.
+    /// Caches verified Tailscale IP ownership for 30 seconds to avoid forking `tailscale whois` on every HTTP request.
     static func owner(of address: String) -> Owner? {
-        run(["whois", "--json", address]).flatMap(parseOwner)
+        let ip = peerIP(from: address)
+        return ownerCache.getOrFetch(key: ip, ttl: ownerTTL) {
+            run(["whois", "--json", address]).flatMap(parseOwner)
+        }
     }
 
     static func parseStatus(_ data: Data) -> Status? {
@@ -115,8 +175,25 @@ enum Tailscale {
         #endif
     }()
 
+    private static let executablePathLock = NSLock()
+    private nonisolated(unsafe) static var cachedExecutablePath: String?
+
+    private static func resolveExecutablePath() -> String? {
+        executablePathLock.lock()
+        if let cached = cachedExecutablePath {
+            executablePathLock.unlock()
+            return cached
+        }
+        executablePathLock.unlock()
+        guard let found = locations.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
+        executablePathLock.lock()
+        cachedExecutablePath = found
+        executablePathLock.unlock()
+        return found
+    }
+
     private static func run(_ arguments: [String]) -> Data? {
-        guard let path = locations.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
+        guard let path = resolveExecutablePath() else { return nil }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments

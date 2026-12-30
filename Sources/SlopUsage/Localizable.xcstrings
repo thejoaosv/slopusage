@@ -442,6 +442,16 @@
         }
       }
     },
+    "%lld Antigravity": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个 Antigravity"
+          }
+        }
+      }
+    },
     "%lld Days Ending %@": {
       "localizations": {
         "zh-Hans": {
@@ -7168,16 +7178,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个账户"
-          }
-        }
-      }
-    },
-    "^[%lld Antigravity](inflect: true)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 个 Antigravity"
           }
         }
       }

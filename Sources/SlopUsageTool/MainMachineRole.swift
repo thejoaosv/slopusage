@@ -108,6 +108,7 @@ final class MainMachineRole {
     private let now: () -> Date
     private var askedAt: Date
     private var pendingLimitsRefreshes = 0
+    private var cachedEncodedLimits: (limits: SharedLimits, data: Data)?
 
     init(
         shelf: SignInShelf, defaults: UserDefaults = MainMachineRole.emptyDefaults(), keys: SharingKeyStore = .file(),
@@ -330,10 +331,16 @@ final class MainMachineRole {
             }
         }
         Task { await identities.update(for: accounts.accounts, vault: accounts.credentialVault) }
-        return SharedLimits(
+        let payload = SharedLimits(
             of: accounts.accounts, in: dataStore, signIns: signIns, identities: identities,
             isRefreshing: refreshing || pendingLimitsRefreshes > 0, apiHistory: apiHistory, hasMainKey: signIns.isOn
-        ).encoded()
+        )
+        if let cached = cachedEncodedLimits, cached.limits == payload {
+            return cached.data
+        }
+        guard let encoded = payload.encoded() else { return nil }
+        cachedEncodedLimits = (payload, encoded)
+        return encoded
     }
 
     private var localAntigravityAccounts: [Account] {

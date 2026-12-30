@@ -37,6 +37,7 @@ enum OpenCodeDatabaseScanner {
         var allRecords: [StatsRecord] = []
         var visited = Set<String>()
         var fileCount = 0
+        var jsonFiles: [TranscriptParseSupport.DiscoveredFile] = []
 
         for root in roots {
             let dbURL = root.appendingPathComponent("opencode.db")
@@ -49,12 +50,14 @@ enum OpenCodeDatabaseScanner {
             }
 
             let messageStorage = root.appendingPathComponent("storage/message", isDirectory: true)
-            for file in TranscriptParseSupport.findFiles(under: messageStorage, matchingExtension: "json") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: readMessageFile))
-            }
+            jsonFiles.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: messageStorage, matchingExtensions: ["json"]))
+        }
+
+        if !jsonFiles.isEmpty {
+            let jsonOut = TranscriptParseSupport.scanFiles(provider: .opencode, files: jsonFiles, cache: &cache, parse: readMessageFile)
+            visited.formUnion(jsonOut.visitedPaths)
+            fileCount += jsonOut.scannedFiles
+            allRecords.append(contentsOf: jsonOut.records)
         }
 
         return LocalProviderScanOutput(

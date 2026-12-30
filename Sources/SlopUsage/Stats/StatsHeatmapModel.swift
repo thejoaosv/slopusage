@@ -77,9 +77,16 @@ struct StatsHeatmapGrid: Hashable, Sendable {
 
         var slotDays: [String?] = []
         slotDays.reserveCapacity(totalSlots)
-        for index in 0..<activeSlots {
-            let offset = -(activeSlots - 1 - index)
-            slotDays.append(StatsCalendar.addDays(offset, to: today))
+        if let todayIdx = StatsCalendar.dayIndex(for: today) {
+            let startIdx = todayIdx - Int64(activeSlots - 1)
+            for index in 0..<activeSlots {
+                slotDays.append(StatsCalendar.dayString(forDayIndex: startIdx + Int64(index)))
+            }
+        } else {
+            for index in 0..<activeSlots {
+                let offset = -(activeSlots - 1 - index)
+                slotDays.append(StatsCalendar.addDays(offset, to: today))
+            }
         }
         for _ in 0..<trailingBlank { slotDays.append(nil) }
 
@@ -215,7 +222,18 @@ struct StatsHeatmapGrid: Hashable, Sendable {
         return 1
     }
 
+    private static let monthAbbreviations: [String] = {
+        let style = Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 0)!).month(.abbreviated)
+        return (1...12).map { month in
+            let dayIdx = SlopUsageISO8601.daysFromCivil(year: 2026, month: month, day: 1)
+            return Date(timeIntervalSince1970: Double(dayIdx * 86_400 + 43_200)).formatted(style)
+        }
+    }()
+
     private static func monthAbbreviation(for day: String) -> String? {
+        if let (_, month, _) = StatsCalendar.parseDayComponents(day), (1...12).contains(month) {
+            return monthAbbreviations[month - 1]
+        }
         guard let date = StatsCalendar.parseDay(day) else { return nil }
         return date.formatted(Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 0)!).month(.abbreviated))
     }

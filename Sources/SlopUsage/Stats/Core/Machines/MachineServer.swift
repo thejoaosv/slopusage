@@ -160,16 +160,30 @@ final class MachineServer: @unchecked Sendable {
             }
             guard isCurrent else { return socket.close() }
             failures = 0
-            // shortcut: one caller at a time, enough for a person's machines. It also stays on this address, so
-            // moving this machine to another Tailscale account needs a restart of SlopUsage.
+            // Handle connections concurrently (bounded) so slow `/v1/usage` scans never block
+            // fast `/v1/limits`, `/v1/shelf`, or `/v1/antigravity` requests.
+            let workerLimit = DispatchSemaphore(value: 16)
             while let (connection, peer) = socket.accept() {
-                let request = Self.readRequest(from: connection)
-                connection.send(respond(to: request.head, body: request.body) {
-                    guard let owner = Tailscale.owner(of: peer), Self.allows(owner, on: status, allowedLogin: self.allowedLogin) else { return nil }
-                    if owner.os == "iOS" { self.phone(owner.machine, false) }
-                    return owner.machine
-                })
-                connection.close()
+                workerLimit.wait()
+                let work: @Sendable () -> Void = { [self] in
+                    defer {
+                        connection.close()
+                        workerLimit.signal()
+                    }
+                    let request = Self.readRequest(from: connection)
+                    connection.send(respond(to: request.head, body: request.body) {
+                        guard let owner = Tailscale.owner(of: peer), Self.allows(owner, on: status, allowedLogin: self.allowedLogin) else { return nil }
+                        if owner.os == "iOS" { self.phone(owner.machine, false) }
+                        return owner.machine
+                    })
+                }
+                #if os(Linux)
+                let thread = Thread { work() }
+                thread.stackSize = 4 << 20
+                thread.start()
+                #else
+                DispatchQueue.global(qos: .userInitiated).async(execute: work)
+                #endif
             }
             lock.withLock {
                 guard !isStopped else { return }
@@ -197,7 +211,13 @@ final class MachineServer: @unchecked Sendable {
         // The caller's choice ends at whether to update: what is installed is always the newest release.
         case (Self.updatePath, true): return response(update() ? "202 Accepted" : "501 Not Implemented")
         case (Self.updatePath, false): return response("200 OK")
-        case (Self.limitsPath, _): return limits(isPost, body).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
+        case (Self.limitsPath, _):
+            guard let body = limits(isPost, body) else { return response("501 Not Implemented") }
+            let tag = "\"\(MachineUsage.hash(body))\""
+            if !isPost, Self.header("If-None-Match", in: lines) == tag {
+                return response("304 Not Modified", tag: tag)
+            }
+            return response("200 OK", tag: tag, body: body)
         case (Self.shelfPath, true): return shelf.answer(body).map { response("200 OK", body: $0) } ?? response("400 Bad Request")
         case (Self.joinPath, true): return join(body, machine).map { response($0.status, body: $0.body) } ?? response("501 Not Implemented")
         case (Self.mainPath, true):

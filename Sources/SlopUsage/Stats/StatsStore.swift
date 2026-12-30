@@ -33,6 +33,12 @@ final class StatsStore {
     @ObservationIgnored private var latestRateTable: ModelRateTable = .bundled
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var isUsingSyntheticRecords = false
+    /// Monotonic generation bumped whenever underlying records, API history, rates, or remote machines change.
+    @ObservationIgnored private var dataGeneration: Int = 0
+    /// Cached range-independent `StatsAggregator.Prepared` per scope so switching `All Time / 30d / 7d / Today` is O(buckets).
+    @ObservationIgnored private var preparedCache: (generation: Int, scope: StatsScope, today: String, prepared: StatsAggregator.Prepared)?
+    /// Cached expanded `statsRecords` per remote machine keyed by `(tag, updatedAt, rowCount)`.
+    @ObservationIgnored private var machineRecordsCache: [String: (tag: String?, updatedAt: Date?, rowCount: Int, records: [StatsRecord])] = [:]
 
     private static let autoRefreshInterval: TimeInterval = 5 * 60
 
@@ -45,6 +51,7 @@ final class StatsStore {
                 latestLocalRecords = []
                 condensedLocalRecords = nil
                 latestLocalSources = []
+                invalidatePreparedCache()
                 recomputeSnapshot()
             }
         }
@@ -128,7 +135,10 @@ final class StatsStore {
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.installUpdate() ?? false } }
             }
         }
-        self.sharing.didChange = { [weak self] in self?.recomputeSnapshot() }
+        self.sharing.didChange = { [weak self] in
+            self?.invalidatePreparedCache()
+            self?.recomputeSnapshot()
+        }
         self.sharing.start()
     }
 
@@ -138,6 +148,7 @@ final class StatsStore {
         Task {
             await apiHistoryStore.record(providerKind: providerKind, accountID: accountID, history: history)
             latestAPIHistory = await apiHistoryStore.allEntries()
+            invalidatePreparedCache()
             recomputeSnapshot()
         }
     }
@@ -150,6 +161,7 @@ final class StatsStore {
             let entries = await apiHistoryStore.allEntries()
             guard Set(entries) != Set(latestAPIHistory) else { return }
             latestAPIHistory = entries
+            invalidatePreparedCache()
             recomputeSnapshot()
         }
     }
@@ -162,6 +174,7 @@ final class StatsStore {
     func setMacAPIHistory(_ days: [PersistedAPIDay], covering accountIDs: Set<String>) {
         guard !isUsingSyntheticRecords, days != macAPIHistory.days || accountIDs != macAPIHistory.covering else { return }
         macAPIHistory = (days, accountIDs)
+        invalidatePreparedCache()
         recomputeSnapshot()
     }
 
@@ -208,6 +221,7 @@ final class StatsStore {
             latestAPIHistory = history
             latestRateTable = rates
             lastScannedAt = now()
+            invalidatePreparedCache()
             recomputeSnapshot()
         }
         scanTask = work
@@ -228,6 +242,7 @@ final class StatsStore {
         latestAPIHistory = apiHistory
         latestRateTable = rates
         lastScannedAt = now()
+        invalidatePreparedCache()
         recomputeSnapshot()
     }
 
@@ -250,12 +265,40 @@ final class StatsStore {
         }.value
     }
 
+    private func invalidatePreparedCache() {
+        dataGeneration &+= 1
+        preparedCache = nil
+    }
+
+    private func cachedStatsRecords(for machine: Machine) -> [StatsRecord] {
+        guard let usage = machine.usage else { return [] }
+        let rowCount = usage.rows.count
+        if let entry = machineRecordsCache[machine.id],
+           entry.tag == machine.tag,
+           entry.updatedAt == machine.updatedAt,
+           entry.rowCount == rowCount {
+            return entry.records
+        }
+        let expanded = usage.statsRecords
+        machineRecordsCache[machine.id] = (machine.tag, machine.updatedAt, rowCount, expanded)
+        return expanded
+    }
+
     private func recomputeSnapshot() { snapshot = makeSnapshot(of: scope, range: selectedRange) }
 
     /// Everything there is, whichever machine and range the Stats tab shows.
     func fullSnapshot() -> StatsSnapshot { makeSnapshot(of: .allMachines, range: .allTime) }
 
     private func makeSnapshot(of scope: StatsScope, range: StatsTimeRange) -> StatsSnapshot {
+        let currentNow = now()
+        let today = StatsCalendar.dayString(from: currentNow, calendar: calendar)
+        if let cached = preparedCache,
+           cached.generation == dataGeneration,
+           cached.scope == scope,
+           cached.today == today {
+            return StatsAggregator.snapshot(from: cached.prepared, range: range)
+        }
+
         var records = latestLocalRecords
         var sources = latestLocalSources
         var apiHistory = apiHistory
@@ -265,7 +308,7 @@ final class StatsStore {
         case .machine(let id): otherMachines.filter { $0.id == id }
         }
         if !shown.isEmpty {
-            let others = shown.flatMap { $0.usage?.statsRecords ?? [] }
+            let others = shown.flatMap { cachedStatsRecords(for: $0) }
             let otherSources = Dictionary(grouping: others, by: \.provider).map {
                 StatsSourceReport(provider: $0.key, origin: .localLogs, scannedFiles: 0, records: $0.value.count)
             }
@@ -281,14 +324,15 @@ final class StatsStore {
                 apiHistory = []
             }
         }
-        return StatsAggregator.aggregate(
+        let prepared = StatsAggregator.prepare(
             localRecords: records,
             apiHistory: apiHistory,
             sources: sources,
             rates: latestRateTable,
-            range: range,
-            now: now(),
+            now: currentNow,
             calendar: calendar
         )
+        preparedCache = (dataGeneration, scope, today, prepared)
+        return StatsAggregator.snapshot(from: prepared, range: range)
     }
 }

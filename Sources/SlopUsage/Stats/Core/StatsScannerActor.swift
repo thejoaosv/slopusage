@@ -3,6 +3,8 @@ import Foundation
 /// Background actor that runs incremental local transcript & database scans off the main actor.
 actor StatsScannerActor {
     private let cacheURL: URL
+    /// In-memory cache avoids re-decoding multi-megabyte `scan-cache-v1.json` on every incremental rescan.
+    private var cachedScan: StatsScanCache?
 
     init(cacheURL: URL = StatsStoragePaths.scanCacheURL()) {
         self.cacheURL = cacheURL
@@ -14,7 +16,16 @@ actor StatsScannerActor {
     }
 
     func scanAll(ignoreCache: Bool = false) -> ScanOutput {
-        var cache = ignoreCache ? StatsScanCache() : StatsScanCache.load(from: cacheURL)
+        var cache: StatsScanCache
+        if ignoreCache {
+            cache = StatsScanCache()
+            cache.isDirty = true
+        } else if let inMemory = cachedScan {
+            cache = inMemory
+        } else {
+            cache = StatsScanCache.load(from: cacheURL)
+        }
+
         let outputs: [LocalProviderScanOutput] = [
             ClaudeTranscriptScanner.scan(cache: &cache),
             CodexTranscriptScanner.scan(cache: &cache),
@@ -27,11 +38,17 @@ actor StatsScannerActor {
         ]
 
         var activePaths = Set<String>()
+        var totalCount = 0
+        for output in outputs {
+            activePaths.formUnion(output.visitedPaths)
+            totalCount += output.records.count
+        }
+
         var allRecords: [StatsRecord] = []
+        allRecords.reserveCapacity(totalCount)
         var sources: [StatsSourceReport] = []
 
         for output in outputs {
-            activePaths.formUnion(output.visitedPaths)
             allRecords.append(contentsOf: output.records)
             if output.scannedFiles > 0 || !output.records.isEmpty {
                 sources.append(StatsSourceReport(
@@ -45,6 +62,7 @@ actor StatsScannerActor {
 
         cache.prune(keeping: activePaths)
         cache.save(to: cacheURL)
+        cachedScan = cache
         return ScanOutput(records: allRecords, sources: sources)
     }
 }
