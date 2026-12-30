@@ -2,7 +2,7 @@ import Foundation
 
 /// Reads the user's Tailscale network through the `tailscale` command.
 enum Tailscale {
-    struct Peer: Hashable, Sendable {
+    struct Peer: Codable, Hashable, Sendable {
         let id: String
         let name: String
         /// The full name other machines can connect to, such as `server.tail1234.ts.net`.
@@ -16,6 +16,8 @@ enum Tailscale {
         let userID: Int64
         /// A tagged machine belongs to the network instead of a person.
         let isTagged: Bool
+        /// This machine, as the others see it.
+        var own: Peer?
         /// The computers that can share usage. No phones, and nobody else's.
         let peers: [Peer]
     }
@@ -56,17 +58,20 @@ enum Tailscale {
               let address = own.TailscaleIPs?.first(where: { $0.contains(".") })
         else { return nil }
 
-        let peers = (response.Peer ?? [:]).values.compactMap { node -> Peer? in
-            let tags = node.Tags ?? []
+        func peer(_ node: Node, isOwn: Bool = false) -> Peer? {
             guard let os = node.OS, ["linux", "windows", "macOS"].contains(os),
-                  node.UserID == userID || !tags.isEmpty, !tags.contains("tag:mullvad-exit-node"),
                   let host = node.DNSName.map({ $0.hasSuffix(".") ? String($0.dropLast()) : $0 }), !host.isEmpty
             else { return nil }
             let label = host.split(separator: ".").first.map(String.init) ?? host
             return Peer(id: node.ID, name: node.HostName.flatMap { $0.isEmpty || $0 == "localhost" ? nil : $0 } ?? label,
-                        host: host, os: os, isOnline: node.Online == true)
+                        host: host, os: os, isOnline: isOwn || node.Online == true)
         }
-        return Status(address: address, userID: userID, isTagged: own.Tags?.isEmpty == false,
+        let peers = (response.Peer ?? [:]).values.compactMap { node -> Peer? in
+            let tags = node.Tags ?? []
+            guard node.UserID == userID || !tags.isEmpty, !tags.contains("tag:mullvad-exit-node") else { return nil }
+            return peer(node)
+        }
+        return Status(address: address, userID: userID, isTagged: own.Tags?.isEmpty == false, own: peer(own, isOwn: true),
                       peers: peers.sorted { $0.name.lowercased() < $1.name.lowercased() })
     }
 
@@ -83,6 +88,10 @@ enum Tailscale {
         }
     }
 
+    #if os(iOS)
+    /// An iPhone app can't ask Tailscale. It asks the user's machines instead; see `PhoneLink`.
+    private static func run(_ arguments: [String]) -> Data? { nil }
+    #else
     private static let locations: [String] = {
         #if os(Windows)
         let folders = ["ProgramFiles", "ProgramW6432"].compactMap { ProcessInfo.processInfo.environment[$0] }
@@ -112,4 +121,5 @@ enum Tailscale {
         deadline.cancel()
         return process.terminationStatus == 0 ? data : nil
     }
+    #endif
 }

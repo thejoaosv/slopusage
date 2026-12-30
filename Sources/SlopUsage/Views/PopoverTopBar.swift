@@ -86,7 +86,7 @@ struct PopoverTopBar: View {
         } label: {
             Label("Back", systemImage: "chevron.backward")
                 .labelStyle(.iconOnly)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.panel(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.severityColor(.normal))
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
@@ -103,7 +103,7 @@ struct PopoverTopBar: View {
     }
 }
 
-private struct AccountTitle: View {
+struct AccountTitle: View {
     let provider: Provider
 
     @Environment(AccountRenameStore.self) private var renaming

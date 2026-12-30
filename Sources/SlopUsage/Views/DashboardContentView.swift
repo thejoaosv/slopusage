@@ -48,7 +48,11 @@ struct DashboardContentView: View {
         if popover.dashboardTab == .stats {
             StatsDashboardView()
         } else if layout.registry.providers.isEmpty {
+            #if os(macOS)
             EmptyDashboardView { popover.isAddingAccount = true }
+            #else
+            EmptyDashboardView(defaults: PhoneStorage.defaults, addAccount: { popover.isAddingAccount = true }, connect: { popover.isConnecting = true })
+            #endif
         } else if !layout.registry.providers.contains(where: \.isEnabled) {
             DashboardMessage(text: "All accounts are disabled. Turn one back on in Accounts.")
         } else if layout.displayGroups.isEmpty, !popover.isCustomizing {
@@ -70,11 +74,11 @@ struct DashboardContentView: View {
 struct DashboardMessage: View {
     let text: LocalizedStringKey
 
-    static var everythingHidden: DashboardMessage { DashboardMessage(text: "Everything is hidden. Click Customize in All Usage to choose what shows.") }
+    static var everythingHidden: DashboardMessage { DashboardMessage(text: "Everything is hidden. Choose Customize in All Usage to choose what shows.") }
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.panel(size: 12))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)

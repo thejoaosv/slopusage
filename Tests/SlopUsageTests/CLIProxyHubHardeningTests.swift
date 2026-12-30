@@ -92,7 +92,7 @@ final class CLIProxyHubHardeningTests: XCTestCase {
         } catch {
             XCTAssertEqual(
                 error.localizedDescription,
-                "Use https for hub.example.com:8317. SlopUsage uses http only for a hub on this Mac, your local network, or Tailscale."
+                "Use https for hub.example.com:8317. SlopUsage uses http only for a hub on this device, your local network, or Tailscale."
             )
         }
         XCTAssertTrue(http.requests.isEmpty)

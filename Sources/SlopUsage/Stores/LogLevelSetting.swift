@@ -10,7 +10,7 @@ enum LogLevelSetting: String, Hashable, Sendable, CaseIterable {
 
     static let key = "logLevel"
 
-    static var current: LogLevelSetting { UserDefaults.standard.enumValue(forKey: key, default: .info) }
+    static var current: LogLevelSetting { UserDefaults.slopUsage.enumValue(forKey: key, default: .info) }
 
     var label: String {
         switch self {

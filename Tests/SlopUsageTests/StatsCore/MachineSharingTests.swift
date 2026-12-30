@@ -102,6 +102,7 @@ final class MachineSharingTests: XCTestCase {
         XCTAssertEqual(status.peers.map(\.host), ["server.tail1.ts.net", "tagged.tail1.ts.net"])
         XCTAssertEqual(status.peers.map(\.isOnline), [true, false])
         XCTAssertNil(Tailscale.parseStatus(Data(#"{"BackendState":"Stopped"}"#.utf8)))
+        XCTAssertEqual(status.own, Tailscale.Peer(id: "n1", name: "mac", host: "mac.tail1.ts.net", os: "macOS", isOnline: true))
     }
 
     func testOnlyTheOwnerIsAnswered() throws {
@@ -160,6 +161,27 @@ final class MachineSharingTests: XCTestCase {
         XCTAssertTrue(answer(server, asked).hasPrefix("HTTP/1.1 202"))
         wait(for: [started], timeout: 1)
         XCTAssertTrue(answer(MachineServer(source: source, version: "dev") { false }, asked).hasPrefix("HTTP/1.1 501"))
+    }
+
+    func testAnIPhoneGetsTheMachinesAndTheLimitsOnlyWhenTheyAreShared() throws {
+        let status = try XCTUnwrap(Tailscale.parseStatus(statusJSON))
+        let source = SharedUsageSource { _ in }
+        let server = MachineServer(source: source, version: "0.13.0", network: { status }, limits: { Data(($0 ? "read again" : "limits").utf8) }) { false }
+        func request(_ line: String, _ headers: String = "") -> String { "\(line) HTTP/1.1\r\nHost: mac.tail1.ts.net\r\n\(headers)\r\n" }
+
+        XCTAssertTrue(answer(server, request("GET /v1/limits"), isAllowed: false).hasPrefix("HTTP/1.1 403"))
+        XCTAssertTrue(answer(server, request("GET /v1/machines"), isAllowed: false).hasPrefix("HTTP/1.1 403"))
+        XCTAssertTrue(answer(server, request("POST /v1/limits")).hasPrefix("HTTP/1.1 400"), "a web page can't start a read")
+
+        XCTAssertTrue(answer(server, request("GET /v1/limits")).hasSuffix("\r\n\r\nlimits"))
+        XCTAssertTrue(answer(server, request("POST /v1/limits", "SlopUsage-Update: 1\r\n")).hasSuffix("\r\n\r\nread again"))
+
+        let machines = try XCTUnwrap(answer(server, request("GET /v1/machines")).components(separatedBy: "\r\n\r\n").last)
+        XCTAssertEqual(try JSONDecoder().decode([Tailscale.Peer].self, from: Data(machines.utf8)), [try XCTUnwrap(status.own)] + status.peers)
+
+        let silent = MachineServer(source: source, version: "0.13.0", network: { nil }) { false }
+        XCTAssertTrue(answer(silent, request("GET /v1/limits")).hasPrefix("HTTP/1.1 501"))
+        XCTAssertTrue(answer(silent, request("GET /v1/machines")).hasPrefix("HTTP/1.1 503"))
     }
 
     func testAFirstCountThatIsStillRunningGivesNothingYet() {

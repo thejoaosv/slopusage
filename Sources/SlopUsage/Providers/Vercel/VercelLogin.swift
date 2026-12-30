@@ -76,7 +76,7 @@ struct VercelLogin: ProviderLogin {
                 case .unknown: unknown = true
                 case .failed:
                     // An earlier team might have a pass. A later match cannot safely replace it.
-                    throw LoginError.failed("SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again.")
+                    throw LoginError.failed("SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again.")
                 case .absent: break
                 }
             }
@@ -88,7 +88,7 @@ struct VercelLogin: ProviderLogin {
             throw LoginError.failed("Vercel denied access to one or more teams. Use an AI Gateway API key for your Token Pass team.")
         }
         if unknown {
-            throw LoginError.failed("SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again or use an AI Gateway API key.")
+            throw LoginError.failed("SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again or use an AI Gateway API key.")
         }
         throw LoginError.failed("None of your Vercel teams has a Token Pass. Subscribe on the Token Pass tab in AI Gateway, then try again.")
     }

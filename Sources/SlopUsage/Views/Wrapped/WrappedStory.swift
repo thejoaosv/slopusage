@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 
 enum WrappedSlide: CaseIterable {
@@ -60,11 +62,28 @@ extension Color {
     }
 }
 
+/// The page the slides are laid out on: the Mac's window, or an iPhone's whole screen.
+struct WrappedCanvas: Equatable {
+    let size: CGSize
+    /// Kept clear of the clock and the home indicator.
+    var top: CGFloat = 0
+    var bottom: CGFloat = 0
+
+    static let landscape = WrappedCanvas(size: CGSize(width: 1_000, height: 640))
+
+    var isPortrait: Bool { size.height > size.width }
+}
+
+extension EnvironmentValues {
+    @Entry var wrappedCanvas = WrappedCanvas.landscape
+}
+
 /// Reads the year, then plays it.
 struct WrappedView: View {
     let year: Int
     let close: () -> Void
 
+    @Environment(\.wrappedCanvas) private var canvas
     @Environment(StatsStore.self) private var stats
     @State private var report: WrappedReport?
     @State private var isEmpty = false
@@ -85,7 +104,7 @@ struct WrappedView: View {
             }
         }
         .foregroundStyle(WrappedLook.cover.ink)
-        .frame(width: WrappedWindow.size.width, height: WrappedWindow.size.height)
+        .frame(width: canvas.size.width, height: canvas.size.height)
         .background(WrappedLook.cover.background)
         .environment(\.colorScheme, .light)
         .task {
@@ -100,6 +119,7 @@ struct WrappedStory: View {
     let close: () -> Void
     let slides: [WrappedSlide]
 
+    @Environment(\.wrappedCanvas) private var canvas
     @Environment(\.reduceAnimations) private var reduceAnimations
     @State private var index: Int
     @State private var isForward = true
@@ -125,13 +145,21 @@ struct WrappedStory: View {
                     removal: .move(edge: isForward ? .leading : .trailing)
                 ))
             controls
-                .padding(.bottom, 20)
+                .padding(.bottom, 20 + canvas.bottom)
         }
-        .frame(width: WrappedWindow.size.width, height: WrappedWindow.size.height)
+        #if os(iOS)
+        .overlay(alignment: .topTrailing) { closeButton }
+        #endif
+        .frame(width: canvas.size.width, height: canvas.size.height)
         .clipped()
         .onAppear {
             // Nobody can read along at a pace they didn't choose.
-            isPaused = reduceAnimations || NSWorkspace.shared.isVoiceOverEnabled
+            #if os(macOS)
+            let isVoiceOverRunning = NSWorkspace.shared.isVoiceOverEnabled
+            #else
+            let isVoiceOverRunning = UIAccessibility.isVoiceOverRunning
+            #endif
+            isPaused = reduceAnimations || isVoiceOverRunning
         }
         .task(id: index) {
             elapsed = 0
@@ -166,14 +194,26 @@ struct WrappedStory: View {
                 Button { go(to: index + 1) } label: { Label("Next", systemImage: "chevron.right").labelStyle(TrailingIconLabelStyle()) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
             }
+            #if os(macOS)
             Button("Close", action: close)
                 .keyboardShortcut(.cancelAction)
                 .opacity(0)
                 .frame(width: 0)
                 .accessibilityHidden(true)
+            #endif
         }
         .buttonStyle(WrappedButtonStyle(look: slide.look))
     }
+
+    #if os(iOS)
+    /// A window has its own close button. A full screen page needs one.
+    private var closeButton: some View {
+        Button(action: close) { Label("Close", systemImage: "xmark").labelStyle(.iconOnly) }
+            .buttonStyle(WrappedButtonStyle(look: slide.look))
+            .padding(.top, canvas.top)
+            .padding(.trailing, 20)
+    }
+    #endif
 
     private func go(to next: Int) {
         guard slides.indices.contains(next), next != index else { return }
@@ -193,14 +233,15 @@ private struct TrailingIconLabelStyle: LabelStyle {
 
 struct WrappedButtonStyle: ButtonStyle {
     let look: WrappedLook
+    @Environment(\.wrappedCanvas) private var canvas
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: canvas.isPortrait ? 17 : 12, weight: .semibold))
             .foregroundStyle(look.ink)
-            .padding(.horizontal, 14)
-            .frame(height: 32)
+            .padding(.horizontal, canvas.isPortrait ? 20 : 14)
+            .frame(height: canvas.isPortrait ? 54 : 32)
             .background(look.ink.opacity(configuration.isPressed ? 0.24 : 0.12), in: Capsule())
             .contentShape(Capsule())
             .opacity(isEnabled ? 1 : 0.4)

@@ -30,3 +30,7 @@ node_modules/
 # Local appcast / Sparkle feed output
 feed/
 appcast.xml
+
+# Written by script/build_ios.sh
+iOS/SlopUsage.xcodeproj/
+iOS/Generated/

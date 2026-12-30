@@ -18,6 +18,7 @@ package protocol CLIRefreshTransport: AnyObject {
     func post(_ message: CLIRefreshMessage)
 }
 
+#if os(macOS)
 @MainActor
 package final class CLIRefreshChannel: NSObject, CLIRefreshTransport {
     package static var completionTimeout: TimeInterval {
@@ -58,6 +59,7 @@ package final class CLIRefreshChannel: NSObject, CLIRefreshTransport {
         }
     }
 }
+#endif
 
 extension CLIRefreshTransport {
     func listen(store: WidgetDataStore) {

@@ -24,6 +24,22 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ Account" : {
       "localizations" : {
         "zh-Hans" : {
@@ -40,6 +56,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已存在，且不是由 SlopUsage 安装的。"
+          }
+        }
+      }
+    },
+    "%@ API value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 价值 %@"
           }
         }
       }
@@ -134,6 +160,22 @@
         }
       }
     },
+    "%@ last answered %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ last answered %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 上次响应：%2$@"
+          }
+        }
+      }
+    },
     "%@ of your tokens went on weekends." : {
       "localizations" : {
         "zh-Hans" : {
@@ -204,12 +246,32 @@
         }
       }
     },
+    "%@ shares only its stats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 仅共享统计"
+          }
+        }
+      }
+    },
     "%@ sign-in expired. Sign in again to keep reading usage." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 登录已过期。请重新登录以继续读取用量。"
+          }
+        }
+      }
+    },
+    "%@ tokens" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Token"
           }
         }
       }
@@ -230,6 +292,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 用了 %2$@ 的 Token，%3$@ 用了 %4$@。"
+          }
+        }
+      }
+    },
+    "%@ uses another Tailscale account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用的是另一个 Tailscale 账户"
+          }
+        }
+      }
+    },
+    "%@ uses another Tailscale account. Sign in to the same one on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用的是另一个 Tailscale 账户。请在这台 iPhone 上登录同一账户。"
           }
         }
       }
@@ -290,6 +372,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个可用"
+          }
+        }
+      }
+    },
+    "%lld day streak" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连续 %lld 天"
           }
         }
       }
@@ -554,6 +646,16 @@
         }
       }
     },
+    "Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账户"
+          }
+        }
+      }
+    },
     "Account Name" : {
       "localizations" : {
         "zh-Hans" : {
@@ -620,6 +722,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加账户"
+          }
+        }
+      }
+    },
+    "Add Antigravity on your Mac. It appears here once this iPhone is connected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Mac 上添加 Antigravity。这台 iPhone 连接后，它会显示在这里。"
           }
         }
       }
@@ -1030,6 +1142,16 @@
         }
       }
     },
+    "Can’t reach %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 %@"
+          }
+        }
+      }
+    },
     "Can’t reach the CLIProxyAPI hub at %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1130,7 +1252,7 @@
         }
       }
     },
-    "Claude didn’t return your profile. Click Try Again to sign in again." : {
+    "Claude didn’t return your profile. Choose Try Again to sign in again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1236,6 +1358,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接 CLIProxyAPI"
+          }
+        }
+      }
+    },
+    "Connect Your Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接你的 Mac"
+          }
+        }
+      }
+    },
+    "Connect your Mac in Settings → Machines to see the usage of your computers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“设置”→“设备”中连接你的 Mac，即可查看你各台电脑的使用量。"
+          }
+        }
+      }
+    },
+    "Connect Your Mac…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接你的 Mac…"
           }
         }
       }
@@ -1680,7 +1832,7 @@
         }
       }
     },
-    "Devin didn’t accept the sign-in. Click Try Again to sign in again." : {
+    "Devin didn’t accept the sign-in. Choose Try Again to sign in again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1700,7 +1852,7 @@
         }
       }
     },
-    "Devin signed you in but didn’t return your account. Click Try Again to sign in again." : {
+    "Devin signed you in but didn’t return your account. Choose Try Again to sign in again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1716,6 +1868,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已停用"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开连接"
           }
         }
       }
@@ -1870,7 +2032,7 @@
         }
       }
     },
-    "Everything is hidden. Click Customize in All Usage to choose what shows." : {
+    "Everything is hidden. Choose Customize in All Usage to choose what shows." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2033,6 +2195,16 @@
         }
       }
     },
+    "Get Tailscale" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取 Tailscale"
+          }
+        }
+      }
+    },
     "Get Your API Key" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2142,6 +2314,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏"
+          }
+        }
+      }
+    },
+    "Hide account names while the screen is recorded or shared" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录制或共享屏幕时隐藏账户名称"
           }
         }
       }
@@ -2266,12 +2448,32 @@
         }
       }
     },
+    "Install Tailscale on this iPhone and sign in with the account your Mac uses." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上安装 Tailscale，并使用 Mac 所用的账户登录。"
+          }
+        }
+      }
+    },
     "Install…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "安装…"
+          }
+        }
+      }
+    },
+    "iOS is keeping SlopUsage from the CLIProxyAPI hub at %@. Allow SlopUsage under Settings → Privacy & Security → Local Network." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 阻止了 SlopUsage 访问 CLIProxyAPI Hub（%@）。请在“设置”→“隐私与安全性”→“本地网络”中允许 SlopUsage。"
           }
         }
       }
@@ -2316,7 +2518,7 @@
         }
       }
     },
-    "Its ^[%lld account](inflect: true) and its management key are deleted from this Mac. Nothing changes on the hub." : {
+    "Its ^[%lld account](inflect: true) and its management key are deleted from this device. Nothing changes on the hub." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2326,7 +2528,7 @@
         }
       }
     },
-    "Its sign-in is deleted from this Mac. You can add the account again at any time." : {
+    "Its sign-in is deleted from this device. You can add the account again at any time." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2356,6 +2558,16 @@
         }
       }
     },
+    "Last 7 Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近 7 天"
+          }
+        }
+      }
+    },
     "Last 7 Days API Spend" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2372,6 +2584,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 16 周"
+          }
+        }
+      }
+    },
+    "Last 30 Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近 30 天"
           }
         }
       }
@@ -2482,6 +2704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "限额重置"
+          }
+        }
+      }
+    },
+    "Limits" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "限额"
           }
         }
       }
@@ -2956,6 +3188,16 @@
         }
       }
     },
+    "No Limits Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无限额"
+          }
+        }
+      }
+    },
     "No local port was assigned." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3106,6 +3348,16 @@
         }
       }
     },
+    "Notifications are off for SlopUsage. Open Settings to turn them on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 的通知已关闭。请打开“设置”来启用。"
+          }
+        }
+      }
+    },
     "Notify" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3166,6 +3418,16 @@
         }
       }
     },
+    "On your Mac, open Settings → Machines in SlopUsage and turn on Share with iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mac 上打开 SlopUsage 的“设置”→“设备”，并开启“与 iPhone 共享”。"
+          }
+        }
+      }
+    },
     "Only GET is supported." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3212,6 +3474,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开浏览器"
+          }
+        }
+      }
+    },
+    "Open SlopUsage to connect your Mac or add an account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 SlopUsage 以连接 Mac 或添加账户。"
           }
         }
       }
@@ -3532,6 +3804,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐私模式"
+          }
+        }
+      }
+    },
+    "QR Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二维码"
           }
         }
       }
@@ -4066,12 +4348,42 @@
         }
       }
     },
+    "Scan the code it shows with your iPhone’s camera, or type the address under it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 iPhone 相机扫描显示的二维码，或输入其下方的地址。"
+          }
+        }
+      }
+    },
+    "Scan the code with your iPhone’s camera. Both need SlopUsage and Tailscale." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 iPhone 相机扫描此二维码。两台设备都需要安装 SlopUsage 和 Tailscale。"
+          }
+        }
+      }
+    },
     "Scanning Local Usage…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在扫描本地用量…"
+          }
+        }
+      }
+    },
+    "See the limits and stats SlopUsage tracks on your Mac, over Tailscale. You can also add accounts to this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale 查看 Mac 上 SlopUsage 跟踪的限额和统计。你也可以在这台 iPhone 上添加账户。"
           }
         }
       }
@@ -4126,12 +4438,52 @@
         }
       }
     },
+    "Share %@ Screenshot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享 %@ 截图"
+          }
+        }
+      }
+    },
+    "Share Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享图片"
+          }
+        }
+      }
+    },
     "Share Screenshot" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享截图"
+          }
+        }
+      }
+    },
+    "Share with iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 iPhone 共享"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
           }
         }
       }
@@ -4216,12 +4568,42 @@
         }
       }
     },
+    "Shows what is left of your limits." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示你的剩余限额。"
+          }
+        }
+      }
+    },
+    "Shows your limits and stats in SlopUsage for iPhone, over Tailscale. Your sign-ins stay on this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale 在 iPhone 版 SlopUsage 中显示你的限额和统计。登录信息只保留在此 Mac 上。"
+          }
+        }
+      }
+    },
     "Shows your organization’s Copilot credits and spend. Use a personal access token from an organization owner or billing manager: fine-grained, with Organization permissions → Administration → Read-only." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示你所在组织的 Copilot 积分和支出。请使用组织所有者或账单管理员的细粒度个人访问令牌，并授予 Organization permissions → Administration → Read-only 权限。"
+          }
+        }
+      }
+    },
+    "Shows your usage across all your computers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示你所有电脑的使用量。"
           }
         }
       }
@@ -4242,6 +4624,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新登录…"
+          }
+        }
+      }
+    },
+    "Sign In on This iPhone…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上登录…"
           }
         }
       }
@@ -4376,6 +4768,16 @@
         }
       }
     },
+    "Signed in on your Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在你的 Mac 上登录"
+          }
+        }
+      }
+    },
     "Signing in at %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4436,7 +4838,7 @@
         }
       }
     },
-    "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again or use an AI Gateway API key." : {
+    "SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again or use an AI Gateway API key." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4446,7 +4848,7 @@
         }
       }
     },
-    "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again." : {
+    "SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4506,12 +4908,42 @@
         }
       }
     },
+    "SlopUsage didn’t answer at %@. Check that Tailscale is connected on both and that Share with iPhone is on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的 SlopUsage 没有响应。请检查两台设备的 Tailscale 是否均已连接，以及“与 iPhone 共享”是否已开启。"
+          }
+        }
+      }
+    },
     "SlopUsage no longer reads your local accounts automatically. Add back any account you'd like it to track. Even multiple of the same provider!" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "SlopUsage 不再自动读取本地账户。请重新添加要监控的账户，同一服务商也支持添加多个！"
+          }
+        }
+      }
+    },
+    "SlopUsage on %@ needs an update to talk to this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的 SlopUsage 需要更新才能与这台 iPhone 通信。"
+          }
+        }
+      }
+    },
+    "SlopUsage on GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 上的 SlopUsage"
           }
         }
       }
@@ -4782,7 +5214,7 @@
         }
       }
     },
-    "The CLIProxyAPI hub at %@ blocked this Mac after too many wrong keys. Wait 30 minutes, then replace the management key in Accounts." : {
+    "The CLIProxyAPI hub at %@ blocked this device after too many wrong keys. Wait 30 minutes, then replace the management key in Accounts." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4892,12 +5324,22 @@
         }
       }
     },
-    "The hub needs remote management turned on. SlopUsage uses https unless you type http://, which works only for this Mac, your local network, or Tailscale." : {
+    "The hub needs remote management turned on. SlopUsage uses https unless you type http://, which works only for this device, your local network, or Tailscale." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hub 需开启远程管理。SlopUsage 默认使用 https；手动输入 http:// 时仅支持本机、局域网或 Tailscale。"
+          }
+        }
+      }
+    },
+    "The Mac’s accounts and the stats of all your computers show here, over Tailscale." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 上的账户和你所有电脑的统计会通过 Tailscale 显示在这里。"
           }
         }
       }
@@ -5202,12 +5644,42 @@
         }
       }
     },
+    "Time Range" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间范围"
+          }
+        }
+      }
+    },
     "To add a machine, sign in to Tailscale on it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "要添加设备，请在该设备上登录 Tailscale。"
+          }
+        }
+      }
+    },
+    "To keep an account’s limits current while your Mac is off, open it and sign in on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在 Mac 关机时仍更新某个账户的限额，请打开该账户并在这台 iPhone 上登录。"
+          }
+        }
+      }
+    },
+    "To see its limits here too, turn on Share with iPhone on that Mac, in Settings → Machines." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在这里同时查看其限额，请在那台 Mac 的“设置”→“设备”中开启“与 iPhone 共享”。"
           }
         }
       }
@@ -5462,6 +5934,26 @@
         }
       }
     },
+    "Update SlopUsage on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请更新 %@ 上的 SlopUsage"
+          }
+        }
+      }
+    },
+    "Updated %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新于 %@"
+          }
+        }
+      }
+    },
     "Updates" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5508,6 +6000,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用量"
+          }
+        }
+      }
+    },
+    "Usage appears here once your computers have some to share." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的电脑有使用量可共享后，会显示在这里。"
           }
         }
       }
@@ -5562,7 +6064,7 @@
         }
       }
     },
-    "Use https for %@. SlopUsage uses http only for a hub on this Mac, your local network, or Tailscale." : {
+    "Use https for %@. SlopUsage uses http only for a hub on this device, your local network, or Tailscale." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5648,6 +6150,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vercel 未列出此次登录可读取的团队。"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本"
           }
         }
       }
@@ -5758,6 +6270,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "欢迎回来"
+          }
+        }
+      }
+    },
+    "What is left of your limits, and when they reset." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余限额及其重置时间。"
           }
         }
       }
@@ -5962,6 +6484,26 @@
         }
       }
     },
+    "Your Mac can’t be reached" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接你的 Mac"
+          }
+        }
+      }
+    },
+    "Your Mac hasn’t read this account yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Mac 尚未读取此账户。"
+          }
+        }
+      }
+    },
     "Your reset may still be going through. Check again in a minute." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5978,6 +6520,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的登录已过期。请在账户页面重新登录。"
+          }
+        }
+      }
+    },
+    "Your tokens, spend and streak across all your computers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你所有电脑的 Token、花费和连续天数。"
           }
         }
       }

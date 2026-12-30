@@ -79,6 +79,10 @@ struct KeychainItems: Sendable {
         if status == errSecItemNotFound {
             var insert = query
             insert[kSecValueData as String] = data
+            #if os(iOS)
+            // A refresh in the background reads it while the iPhone is locked.
+            insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            #endif
             let addStatus = SecItemAdd(insert as CFDictionary, nil)
             guard addStatus == errSecSuccess else { throw KeychainVaultError.status(addStatus) }
         } else if status != errSecSuccess {

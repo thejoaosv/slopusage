@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 
 enum Theme {
     static let iconGray = AnyShapeStyle(.secondary)
@@ -27,7 +29,12 @@ enum Theme {
 
     /// The same system colours Settings' grouped `Form` uses, so every screen matches it.
     static let panelBody = Color(nsColor: .windowBackgroundColor)
+    #if os(macOS)
     static let cardFill = Color(nsColor: .quaternarySystemFill)
+    #else
+    /// Cards on iOS are lighter than the page, as in the Settings app.
+    static let cardFill = Color(uiColor: .secondarySystemGroupedBackground)
+    #endif
     static let hairline = adaptive(light: NSColor(white: 0, alpha: 0.05), dark: NSColor(white: 1, alpha: 0.06))
     static let meterTrack = adaptive(light: NSColor(white: 0, alpha: 0.09), dark: NSColor(white: 1, alpha: 0.12))
     static let paceMark = Color.primary.opacity(0.55)
@@ -37,9 +44,13 @@ enum Theme {
     static let segmentThumb = adaptive(light: .white, dark: NSColor(white: 1, alpha: 0.18))
 
     private static func adaptive(light: NSColor, dark: NSColor) -> Color {
+        #if os(macOS)
         Color(nsColor: NSColor(name: nil) { appearance in
             appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
         })
+        #else
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+        #endif
     }
 
     static let cardCornerRadius: CGFloat = 12
@@ -82,6 +93,7 @@ extension View {
     }
 }
 
+#if os(macOS)
 /// What the panel's content sits on: Liquid Glass that lets a little of the screen through, washed with
 /// the panel's color so text stays readable. It is solid with Reduce Transparency on, and before macOS 27,
 /// where the top bar hides what scrolls under it behind that same solid color.
@@ -98,6 +110,7 @@ struct PanelBackdrop: View {
         }
     }
 }
+#endif
 
 private struct CardSurfaceModifier: ViewModifier {
     func body(content: Content) -> some View {

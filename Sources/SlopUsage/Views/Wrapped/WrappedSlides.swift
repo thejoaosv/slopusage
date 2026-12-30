@@ -5,6 +5,7 @@ struct WrappedSlideView: View {
     let slide: WrappedSlide
     let report: WrappedReport
 
+    @Environment(\.wrappedCanvas) private var canvas
     @Environment(\.reduceAnimations) private var reduceAnimations
     /// Turned on as the slide appears, which plays its animations.
     @State private var isShown = false
@@ -15,7 +16,7 @@ struct WrappedSlideView: View {
     var body: some View {
         content
             .foregroundStyle(look.ink)
-            .frame(width: WrappedWindow.size.width, height: WrappedWindow.size.height)
+            .frame(width: canvas.size.width, height: canvas.size.height)
             .background(look.background)
             // Without it, each part would chase the moving slide with its own animation.
             .geometryGroup()
@@ -41,7 +42,7 @@ struct WrappedSlideView: View {
         case .providers:
             page(detail: providersDetail) { providersHeadline } chart: {
                 VStack(alignment: .leading, spacing: 14) {
-                    ProviderLegend(report: report)
+                    ProviderLegend(report: report, limit: canvas.isPortrait ? 4 : 5)
                     ProviderBars(report: report, isShown: isShown, showsShares: true)
                 }
             }
@@ -103,11 +104,11 @@ struct WrappedSlideView: View {
     private var cover: some View {
         ZStack(alignment: .topLeading) {
             // Tight tracking on the last digit would cut its edge off.
-            (Text(verbatim: "\(report.year / 10)").tracking(-26) + Text(verbatim: "\(report.year % 10)"))
-                .font(.system(size: 400, weight: .heavy))
+            (Text(verbatim: "\(report.year / 10)").tracking(canvas.isPortrait ? -13 : -26) + Text(verbatim: "\(report.year % 10)"))
+                .font(.system(size: canvas.isPortrait ? 192 : 400, weight: .heavy))
                 .foregroundStyle(look.ink)
                 .fixedSize()
-                .offset(x: 26, y: isShown ? 150 : 640)
+                .offset(x: canvas.isPortrait ? 14 : 26, y: isShown ? canvas.size.height - (canvas.isPortrait ? 440 : 490) : canvas.size.height)
                 .animation(reduceAnimations ? nil : .spring(response: 0.9, dampingFraction: 0.82), value: isShown)
             HStack(alignment: .top) {
                 headline(Text("Your year in AI."))
@@ -116,37 +117,37 @@ struct WrappedSlideView: View {
                     .renderingMode(.template)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, Self.margin)
-            .padding(.top, Self.top)
+            .padding(.horizontal, margin)
+            .padding(.top, top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var hours: some View {
-        HStack(alignment: .top, spacing: 20) {
+        sideBySide(spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 headline(Text("You’re busiest at \(accent(WrappedFormat.hour(report.busiestHour ?? 0)))."))
                 if let quiet = report.quietHours {
                     detail(Text("Hardly anything happens from \(WrappedFormat.hour(quiet.start)) to \(WrappedFormat.hour(quiet.end))."))
                 }
             }
-            .frame(width: 420, alignment: .leading)
+            .frame(width: canvas.isPortrait ? nil : 420, alignment: .leading)
             HourDial(hours: report.hours, look: look, isShown: isShown)
                 .frame(maxWidth: .infinity)
-                .frame(height: 490)
+                .frame(height: canvas.isPortrait ? canvas.size.width - 2 * margin : 490)
         }
-        .padding(.horizontal, Self.margin)
-        .padding(.top, Self.top)
+        .padding(.horizontal, margin)
+        .padding(.top, top)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var title: some View {
-        HStack(alignment: .top, spacing: 24) {
+        sideBySide(spacing: 24) {
             VStack(alignment: .leading, spacing: 12) {
                 headline(Text("You’re the \(accent(report.title.name))."))
                 detail(titleReason)
             }
-            .frame(width: 430, alignment: .leading)
+            .frame(width: canvas.isPortrait ? nil : 430, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(WrappedReport.Title.allCases.enumerated()), id: \.element) { index, title in
                     let isYours = title == report.title
@@ -164,8 +165,8 @@ struct WrappedSlideView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
         }
-        .padding(.horizontal, Self.margin)
-        .padding(.top, Self.top)
+        .padding(.horizontal, margin)
+        .padding(.top, top)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
@@ -218,8 +219,17 @@ struct WrappedSlideView: View {
 
     // MARK: Layout
 
-    private static let margin: CGFloat = 44
-    private static let top: CGFloat = 46
+    private var margin: CGFloat { canvas.isPortrait ? 32 : 44 }
+    /// Below the close button on an iPhone.
+    private var top: CGFloat { canvas.isPortrait ? canvas.top + 76 : 46 }
+
+    /// Words beside a picture, or above it where there is no room beside it.
+    private func sideBySide(spacing: CGFloat, @ViewBuilder content: () -> some View) -> some View {
+        let layout = canvas.isPortrait
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 40))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
+        return layout { content() }
+    }
 
     private func page(detail text: Text?, @ViewBuilder headline: () -> some View, @ViewBuilder chart: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -232,9 +242,9 @@ struct WrappedSlideView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.top, 24)
         }
-        .padding(.horizontal, Self.margin)
-        .padding(.top, Self.top)
-        .padding(.bottom, 76)
+        .padding(.horizontal, margin)
+        .padding(.top, top)
+        .padding(.bottom, canvas.isPortrait ? canvas.bottom + 110 : 76)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 

@@ -45,10 +45,10 @@ struct UnifiedLimitDetail: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: DashboardGrid.columnGap) {
                     Text(line.data.title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.panel(size: 13, weight: .semibold))
                     Spacer(minLength: 0)
                     Text("^[\(line.members.count) Account](inflect: true)")
-                        .font(.system(size: 11))
+                        .font(.panel(size: 11))
                         .foregroundStyle(.secondary)
                 }
                 .padding(.bottom, 4)
@@ -57,7 +57,7 @@ struct UnifiedLimitDetail: View {
                 }
             }
             .padding(14)
-            .frame(width: 310)
+            .frame(width: PanelMetrics.scaled(310))
         }
     }
 

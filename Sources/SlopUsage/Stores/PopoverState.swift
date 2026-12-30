@@ -101,6 +101,11 @@ final class PopoverState {
     /// user on-screen. Never persisted.
     var popoverShown = false
 
+    /// The year whose Wrapped fills an iPhone's screen. The Mac has a window for it.
+    var wrappedYear: Int?
+    /// Whether the iPhone shows the page that links it to a Mac.
+    var isConnecting = false
+
     let shareNotice = TransientNotice(timeout: .seconds(2.5))
 
     @discardableResult

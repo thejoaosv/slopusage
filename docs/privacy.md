@@ -21,6 +21,9 @@ Keychain items, auth files, logs, databases, or environment variables.
   each other's usage totals over Tailscale. Prompts, answers, file names and project names are never
   shared. Your machines can also ask each other to install the newest official release. While it's on, the
   app looks up that release's version on GitHub.
+- [Share with iPhone](iphone.md) is off by default. While it's on, your own devices can read this Mac's
+  account names and limits over Tailscale. Sign-ins and keys never leave the Mac. The iPhone keeps its own
+  sign-ins in its Keychain.
 - The [`slopusage` command](cli.md) reads saved accounts and usage. It makes no network request
   and reads no Keychain item. `--refresh` asks the running app to fetch usage. Local macOS
   notifications carry account IDs and refresh status, not usage values or credentials.

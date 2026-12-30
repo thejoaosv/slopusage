@@ -46,36 +46,50 @@ struct StatsDashboardView: View {
         VStack(spacing: 10) {
             if stats.isScanning {
                 MotionAwareProgressView(controlSize: .small)
+                #if os(macOS)
                 Text("Scanning Local Usage…")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.panel(size: 13, weight: .semibold))
                 Text("Reading local session logs and provider histories.")
-                    .font(.system(size: 11))
+                    .font(.panel(size: 11))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                #endif
             } else {
                 Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 24))
+                    .font(.panel(size: 24))
                     .foregroundStyle(.secondary)
                 Text("No Usage Data Yet")
-                    .font(.system(size: 13, weight: .semibold))
-                Text(stats.localScanningEnabled
-                    ? String(localized: "Use Claude Code, Codex, Copilot, OpenCode, or add a provider account to see stats.")
-                    : String(localized: "Local log scanning is turned off in Settings → Privacy."))
-                    .font(.system(size: 11))
+                    .font(.panel(size: 13, weight: .semibold))
+                Text(emptyMessage)
+                    .font(.panel(size: 11))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                #if os(macOS)
                 Button("Scan Now") {
                     Task { await stats.refresh(force: true, ignoreCache: true, refreshPricing: false) }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .padding(.top, 2)
+                #endif
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 16)
         .cardSurface()
+    }
+
+    private var emptyMessage: String {
+        #if os(macOS)
+        stats.localScanningEnabled
+            ? String(localized: "Use Claude Code, Codex, Copilot, OpenCode, or add a provider account to see stats.")
+            : String(localized: "Local log scanning is turned off in Settings → Privacy.")
+        #else
+        stats.sharing.isEnabled
+            ? String(localized: "Usage appears here once your computers have some to share.")
+            : String(localized: "Connect your Mac in Settings → Machines to see the usage of your computers.")
+        #endif
     }
 }
 
@@ -89,7 +103,9 @@ private struct StatsMachinePicker: View {
         Menu {
             Picker("Machine", selection: $scope) {
                 Label("All Machines", systemImage: "square.stack.3d.up").tag(StatsScope.allMachines)
+                #if os(macOS)
                 Label("This Mac", systemImage: "laptopcomputer").tag(StatsScope.thisMac)
+                #endif
                 Divider()
                 ForEach(machines) { machine in
                     Label { Text(verbatim: machine.name) } icon: { Image(systemName: machine.symbol) }
@@ -107,13 +123,13 @@ private struct StatsMachinePicker: View {
                 Text(verbatim: name)
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.panel(size: 8, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.panel(size: 11, weight: .medium))
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity)
-            .frame(height: 24)
+            .frame(height: PanelMetrics.scaled(24))
             .background(Theme.controlFill, in: Capsule())
             .contentShape(Capsule())
         }
@@ -199,7 +215,7 @@ private struct StatsHeroCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Text(headerTitle)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.panel(size: 11, weight: .semibold))
                     .smoothTextChange(headerTitle)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
@@ -207,7 +223,7 @@ private struct StatsHeroCard: View {
                     MotionAwareProgressView(controlSize: .mini)
                 } else if let rate = snapshot.costPerMillionTokens {
                     Text(verbatim: "\(StatsFormat.usd(rate))/1M")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.panel(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                         .smoothTextChange(rate)
@@ -216,7 +232,7 @@ private struct StatsHeroCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: StatsFormat.usd(snapshot.totalCostUsd))
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.panel(size: 28, weight: .semibold))
                     .tracking(-0.6)
                     .monospacedDigit()
                     .smoothTextChange(snapshot.totalCostUsd)
@@ -224,17 +240,17 @@ private struct StatsHeroCard: View {
 
                 HStack(spacing: 4) {
                     Text(verbatim: StatsFormat.tokens(snapshot.tokens.total))
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.panel(size: 12, weight: .medium))
                         .monospacedDigit()
                         .smoothTextChange(snapshot.tokens.total)
                     Text("tokens")
-                        .font(.system(size: 12))
+                        .font(.panel(size: 12))
                         .foregroundStyle(.secondary)
                     if snapshot.activeDaysInRange > 0 {
                         Text(verbatim: "·")
                             .foregroundStyle(.tertiary)
                         Text(verbatim: "\(snapshot.activeDaysInRange)d")
-                            .font(.system(size: 12))
+                            .font(.panel(size: 12))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                             .smoothTextChange(snapshot.activeDaysInRange)
@@ -243,7 +259,7 @@ private struct StatsHeroCard: View {
                         Text(verbatim: "·")
                             .foregroundStyle(.tertiary)
                         Text("\(snapshot.totalSessions) sessions")
-                            .font(.system(size: 12))
+                            .font(.panel(size: 12))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                             .smoothTextChange(snapshot.totalSessions)
@@ -263,7 +279,7 @@ private struct StatsHeroCard: View {
                             Image(systemName: "bolt.fill")
                                 .foregroundStyle(Theme.severityColor(.normal))
                         }
-                        .font(.system(size: 11))
+                        .font(.panel(size: 11))
                         .foregroundStyle(.secondary)
                     }
                     if let hitRate = snapshot.tokens.cacheHitRate, hitRate > 0 {
@@ -275,7 +291,7 @@ private struct StatsHeroCard: View {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .foregroundStyle(.secondary)
                         }
-                        .font(.system(size: 11))
+                        .font(.panel(size: 11))
                         .foregroundStyle(.secondary)
                     }
                 }
@@ -377,21 +393,21 @@ private struct StatsRecordsGrid: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.panel(size: 10, weight: .semibold))
                     .foregroundStyle(iconColor)
                 Text(verbatim: title)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.panel(size: 10.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Text(verbatim: value)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.panel(size: 18, weight: .semibold))
                 .tracking(-0.3)
                 .monospacedDigit()
                 .smoothTextChange(value)
                 .lineLimit(1)
             Text(verbatim: subtitle)
-                .font(.system(size: 10.5))
+                .font(.panel(size: 10.5))
                 .smoothTextChange(subtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -449,7 +465,7 @@ private struct StatsTokenMixBar: View {
                     }
                 }
             }
-            .frame(height: 6)
+            .frame(height: PanelMetrics.scaled(6))
             .clipShape(Capsule())
             .accessibilityHidden(true)
 
@@ -468,7 +484,7 @@ private struct StatsTokenMixBar: View {
                 HStack(spacing: 5) {
                     Circle()
                         .fill(Theme.severityColor(.normal).opacity(part.shade))
-                        .frame(width: 6, height: 6)
+                        .frame(width: PanelMetrics.scaled(6), height: PanelMetrics.scaled(6))
                     Text(verbatim: part.title)
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 4)
@@ -476,7 +492,7 @@ private struct StatsTokenMixBar: View {
                         .monospacedDigit()
                         .smoothTextChange(part.count)
                 }
-                .font(.system(size: 10.5))
+                .font(.panel(size: 10.5))
                 .lineLimit(1)
             }
         }

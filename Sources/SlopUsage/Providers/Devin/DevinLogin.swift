@@ -29,7 +29,7 @@ struct DevinLogin: ProviderLogin {
         let exchange = try await http.post(Self.tokenURL, json: ["code": code, "code_verifier": pkce.verifier])
         guard exchange.isSuccess else {
             AppLog.error(LogTag.auth("devin"), "code exchange failed with HTTP \(exchange.statusCode)")
-            throw LoginError.failed("Devin didn’t accept the sign-in. Click Try Again to sign in again.")
+            throw LoginError.failed("Devin didn’t accept the sign-in. Choose Try Again to sign in again.")
         }
         let token = try exchange.decoded(CLITokenResponse.self).token
         guard !token.isEmpty else { throw LoginError.invalidResponse }
@@ -38,7 +38,7 @@ struct DevinLogin: ProviderLogin {
         let status = try await DevinUsageClient(http: http).fetchUserStatus(tokens)
         guard status.isSuccess else {
             AppLog.error(LogTag.auth("devin"), "user status read failed with HTTP \(status.statusCode) after sign-in")
-            throw LoginError.failed("Devin signed you in but didn’t return your account. Click Try Again to sign in again.")
+            throw LoginError.failed("Devin signed you in but didn’t return your account. Choose Try Again to sign in again.")
         }
         let user = try status.decoded(UserStatusResponse.self).userStatus
         if let email = user.email {

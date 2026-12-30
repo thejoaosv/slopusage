@@ -1,0 +1,166 @@
+# script/build_ios.sh turns this into iOS/SlopUsage.xcodeproj.
+name: SlopUsage
+options:
+  bundleIdPrefix: com.thejoaosv
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+# The presets xcodegen ships are not beside every install of it, so the ones that matter are spelled out.
+settings:
+  base:
+    PRODUCT_NAME: $(TARGET_NAME)
+    SDKROOT: iphoneos
+    ALWAYS_SEARCH_USER_PATHS: NO
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LD_RUNPATH_SEARCH_PATHS: $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: X2FASGZ783
+    CODE_SIGN_STYLE: Automatic
+    # The Mac app's files name their own bundles; a missing translation is caught by script/sync_strings.sh.
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
+    OTHER_SWIFT_FLAGS: $(inherited) -package-name slopusage
+  configs:
+    Debug:
+      ONLY_ACTIVE_ARCH: YES
+      SWIFT_OPTIMIZATION_LEVEL: -Onone
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+      DEBUG_INFORMATION_FORMAT: dwarf
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: -O
+      SWIFT_COMPILATION_MODE: wholemodule
+      VALIDATE_PRODUCT: YES
+
+# The app and its widgets compile the Mac app's own code, less what only a Mac can do. iOS/Shared stands in
+# for the parts the rest still names.
+targetTemplates:
+  Shared:
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: Generated/ProviderIcons.xcassets
+      - path: ../Sources/SlopUsage
+        name: Mac
+        excludes:
+          - Resources
+          - App/PanelHeightController.swift
+          - App/PanelOutsideClickMonitor.swift
+          - App/SingleInstanceLock.swift
+          - App/SlopUsageApp.swift
+          - App/StatusItemController.swift
+          - App/UpdaterController.swift
+          - Development/DevelopmentDataMode.swift
+          - Development/DevelopmentDataSettings.swift
+          - Providers/Antigravity/AntigravityCLI.swift
+          - Providers/Antigravity/AntigravityProfiles.swift
+          - Services/CommandLineToolInstaller.swift
+          - Services/ScreenCaptureProbe.swift
+          - "Stats/Core/Scanners/*Scanner.swift"
+          - "Stats/Core/Scanners/*Scanners.swift"
+          - Stats/Core/StatsScannerActor.swift
+          - Stores/APIKeyV1Files.swift
+          - Stores/FormerNamesMigration.swift
+          - Stores/LaunchAtLoginSetting.swift
+          - Support/AboutPanel.swift
+          - Support/AppShortcuts.swift
+          - Support/ContainingAppBundle.swift
+          - Support/Haptics.swift
+          - Support/MenuBarStripLayout.swift
+          - Support/MenuBarStripRenderer.swift
+          - Support/PopoverKeyReader.swift
+          - Support/ResourceBundle.swift
+          - Support/ShareCardRenderer.swift
+          - Views/DashboardView.swift
+          - Views/HoverPopoverState.swift
+          - Views/HoverTooltip.swift
+          - Views/MotionAwareHoverPopover.swift
+          - Views/PanelHeightModifier.swift
+          - Views/PopoverScrollView.swift
+          - Views/SettingsList.swift
+          - Views/SettingsScreen.swift
+          - Views/Wrapped/WrappedWindow.swift
+
+targets:
+  SlopUsage:
+    type: application
+    templates: [Shared]
+    sources:
+      - path: App
+      - path: ../assets/AppIcon.icon
+    dependencies:
+      - target: SlopUsageWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thejoaosv.slopusage.mobile
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Generated/App.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.thejoaosv.slopusage]
+    info:
+      path: Generated/App-Info.plist
+      properties:
+        CFBundleDisplayName: SlopUsage
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans]
+        # The link a Mac shows as a QR code: slopusage://connect?host=<name>.ts.net
+        CFBundleURLTypes:
+          - CFBundleURLName: com.thejoaosv.slopusage.connect
+            CFBundleURLSchemes: [slopusage]
+        # Tailscale encrypts the way to the user's own machines, which answer in plain HTTP.
+        NSAppTransportSecurity: &transport
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
+        NSLocalNetworkUsageDescription: Connects to a CLIProxyAPI hub on your network, if you add one.
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.thejoaosv.slopusage.mobile.refresh]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+
+  SlopUsageWidgets:
+    type: app-extension
+    templates: [Shared]
+    sources:
+      - path: Widgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thejoaosv.slopusage.mobile.widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGETS
+    entitlements:
+      path: Generated/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.thejoaosv.slopusage]
+    info:
+      path: Generated/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: SlopUsage
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans]
+        NSAppTransportSecurity: *transport
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+schemes:
+  SlopUsage:
+    build:
+      targets:
+        SlopUsage: all
+    run:
+      config: Debug

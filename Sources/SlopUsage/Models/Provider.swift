@@ -20,7 +20,9 @@ struct Provider: Identifiable, Hashable {
     var hubHost: String? = nil
     var antigravityProfileID: UUID?
     var isEnabled = true
-    var needsAntigravitySignIn: Bool { kind == .antigravity && antigravityProfileID == nil }
+    /// On an iPhone, an account the user's Mac signs in to.
+    var isFromMac = false
+    var needsAntigravitySignIn: Bool { kind == .antigravity && antigravityProfileID == nil && !isFromMac }
     /// A short, distinct mark for each account when the provider has more than one.
     var badge: String? = nil
 

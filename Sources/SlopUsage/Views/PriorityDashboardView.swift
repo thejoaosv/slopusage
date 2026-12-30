@@ -31,7 +31,7 @@ struct PriorityBoardList: View {
     var onHide: (([String]) -> Void)?
 
     private static let green = Color(nsColor: .systemGreen)
-    private static let gaugeSide: CGFloat = 32
+    private static var gaugeSide: CGFloat { PanelMetrics.scaled(32) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PanelMetrics.margin) {
@@ -49,10 +49,10 @@ struct PriorityBoardList: View {
         case .noReportedLimits:
             VStack(spacing: 4) {
                 Text("No Reported Limits")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.panel(size: 13, weight: .medium))
                 allUsageButton
             }
-            .frame(maxWidth: .infinity, minHeight: 46)
+            .frame(maxWidth: .infinity, minHeight: PanelMetrics.scaled(46))
         case .unavailable:
             accountNotices
         case .allClear, .listed:
@@ -71,8 +71,10 @@ struct PriorityBoardList: View {
     private var allUsageButton: some View {
         if let onShowAllUsage {
             Button("View All Usage", action: onShowAllUsage)
+                #if os(macOS)
                 .buttonStyle(.link)
-                .font(.system(size: 12))
+                #endif
+                .font(.panel(size: 12))
         }
     }
 
@@ -81,7 +83,7 @@ struct PriorityBoardList: View {
             HStack(spacing: 2) {
                 sectionLabel("Needs Attention")
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.panel(size: 10, weight: .semibold))
                     .foregroundStyle(Theme.notice)
                     .padding(.bottom, 2)
                     .accessibilityHidden(true)
@@ -97,13 +99,13 @@ struct PriorityBoardList: View {
     private func noticeRow(_ notice: PriorityBoard.AccountNotice) -> some View {
         HStack(spacing: 8) {
             ProviderIcon(id: notice.provider.icon, side: 15, inset: 0.04)
-                .frame(width: 16)
+                .frame(width: PanelMetrics.scaled(16))
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(notice.provider.displayName)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.panel(size: 13, weight: .semibold))
                 if let account = notice.provider.labelBesideName {
                     Text(account)
-                        .font(.system(size: 11))
+                        .font(.panel(size: 11))
                         .foregroundStyle(.secondary)
                         .accountNameStyle(of: notice.provider)
                 }
@@ -115,7 +117,7 @@ struct PriorityBoardList: View {
                     .controlSize(.small)
             }
         }
-        .frame(height: 28)
+        .frame(height: PanelMetrics.scaled(28))
         .accessibilityValue(notice.message)
     }
 
@@ -146,7 +148,7 @@ struct PriorityBoardList: View {
 
     private func sectionLabel(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.panel(size: 11, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 4)
             .padding(.bottom, 2)
@@ -177,7 +179,7 @@ struct PriorityBoardList: View {
             PriorityGauge(fraction: data.fraction, severity: item.reason.severity, icon: provider.icon, paceMark: data.paceMark(now: now))
             VStack(alignment: .leading, spacing: 1) {
                 Text(data.title)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.panel(size: 13, weight: .medium))
                 accountSubtitle(provider)
             }
             .lineLimit(1)
@@ -185,18 +187,18 @@ struct PriorityBoardList: View {
             VStack(alignment: .trailing, spacing: 1) {
                 toggling(data.hasMeterStyleToggle ? onToggleMeterStyle : nil) {
                     Text(data.amountText)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.panel(size: 13, weight: .medium))
                         .monospacedDigit()
                 }
                 if let callout = callout(item) {
                     Text(callout.text)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.panel(size: 11, weight: .medium))
                         .foregroundStyle(callout.color)
                         .monospacedDigit()
                 } else if let reset = data.compactResetText(now: now) {
                     toggling(onToggleResetDisplay) {
                         Text(reset)
-                            .font(.system(size: 11))
+                            .font(.panel(size: 11))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
@@ -205,13 +207,13 @@ struct PriorityBoardList: View {
             .lineLimit(1)
             .fixedSize()
         }
-        .frame(height: 46)
+        .frame(height: PanelMetrics.scaled(46))
     }
 
     private func accountSubtitle(_ provider: Provider) -> some View {
         Text(provider.accountName)
             .accessibilityLabel(provider.fullName)
-            .font(.system(size: 11))
+            .font(.panel(size: 11))
             .foregroundStyle(.secondary)
             .accountNameStyle(of: provider)
     }
@@ -219,10 +221,10 @@ struct PriorityBoardList: View {
     private func usedUpRow(_ item: PriorityItem) -> some View {
         HStack(spacing: 8) {
             ProviderIcon(id: item.provider.icon, side: 15, inset: 0.04)
-                .frame(width: 16)
+                .frame(width: PanelMetrics.scaled(16))
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(item.data.title)
-                    .font(.system(size: 13))
+                    .font(.panel(size: 13))
                 accountSubtitle(item.provider)
             }
             .lineLimit(1)
@@ -230,33 +232,33 @@ struct PriorityBoardList: View {
             if let note = item.usedUpNote(now: now) {
                 toggling(item.data.resetsAt == nil ? nil : onToggleResetDisplay) {
                     Text(note)
-                        .font(.system(size: 12))
+                        .font(.panel(size: 12))
                         .monospacedDigit()
                         .lineLimit(1)
                         .fixedSize()
                 }
             }
         }
-        .frame(height: 28)
+        .frame(height: PanelMetrics.scaled(28))
     }
 
     private var clearRow: some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.panel(size: 13, weight: .semibold))
                 .foregroundStyle(Self.green)
                 .frame(width: Self.gaugeSide, height: Self.gaugeSide)
                 .background(Self.green.opacity(0.16), in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text("All Clear")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.panel(size: 13, weight: .medium))
                 Text("Nothing is running out.")
-                    .font(.system(size: 11))
+                    .font(.panel(size: 11))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
-        .frame(height: 46)
+        .frame(height: PanelMetrics.scaled(46))
         .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
     }
@@ -270,17 +272,17 @@ struct PriorityBoardList: View {
                     Circle()
                         .frame(width: Self.gaugeSide, height: Self.gaugeSide)
                     VStack(alignment: .leading, spacing: 6) {
-                        Capsule().frame(width: 84, height: 9)
-                        Capsule().frame(width: 56, height: 7)
+                        Capsule().frame(width: PanelMetrics.scaled(84), height: PanelMetrics.scaled(9))
+                        Capsule().frame(width: PanelMetrics.scaled(56), height: PanelMetrics.scaled(7))
                     }
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 6) {
-                        Capsule().frame(width: 48, height: 9)
-                        Capsule().frame(width: 32, height: 7)
+                        Capsule().frame(width: PanelMetrics.scaled(48), height: PanelMetrics.scaled(9))
+                        Capsule().frame(width: PanelMetrics.scaled(32), height: PanelMetrics.scaled(7))
                     }
                 }
                 .skeleton()
-                .frame(height: 46)
+                .frame(height: PanelMetrics.scaled(46))
                 .padding(.horizontal, 4)
                 .accessibilityElement()
                 .accessibilityLabel("Waiting for Usage")
@@ -292,23 +294,25 @@ struct PriorityBoardList: View {
 
 /// A limit's bar as a ring around its provider's mark, filling the same way under Used or Left, with a tick
 /// where it would be at an even pace.
-private struct PriorityGauge: View {
+struct PriorityGauge: View {
     let fraction: Double
     let severity: WidgetData.MeterSeverity
     let icon: String
     let paceMark: Double?
+    /// Its size in a list. A widget draws it larger.
+    var side: CGFloat = 32
 
-    private static let lineWidth: CGFloat = 3
+    private var lineWidth: CGFloat { side * 3 / 32 }
 
     var body: some View {
         ZStack {
             Circle()
-                .inset(by: Self.lineWidth / 2)
-                .stroke(Theme.meterTrack, lineWidth: Self.lineWidth)
+                .inset(by: lineWidth / 2)
+                .stroke(Theme.meterTrack, lineWidth: lineWidth)
             Circle()
-                .inset(by: Self.lineWidth / 2)
+                .inset(by: lineWidth / 2)
                 .trim(from: 0, to: fraction)
-                .stroke(Theme.severityColor(severity), style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
+                .stroke(Theme.severityColor(severity), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             if let paceMark {
                 PaceTick(mark: paceMark)
@@ -317,10 +321,10 @@ private struct PriorityGauge: View {
                 PaceTick(mark: paceMark)
                     .stroke(Theme.paceMark, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
             }
-            ProviderIcon(id: icon, side: 16, inset: 0.04)
+            ProviderIcon(id: icon, side: side / 2, inset: 0.04)
         }
         .compositingGroup()
-        .frame(width: 32, height: 32)
+        .frame(width: PanelMetrics.scaled(side), height: PanelMetrics.scaled(side))
         .accessibilityHidden(true)
     }
 }

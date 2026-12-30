@@ -71,7 +71,7 @@ final class AddAccountSheetTests: QuietWindowTestCase {
     }
 
     func testTheHubSheetShowsTheHintOrTheErrorButNeverBoth() async throws {
-        let error = "Use https for hub.example.com. SlopUsage uses http only for a hub on this Mac, your local network, or Tailscale."
+        let error = "Use https for hub.example.com. SlopUsage uses http only for a hub on this device, your local network, or Tailscale."
         let flow = AddAccountFlow(
             store: makeAccountStore(), connectHub: { _, _ in throw ProviderError.unavailable("\(error)") }
         )

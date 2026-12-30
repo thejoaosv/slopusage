@@ -43,13 +43,13 @@ actor MachineDirectory {
     typealias Fetch = @Sendable (URLRequest) async -> Answer?
 
     private let fileURL: URL
-    private let network: @Sendable () -> Tailscale.Status?
+    private let network: @Sendable () async -> Tailscale.Status?
     private let fetch: Fetch
     private var stored: [Machine]?
 
     init(
         fileURL: URL = StatsStoragePaths.machinesURL(),
-        network: @escaping @Sendable () -> Tailscale.Status? = Tailscale.status,
+        network: @escaping @Sendable () async -> Tailscale.Status? = Tailscale.status,
         fetch: @escaping Fetch = MachineDirectory.download
     ) {
         self.fileURL = fileURL
@@ -69,7 +69,7 @@ actor MachineDirectory {
     func refresh() async -> (machines: [Machine], isConnected: Bool) {
         let before = saved()
         let network = network
-        guard let status = await Task.detached(operation: { network() }).value else { return (before, false) }
+        guard let status = await Task.detached(operation: { await network() }).value else { return (before, false) }
 
         let known = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let fetch = fetch
@@ -98,10 +98,7 @@ actor MachineDirectory {
 
     /// Asks a machine to install the newest release. Nil when it doesn't answer.
     func requestUpdate(of machine: Machine) async -> Int? {
-        guard let host = machine.host, var request = Self.request(host: host, path: MachineServer.updatePath) else { return nil }
-        request.httpMethod = "POST"
-        // A web page can't send this header to another site, so it can't start an update.
-        request.setValue("1", forHTTPHeaderField: MachineServer.updateHeader)
+        guard let host = machine.host, let request = Self.request(host: host, path: MachineServer.updatePath, posts: true) else { return nil }
         return await fetch(request)?.status
     }
 
@@ -162,9 +159,14 @@ actor MachineDirectory {
         return machine
     }
 
-    static func request(host: String, path: String) -> URLRequest? {
+    static func request(host: String, path: String, posts: Bool = false) -> URLRequest? {
         URL(string: "http://\(host):\(MachineServer.port)\(path)").map {
-            URLRequest(url: $0, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+            var request = URLRequest(url: $0, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+            if posts {
+                request.httpMethod = "POST"
+                request.setValue("1", forHTTPHeaderField: MachineServer.updateHeader)
+            }
+            return request
         }
     }
 

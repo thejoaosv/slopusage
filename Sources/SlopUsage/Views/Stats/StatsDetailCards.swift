@@ -12,7 +12,7 @@ struct StatsProvidersCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text("Top Providers")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.panel(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if let onPickFocus {
@@ -36,11 +36,11 @@ struct StatsProvidersCard: View {
                     HStack(spacing: 7) {
                         StatsProviderMark(provider: item.provider, side: 14)
                         Text(verbatim: item.provider.displayName)
-                            .font(.system(size: 12, weight: index == 0 ? .semibold : .regular))
+                            .font(.panel(size: 12, weight: index == 0 ? .semibold : .regular))
                             .lineLimit(1)
                         if index == 0 {
                             Text("Top")
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .font(.panel(size: 9.5, weight: .semibold))
                                 .foregroundStyle(Theme.severityColor(.normal))
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
@@ -49,15 +49,15 @@ struct StatsProvidersCard: View {
                         Spacer(minLength: 4)
                         Text(verbatim: primaryValue(for: item))
                             .smoothTextChange(primaryValue(for: item))
-                            .font(.system(size: 12, weight: index == 0 ? .semibold : .regular))
+                            .font(.panel(size: 12, weight: index == 0 ? .semibold : .regular))
                             .monospacedDigit()
                             .lineLimit(1)
                         Text(verbatim: StatsFormat.percent(share(for: item)))
                             .smoothTextChange(StatsFormat.percent(share(for: item)))
-                            .font(.system(size: 11))
+                            .font(.panel(size: 11))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
-                            .frame(width: 32, alignment: .trailing)
+                            .frame(width: PanelMetrics.scaled(32), alignment: .trailing)
                     }
                 }
             }
@@ -112,12 +112,12 @@ struct StatsModelsCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text("Top Models")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.panel(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if let top = shown.first {
                     Text(verbatim: StatsFormat.shortModelName(top.model))
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.panel(size: 10.5, weight: .medium))
                         .foregroundStyle(Theme.severityColor(.normal))
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -130,21 +130,21 @@ struct StatsModelsCard: View {
                         HStack(spacing: 6) {
                             StatsProviderMark(provider: item.provider, side: 12)
                             Text(verbatim: StatsFormat.shortModelName(item.model))
-                                .font(.system(size: 11.5, weight: index == 0 ? .semibold : .regular))
+                                .font(.panel(size: 11.5, weight: index == 0 ? .semibold : .regular))
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                             Spacer(minLength: 4)
                             Text(verbatim: formattedValue(for: item))
                                 .smoothTextChange(formattedValue(for: item))
-                                .font(.system(size: 11.5, weight: index == 0 ? .semibold : .regular))
+                                .font(.panel(size: 11.5, weight: index == 0 ? .semibold : .regular))
                                 .monospacedDigit()
                                 .lineLimit(1)
                             Text(verbatim: StatsFormat.percent(share(for: item)))
                                 .smoothTextChange(StatsFormat.percent(share(for: item)))
-                                .font(.system(size: 10.5))
+                                .font(.panel(size: 10.5))
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()
-                                .frame(width: 30, alignment: .trailing)
+                                .frame(width: PanelMetrics.scaled(30), alignment: .trailing)
                         }
                         GeometryReader { proxy in
                             let ratio = min(1, max(0.02, rawValue(for: item) / topValue))
@@ -166,18 +166,18 @@ struct StatsModelsCard: View {
                     let otherShare = rest.reduce(0.0) { $0 + share(for: $1) }
                     HStack(spacing: 6) {
                         Text("Other (\(rest.count))")
-                            .font(.system(size: 11))
+                            .font(.panel(size: 11))
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 4)
                         Text(verbatim: focus == .spend ? StatsFormat.usd(otherCost) : StatsFormat.tokens(otherTokens))
-                            .font(.system(size: 11))
+                            .font(.panel(size: 11))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                         Text(verbatim: StatsFormat.percent(otherShare))
-                            .font(.system(size: 10.5))
+                            .font(.panel(size: 10.5))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
-                            .frame(width: 30, alignment: .trailing)
+                            .frame(width: PanelMetrics.scaled(30), alignment: .trailing)
                     }
                     .padding(.top, 2)
                 }
@@ -214,7 +214,7 @@ struct StatsSourcesFooter: View {
         let names = Array(NSOrderedSet(array: sources.map(\.provider.displayName))) as? [String] ?? []
         HStack(spacing: 6) {
             Text(verbatim: names.joined(separator: " · "))
-                .font(.system(size: 10.5))
+                .font(.panel(size: 10.5))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -224,7 +224,7 @@ struct StatsSourcesFooter: View {
                     onRescan()
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.panel(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -248,7 +248,7 @@ struct StatsProviderMark: View {
                 .accessibilityHidden(true)
         } else {
             Image(systemName: "terminal")
-                .font(.system(size: side * 0.78, weight: .semibold))
+                .font(.panel(size: side * 0.78, weight: .semibold))
                 .foregroundStyle(Theme.iconGray)
                 .frame(width: side, height: side)
                 .accessibilityHidden(true)

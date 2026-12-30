@@ -9,7 +9,7 @@ struct ShareCardView: View {
     /// Privacy Mode is on: every account name blurs. Off, emails are left out.
     var blursAccountNames = false
 
-    static let width: CGFloat = 360
+    static var width: CGFloat { PanelMetrics.scaled(360) }
     static let inset: CGFloat = 16
 
     var body: some View {
@@ -91,14 +91,14 @@ private struct ShareCardFrame<Content: View>: View {
             Image(nsImage: ProviderMarks.image(for: "slopusage", side: 16, inset: 0))
                 .renderingMode(.template)
             Text("SlopUsage")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.panel(size: 13, weight: .semibold))
             Spacer(minLength: 8)
             Text("Your AI Limits at a Glance")
-                .font(.system(size: 11))
+                .font(.panel(size: 11))
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, ShareCardView.inset)
-        .frame(maxWidth: .infinity, minHeight: 40)
+        .frame(maxWidth: .infinity, minHeight: PanelMetrics.scaled(40))
         .background(Theme.cardFill)
         .overlay(alignment: .top) { Rectangle().fill(.separator).frame(height: 0.5) }
     }

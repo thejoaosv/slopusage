@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 
 struct WidgetGroupedListView: View {
@@ -32,6 +34,16 @@ struct WidgetGroupedListView: View {
         .onPreferenceChange(ReorderFramePreferenceKey.self) { frameStore.frames = $0 }
         .animation(Motion.spring, value: families.map(\.id))
     }
+
+    #if os(macOS)
+    private static let isTouched = false
+    private var reorders: GestureMask { .all }
+    #else
+    /// Without a pointer to bring them up, buttons always show.
+    private static let isTouched = true
+    /// A finger's drag scrolls, except in Customize, where rows have a grip.
+    private var reorders: GestureMask { customizing ? .all : .subviews }
+    #endif
 
     private func liveFamilies() -> [DashboardFamily] {
         if customizing { return dataStore.families(in: layout.customizableGroups) }
@@ -71,10 +83,10 @@ struct WidgetGroupedListView: View {
     private func section(_ family: DashboardFamily, families: [DashboardFamily]) -> some View {
         DashboardProviderSection(family: family) { isHovered in
             DashboardProviderHeader(
-                provider: family.provider, isRevealed: isHovered, showsGrip: customizing && families.count > 1,
+                provider: family.provider, isRevealed: isHovered || Self.isTouched, showsGrip: customizing && families.count > 1,
                 onCopyScreenshot: customizing ? nil : { shareScreenshot(family.accounts.map(\.id)) }
             )
-            .highPriorityGesture(familyDragGesture(for: family))
+            .highPriorityGesture(familyDragGesture(for: family), including: reorders)
             .reorderActions(family.id, among: customizing ? families.map(\.id) : []) { layout.reorderFamily(dragged: family.id, target: $0) }
         } account: { account in
             accountSection(account, in: family)
@@ -89,7 +101,7 @@ struct WidgetGroupedListView: View {
                 account: account, plan: dataStore.plan(of: account), status: accountStatus,
                 hasSiblingAccounts: family.accounts.count > 1, customizing: customizing
             )
-            .highPriorityGesture(accountDragGesture(for: account, in: family), including: account.members.isEmpty ? .all : .subviews)
+            .highPriorityGesture(accountDragGesture(for: account, in: family), including: account.members.isEmpty ? reorders : .subviews)
             .reorderActions(account.id, among: customizing ? family.accounts.map(\.id) : []) { layout.reorderProvider(dragged: account.id, target: $0) }
 
             if customizing, account.lines.isEmpty, account.waitingMetricIDs.isEmpty {
@@ -126,7 +138,7 @@ struct WidgetGroupedListView: View {
         }
         .reorderActions(line.id, among: account.lines.map(\.id)) { layout.reorderMetric(dragged: line.id, target: $0, in: account) }
         .opacity(reorderLift?.id == line.id ? 0 : 1)
-        .highPriorityGesture(metricDragGesture(for: line, in: account))
+        .highPriorityGesture(metricDragGesture(for: line, in: account), including: reorders)
         .reorderFrame(id: line.id)
     }
 
@@ -143,7 +155,7 @@ struct WidgetGroupedListView: View {
                 onToggleResetDisplay: { dataStore.resetDisplayMode.toggle() }
             )
             .opacity(reorderLift?.id == line.id ? 0 : 1)
-            .highPriorityGesture(metricDragGesture(for: line, in: account))
+            .highPriorityGesture(metricDragGesture(for: line, in: account), including: reorders)
             .contentShape(Rectangle())
             .contextMenu {
                 DashboardMenu(

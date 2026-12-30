@@ -11,8 +11,8 @@ struct DashboardMetricRow: View {
     /// The account the label names, blurred with the other names while Hide From Screen Share is on.
     var account: Provider?
 
-    static let font: Font = .system(size: 12)
-    static let resetFont: Font = .system(size: 11)
+    static var font: Font { .panel(size: 12) }
+    static var resetFont: Font { .panel(size: 11) }
 
     var body: some View {
         Group {

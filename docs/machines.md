@@ -58,6 +58,11 @@ Mac included, and opens **Machines** to show how it goes.
   within six hours. Update a Mac from its own SlopUsage.
 - Any of your machines can start an update, but only to the newest official release. Nobody else's can.
 
+## On your iPhone
+
+**Share with iPhone** lets [SlopUsage for iPhone](iphone.md) read this Mac's limits and find your other
+machines. It is off by default.
+
 ## What is shared
 
 Each machine shares the SlopUsage version it runs, and its usage. For each half hour, chat and model: the provider, the token counts, the cost if the log has one, and
@@ -69,7 +74,10 @@ Tailscale who is calling, and answer only machines signed in to your own Tailsca
 encrypts the connection. Nothing goes through a SlopUsage server, because there is none.
 
 Usage that a provider reports for a whole account, such as Cursor's, already includes every machine,
-so it isn't shared. It shows with All Machines and This Mac.
+so it isn't shared with other machines. It shows with All Machines and This Mac.
+
+With **Share with iPhone** on, the Mac also shares its accounts' names, plans, last readings, and that provider-reported usage,
+with your order and hidden rows. It never shares a sign-in or a key.
 
 ## Machine states
 

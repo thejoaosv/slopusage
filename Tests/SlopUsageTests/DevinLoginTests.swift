@@ -69,7 +69,7 @@ final class DevinLoginTests: XCTestCase {
             }, pastedCode: AsyncStream { $0.finish() })
             XCTFail("signed in with a refused code")
         } catch {
-            XCTAssertEqual(error.localizedDescription, "Devin didn’t accept the sign-in. Click Try Again to sign in again.")
+            XCTAssertEqual(error.localizedDescription, "Devin didn’t accept the sign-in. Choose Try Again to sign in again.")
         }
         XCTAssertEqual(http.requests.map(\.url.absoluteString), [tokenURL])
     }

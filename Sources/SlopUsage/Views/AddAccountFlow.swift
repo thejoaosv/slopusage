@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import Foundation
 import Observation
 
@@ -9,9 +11,21 @@ enum AddAccountChoice: Hashable {
     case cliproxyHub
 
     static var all: [AddAccountChoice] {
-        ProviderKind.allCases.map(AddAccountChoice.provider) + [.cliproxyHub]
+        #if os(iOS)
+        // Antigravity signs in through its own command, which only runs on a computer.
+        let kinds = ProviderKind.allCases.filter { $0 != .antigravity }
+        #else
+        let kinds = ProviderKind.allCases
+        #endif
+        return kinds.map(AddAccountChoice.provider) + [.cliproxyHub]
     }
 }
+
+#if os(macOS)
+enum SignInBrowser {
+    static func open(_ url: URL) { NSWorkspace.shared.open(url) }
+}
+#endif
 
 @MainActor
 @Observable
@@ -41,7 +55,7 @@ final class AddAccountFlow {
     private(set) var isFinished = false
 
     private let store: AccountStore
-    private let openURL: (URL) -> Void
+    private let openURL: @MainActor (URL) -> Void
     private let login: (ProviderKind, ProviderAuthMethod, String, GitHubDomain) -> any ProviderLogin
     private let connectHub: @MainActor (String, String) async throws -> Void
     private let replaceCredential: @MainActor (AccountCredential, String) async throws -> Void
@@ -53,7 +67,7 @@ final class AddAccountFlow {
 
     init(
         store: AccountStore,
-        openURL: @escaping (URL) -> Void = { _ = NSWorkspace.shared.open($0) },
+        openURL: @escaping @MainActor (URL) -> Void = SignInBrowser.open,
         login: @escaping (ProviderKind, ProviderAuthMethod, String, GitHubDomain) -> any ProviderLogin = ProviderLoginCatalog.login(for:method:organization:domain:),
         connectHub: @escaping @MainActor (String, String) async throws -> Void = { _, _ in },
         replaceCredential: @escaping @MainActor (AccountCredential, String) async throws -> Void = { _, _ in },

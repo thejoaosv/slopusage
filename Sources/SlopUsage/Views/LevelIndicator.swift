@@ -22,7 +22,7 @@ struct LevelIndicator: View {
                 if let paceMark {
                     Capsule()
                         .fill(Theme.paceMark)
-                        .frame(width: 2, height: 12)
+                        .frame(width: 2, height: PanelMetrics.scaled(12))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .visualEffect { content, proxy in content.offset(x: proxy.size.width * paceMark - 1) }
                         .accessibilityHidden(true)

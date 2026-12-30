@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// The Machines screen: the user's computers, what each one runs, and one button that updates them all.
@@ -13,19 +12,28 @@ struct MachinesView: View {
         PopoverScrollView {
             VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
                 MachineUpdateCard(updates: updates)
+                #if os(macOS)
                 VStack(alignment: .leading, spacing: 6) {
                     combineToggle
                         .cardSurface()
                     note("Adds up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names.")
                 }
+                #else
+                PhoneLinkCard()
+                #endif
                 VStack(alignment: .leading, spacing: 6) {
                     VStack(spacing: 0) {
+                        #if os(macOS)
                         thisMac
+                        #endif
                         ForEach(sharing.machines) { MachineRow(machine: $0, sharing: sharing, updates: updates, showStats: showStats) }
                     }
                     .cardSurface()
                     if sharing.isEnabled { setupNote }
                 }
+                #if os(macOS)
+                PhoneAppCard(sharing: sharing, isDisabled: updates.isRunning)
+                #endif
             }
             .animation(Motion.spring, value: sharing.machines.map(\.id))
             .padding(.horizontal, PanelMetrics.margin)
@@ -43,6 +51,7 @@ struct MachinesView: View {
         }
     }
 
+    #if os(macOS)
     private var combineToggle: some View {
         Toggle(isOn: Binding(get: { sharing.isEnabled }, set: { sharing.setEnabled($0) })) {
             Text("Combine Stats")
@@ -63,12 +72,15 @@ struct MachinesView: View {
                 .machineMenu(for: String(localized: "This Mac"))
         }
     }
+    #endif
 
     @ViewBuilder
     private var setupNote: some View {
         if !sharing.isConnected {
+            #if os(macOS)
             SettingsNote(String(localized: "Tailscale isn’t connected on this Mac. Install it from tailscale.com and sign in."))
                 .padding(.horizontal, 12)
+            #endif
         } else if sharing.machines.contains(where: { $0.state == .notSetUp }) {
             note("To set up a machine, copy its command and run it there once. On a Mac, turn on Combine Stats in SlopUsage.")
         } else {
@@ -78,7 +90,7 @@ struct MachinesView: View {
 
     private func note(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.system(size: 11))
+            .font(.panel(size: 11))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)
@@ -135,7 +147,7 @@ private struct MachineRow: View {
                     .accessibilityLabel("Update \(machine.name)")
             } else if [.notSetUp, .incompatible].contains(machine.state), let command = machine.installCommand {
                 Button(hasCopied ? "Copied" : "Copy Command") {
-                    copy(command)
+                    Clipboard.copy(command)
                     hasCopied = true
                 }
                 .accessibilityLabel("Copy the Command for \(machine.name)")
@@ -175,18 +187,13 @@ private struct MachineRow: View {
         }
         if let install = machine.installCommand, let uninstall = machine.uninstallCommand {
             Divider()
-            Button("Copy Setup Command") { copy(install) }
-            if machine.state != .notSetUp { Button("Copy Uninstall Command") { copy(uninstall) } }
+            Button("Copy Setup Command") { Clipboard.copy(install) }
+            if machine.state != .notSetUp { Button("Copy Uninstall Command") { Clipboard.copy(uninstall) } }
         }
         if machine.state == .offline, machine.usage != nil {
             Divider()
             Button("Remove", role: .destructive) { sharing.remove(machine) }
         }
-    }
-
-    private func copy(_ command: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
     }
 }
 
@@ -200,15 +207,15 @@ private struct MachineRowLayout<Controls: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 14))
+                .font(.panel(size: 14))
                 .foregroundStyle(.secondary)
-                .frame(width: 20)
+                .frame(width: PanelMetrics.scaled(20))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name)
                     .lineLimit(1)
                 status
-                    .font(.system(size: 11))
+                    .font(.panel(size: 11))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -236,9 +243,9 @@ private struct MachineRowLayout<Controls: View>: View {
 private struct MachineMenuLabel: View {
     var body: some View {
         Image(systemName: "ellipsis")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.panel(size: 12, weight: .semibold))
             .foregroundStyle(.secondary)
-            .frame(width: 20, height: 20)
+            .frame(width: PanelMetrics.scaled(20), height: PanelMetrics.scaled(20))
             .contentShape(Rectangle())
     }
 }

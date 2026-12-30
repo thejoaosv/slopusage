@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 
 struct InlineRenameField: View {
@@ -30,13 +32,16 @@ struct InlineRenameField: View {
                             .strokeBorder(.tint, lineWidth: 1)
                     }
             }
+            #if os(macOS)
             .background(RenameWindowBridge { renaming.commit(edit) })
+            #endif
             .padding(.horizontal, -Self.outset.width)
             .padding(.vertical, -Self.outset.height)
             .accessibilityLabel("Account Name")
     }
 }
 
+#if os(macOS)
 /// The field's AppKit side, through its window. As the field appears it makes the window key: focus
 /// in a window that isn't key draws the selection greyed out, and keystrokes go to whichever window
 /// is key instead. It also reports a click anywhere else in the window: AppKit keeps a text field
@@ -85,3 +90,4 @@ private struct RenameWindowBridge: NSViewRepresentable {
         }
     }
 }
+#endif

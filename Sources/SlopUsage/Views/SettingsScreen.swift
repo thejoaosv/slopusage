@@ -9,33 +9,24 @@ struct SettingsScreen: View {
 
     @Environment(AppContainer.self) private var container
     @Environment(PopoverState.self) private var popover
-    @Environment(WidgetDataStore.self) private var dataStore
     @Environment(UpdaterController.self) private var updater
     @Environment(LayoutStore.self) private var layout
-    @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
-    @AppStorage(TimeFormatSetting.key) private var timeFormat = TimeFormatSetting.auto
     @AppStorage(DashboardTab.defaultKey) private var defaultTab = DashboardTab.priority
-    @AppStorage(PaceMilestone.critical.settingKey) private var criticalAlert = false
-    @AppStorage(PaceMilestone.warning.settingKey) private var warningAlert = false
-    @AppStorage(PaceMilestone.burningFast.settingKey) private var burningFastAlert = false
-    @AppStorage(PaceMilestone.useItOrLoseIt.settingKey) private var useItOrLoseIt = false
     @AppStorage(LogLevelSetting.key) private var logLevel = LogLevelSetting.info
     @State private var launchAtLogin = LaunchAtLoginSetting()
     @State private var commandLineTool = CommandLineToolInstaller()
-    @State private var notificationsDenied = false
     @State private var scrollPosition = ScrollPosition(edge: .top)
 
     /// How far a grouped `Form` already sets its cards in from every edge.
     private static let formRowInset: CGFloat = 20
-    private static let alertColumnWidth: CGFloat = 56
 
     var body: some View {
         Form {
             switch popover.settingsPage {
             case .general: generalPage
-            case .display: displayPage
+            case .display: DisplaySettings()
             case .menuBar: menuBarPage
-            case .alerts: alertsPage
+            case .alerts: AlertSettings(notifications: notifications) { notificationSettingsButton }
             case .privacy: privacyPage
             case .advanced: advancedPage
             }
@@ -53,7 +44,6 @@ struct SettingsScreen: View {
                 scrollPosition.scrollTo(edge: .top)
                 launchAtLogin.refreshStatus()
                 commandLineTool.refreshStatus()
-                if criticalAlert || warningAlert || burningFastAlert || useItOrLoseIt { checkNotificationPermission() }
             }
         }
     }
@@ -65,7 +55,7 @@ struct SettingsScreen: View {
                 get: { launchAtLogin.isEnabled },
                 set: { launchAtLogin.update(to: $0) }
             ))
-            picker("Default Tab", selection: $defaultTab, options: DashboardTab.allCases.map { ($0, $0.label) })
+            SettingsPicker("Default Tab", selection: $defaultTab, options: DashboardTab.allCases.map { ($0, $0.label) })
             LabeledContent("Global Shortcut") {
                 KeyboardShortcuts.Recorder(for: .togglePopover)
                     .disabled(popover.screen != .settingsPage)
@@ -96,87 +86,12 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var displayPage: some View {
-        @Bindable var dataStore = dataStore
-        @Bindable var layout = layout
-        Section("Appearance") {
-            picker("Theme", selection: $appearance, options: AppearanceSetting.allCases.map { ($0, $0.label) })
-                .onChange(of: appearance) { AppearanceSetting.applyCurrent() }
-            picker("Time Format", selection: $timeFormat, options: TimeFormatSetting.allCases.map { ($0, $0.label) })
-        }
-        Section("Usage") {
-            picker("Show Usage As", selection: $dataStore.meterStyle, options: WidgetDisplayMode.allCases.map { ($0, $0.label) })
-            picker("Reset Times", selection: $dataStore.resetDisplayMode, options: ResetDisplayMode.allCases.map { ($0, $0.label) })
-            Toggle(isOn: $dataStore.showsPaceMarks) {
-                Self.titled("Pace Marks", info: "Where usage would be at an even pace")
-            }
-        }
-        Section {
-            ForEach(ProviderKind.unifiable, id: \.self) { kind in
-                Toggle(isOn: Binding(
-                    get: { layout.unifiesAccounts(of: kind) },
-                    set: { unifies in withAnimation(Motion.spring) { _ = layout.setUnifiesAccounts(unifies, of: kind) } }
-                )) {
-                    HStack(spacing: 8) {
-                        ProviderIcon(id: kind.rawValue, side: 16, inset: 0.04)
-                        Text(kind.displayName)
-                    }
-                }
-            }
-        } header: {
-            Self.titled("Unify Accounts", info: "Show usage limits as if all accounts were one")
-        }
-    }
-
-    @ViewBuilder
     private var menuBarPage: some View {
         @Bindable var layout = layout
         Section {
-            picker("Max Accounts Shown", selection: $layout.menuBarLimit, options: MenuBarLimit.allCases.map { ($0, $0.label) })
+            SettingsPicker("Max Accounts Shown", selection: $layout.menuBarLimit, options: MenuBarLimit.allCases.map { ($0, $0.label) })
             Toggle(isOn: $layout.menuBarPriorityOnly) {
-                Self.titled("Show Priority Only", info: "Show only limits that need attention\nbased on your set thresholds.")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var alertsPage: some View {
-        @Bindable var dataStore = dataStore
-        Section("Thresholds") {
-            levelPicker("Warning", severity: .warning, selection: $dataStore.priorityLimits.warning, options: PriorityLimits.warningOptions)
-            levelPicker("Critical", severity: .critical, selection: $dataStore.priorityLimits.critical, options: PriorityLimits.criticalOptions)
-        }
-        Section {
-            alertRow("Warning", info: "When a limit turns into a priority", priority: nil, notify: $warningAlert) {
-                severityDot(.warning)
-            }
-            alertRow("Critical", info: "When a limit turns critically low", priority: nil, notify: $criticalAlert) {
-                severityDot(.critical)
-            }
-            alertRow("Burning Fast", info: "Will run out before it resets", priority: $dataStore.showsBurningFast, notify: $burningFastAlert) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Theme.severityColor(.warning))
-            }
-            alertRow("Use It or Lose It", info: "Over 50% left a day before its reset", priority: $dataStore.showsUseItOrLoseIt, notify: $useItOrLoseIt) {
-                Image(systemName: "hourglass.tophalf.filled")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Theme.severityColor(.normal))
-            }
-        } header: {
-            HStack {
-                Text("Alerts")
-                Spacer()
-                ForEach([String(localized: "Priority"), String(localized: "Notify")], id: \.self) {
-                    Text($0)
-                        .fontWeight(.regular)
-                        .foregroundStyle(.secondary)
-                        .frame(width: Self.alertColumnWidth)
-                }
-            }
-        } footer: {
-            if notificationsDenied {
-                notificationSettingsButton
+                SettingsRowTitle("Show Priority Only", info: "Show only limits that need attention\nbased on your set thresholds.")
             }
         }
     }
@@ -200,12 +115,12 @@ struct SettingsScreen: View {
         @Bindable var stats = container.stats
         Section {
             Toggle(isOn: $hideFromScreenShare.isEnabled) {
-                Self.titled("Privacy Mode", info: "Hide usage and account names from screen recordings")
+                SettingsRowTitle("Privacy Mode", info: "Hide usage and account names from screen recordings")
             }
         }
         Section("Local Logs") {
             Toggle(isOn: $stats.localScanningEnabled) {
-                Self.titled("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
+                SettingsRowTitle("Local Log Scanning", info: "Scan local Claude Code, Codex, Copilot, OpenCode, Antigravity, Pi, and Muse logs for the Stats tab.")
             }
             HStack {
                 Text("Usage Stats")
@@ -236,7 +151,7 @@ struct SettingsScreen: View {
                         .foregroundStyle(.secondary)
                 }
             } label: {
-                Self.titled("Terminal Helper", info: "Adds a global slopusage command that prints the usage the app last fetched.")
+                SettingsRowTitle("Terminal Helper", info: "Adds a global slopusage command that prints the usage the app last fetched.")
             }
         } header: {
             Text("Command Line")
@@ -253,86 +168,10 @@ struct SettingsScreen: View {
             Picker(selection: $logLevel) {
                 ForEach(LogLevelSetting.allCases, id: \.self) { Text($0.label).tag($0) }
             } label: {
-                Self.titled("Log Level", info: "How much detail SlopUsage writes to the macOS log. Choose Debug while you reproduce a problem.")
+                SettingsRowTitle("Log Level", info: "How much detail SlopUsage writes to the macOS log. Choose Debug while you reproduce a problem.")
             }
         } header: {
             Text("Debug")
         }
-    }
-
-    private func picker<Value: Hashable>(_ label: LocalizedStringKey, selection: Binding<Value>, options: [(Value, String)]) -> some View {
-        Picker(label, selection: selection) {
-            ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
-        }
-    }
-
-    private func levelPicker(_ title: LocalizedStringKey, severity: WidgetData.MeterSeverity, selection: Binding<Int>, options: [Int]) -> some View {
-        Picker(selection: selection) {
-            ForEach(options, id: \.self) { Text("\($0)% left").tag($0) }
-        } label: {
-            HStack(spacing: 8) {
-                severityDot(severity)
-                Text(title)
-            }
-        }
-    }
-
-    private func severityDot(_ severity: WidgetData.MeterSeverity) -> some View {
-        Circle().fill(Theme.severityColor(severity)).frame(width: 8, height: 8)
-    }
-
-    /// One alert condition: its mark and title, a switch that lists it in Priority, and one that notifies about it.
-    /// Warning and Critical always show in Priority, so a nil `priority` draws that switch on and dimmed.
-    private func alertRow(
-        _ title: LocalizedStringResource, info: LocalizedStringResource, priority: Binding<Bool>?, notify: Binding<Bool>, @ViewBuilder mark: () -> some View
-    ) -> some View {
-        HStack {
-            HStack(spacing: 8) {
-                mark().frame(width: 8)
-                Self.titled(title, info: info)
-            }
-            Spacer()
-            Toggle(String(localized: "\(String(localized: title)) in Priority"), isOn: priority ?? .constant(true))
-                .disabled(priority == nil)
-                .frame(width: Self.alertColumnWidth)
-            Toggle(String(localized: "Notify About \(String(localized: title))"), isOn: notify)
-                .frame(width: Self.alertColumnWidth)
-                .onChange(of: notify.wrappedValue) { _, enabled in
-                    if enabled { checkNotificationPermission() }
-                }
-        }
-        .toggleStyle(.switch)
-        .labelsHidden()
-    }
-
-    /// A row's title followed by an info icon that shows what the row does on hover.
-    static func titled(_ title: LocalizedStringResource, info: LocalizedStringResource) -> some View {
-        HStack(spacing: 4) {
-            Text(title)
-            Image(systemName: "info.circle")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .hoverTooltip(String(localized: info))
-        }
-    }
-
-    private func checkNotificationPermission() {
-        Task { notificationsDenied = await !notifications.requestAuthorization() }
-    }
-}
-
-/// Shows text that is already in the app's language, such as an error, exactly as given.
-struct SettingsNote: View {
-    let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 11))
-            .foregroundStyle(Theme.notice)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

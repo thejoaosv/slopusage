@@ -127,7 +127,7 @@ final class CLIProxyHubTunnelTests: XCTestCase {
         let second = await runtimes[1].refresh().failure
 
         XCTAssertEqual(http.requests.count, 1)
-        XCTAssertEqual(first?.message, "The CLIProxyAPI hub at mini.local:8317 blocked this Mac after too many wrong keys. Wait 30 minutes, then replace the management key in Accounts.")
+        XCTAssertEqual(first?.message, "The CLIProxyAPI hub at mini.local:8317 blocked this device after too many wrong keys. Wait 30 minutes, then replace the management key in Accounts.")
         XCTAssertEqual(second?.message, first?.message)
     }
 

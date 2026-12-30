@@ -10,6 +10,8 @@ On Linux and Windows the package is one target, `SlopUsageTool`: the
 [tool that shares a machine's stats](machines.md#for-developers), built from `SlopUsage/Stats/Core`.
 Code in that folder can't use the rest of the app or anything only macOS has.
 
+The [iPhone app](iphone.md#build-it) compiles the same library with an Xcode project of its own, in `iOS/`.
+
 It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status item and panel.
 
 ## Composition root

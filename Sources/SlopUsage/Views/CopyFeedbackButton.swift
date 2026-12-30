@@ -21,11 +21,11 @@ struct CopyFeedbackButton: View {
                 withAnimation(.easeOut(duration: 0.18)) { copied = false }
             }
         } label: {
-            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 11, weight: .semibold))
+            Image(systemName: copied ? "checkmark" : Clipboard.pictureSymbol)
+                .font(.panel(size: 11, weight: .semibold))
                 .foregroundStyle(copied ? Theme.positive : AnyShapeStyle(.secondary))
                 .symbolEffect(.bounce, value: reduceAnimations ? false : copied)
-                .frame(width: 28, height: 28)
+                .frame(width: PanelMetrics.scaled(28), height: PanelMetrics.scaled(28))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

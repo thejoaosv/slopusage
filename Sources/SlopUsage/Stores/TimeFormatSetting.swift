@@ -7,7 +7,7 @@ enum TimeFormatSetting: String, Hashable, Sendable, CaseIterable {
 
     static let key = "timeFormat"
 
-    static var current: TimeFormatSetting { UserDefaults.standard.enumValue(forKey: key, default: .auto) }
+    static var current: TimeFormatSetting { UserDefaults.slopUsage.enumValue(forKey: key, default: .auto) }
 
     var label: String {
         switch self {

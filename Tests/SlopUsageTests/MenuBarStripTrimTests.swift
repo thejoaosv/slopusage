@@ -10,16 +10,16 @@ final class MenuBarStripTrimTests: XCTestCase {
     func testVisibleBoundsFindsOffCenterContent() throws {
         let image = try makeImage(width: 20, height: 10, opaqueRect: CGRect(x: 4, y: 1, width: 3, height: 2))
 
-        let bounds = try XCTUnwrap(MenuBarStripRenderer.visibleBounds(of: image))
+        let bounds = try XCTUnwrap(image.visibleBounds)
         XCTAssertEqual(bounds, CGRect(x: 4, y: 1, width: 3, height: 2))
 
         let trimmed = try XCTUnwrap(MenuBarStripRenderer.trimmedToVisibleContent(image))
-        XCTAssertEqual(MenuBarStripRenderer.visibleBounds(of: trimmed), CGRect(x: 0, y: 0, width: 3, height: 2))
+        XCTAssertEqual(trimmed.visibleBounds, CGRect(x: 0, y: 0, width: 3, height: 2))
     }
 
     func testVisibleBoundsNilForFullyTransparentImage() throws {
         let image = try makeImage(width: 8, height: 8, opaqueRect: nil)
-        XCTAssertNil(MenuBarStripRenderer.visibleBounds(of: image))
+        XCTAssertNil(image.visibleBounds)
         XCTAssertNil(MenuBarStripRenderer.trimmedToVisibleContent(image))
     }
 
@@ -32,7 +32,7 @@ final class MenuBarStripTrimTests: XCTestCase {
         let image = try XCTUnwrap(MenuBarStripRenderer.image(for: content))
         var rect = CGRect(origin: .zero, size: image.size)
         let cgImage = try XCTUnwrap(image.cgImage(forProposedRect: &rect, context: nil, hints: nil))
-        let bounds = try XCTUnwrap(MenuBarStripRenderer.visibleBounds(of: cgImage))
+        let bounds = try XCTUnwrap(cgImage.visibleBounds)
 
         XCTAssertEqual(bounds, CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
         XCTAssertTrue(image.isTemplate)

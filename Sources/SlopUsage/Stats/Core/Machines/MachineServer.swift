@@ -57,23 +57,38 @@ final class MachineServer: @unchecked Sendable {
     static let path = "/v1/usage"
     /// GET says which version runs here, and POST installs the newest release.
     static let updatePath = "/v1/update"
+    /// The user's computers, for an iPhone, which can't ask Tailscale itself.
+    static let machinesPath = "/v1/machines"
+    /// GET gives the limits of the accounts on this Mac, and POST reads them again first.
+    static let limitsPath = "/v1/limits"
     static let versionHeader = "SlopUsage-Version"
+    /// Sent with every POST. A web page can't send it to another site, so it can't start anything here.
     static let updateHeader = "SlopUsage-Update"
 
     private let source: SharedUsageSource
     private let version: String
     /// Starts an update to the newest release, or returns false when this copy can't update itself.
     private let update: @Sendable () -> Bool
+    /// The limits to share, or nil when there are none to share. Reads them again first when told to.
+    private let limits: @Sendable (_ refreshing: Bool) -> Data?
+    private let network: @Sendable () -> Tailscale.Status?
     /// A login to answer as well, for a tagged machine, which has no owner to compare with.
     private let allowedLogin: String?
     private let lock = NSLock()
     private var listener: TCPSocket?
     private var isStopped = false
 
-    init(source: SharedUsageSource, version: String, allowedLogin: String? = nil, update: @escaping @Sendable () -> Bool) {
+    init(
+        source: SharedUsageSource, version: String, allowedLogin: String? = nil,
+        network: @escaping @Sendable () -> Tailscale.Status? = Tailscale.status,
+        limits: @escaping @Sendable (_ refreshing: Bool) -> Data? = { _ in nil },
+        update: @escaping @Sendable () -> Bool
+    ) {
         self.source = source
         self.version = version
         self.update = update
+        self.limits = limits
+        self.network = network
         self.allowedLogin = allowedLogin
     }
 
@@ -95,7 +110,7 @@ final class MachineServer: @unchecked Sendable {
     func run() {
         var failures = 0
         while !lock.withLock({ isStopped }) {
-            guard let status = Tailscale.status(), let socket = TCPSocket.listen(address: status.address, port: Self.port) else {
+            guard let status = network(), let socket = TCPSocket.listen(address: status.address, port: Self.port) else {
                 failures += 1
                 Thread.sleep(forTimeInterval: failures < 10 ? 15 : 60)
                 continue
@@ -132,11 +147,22 @@ final class MachineServer: @unchecked Sendable {
     func respond(to head: String, isAllowed: () -> Bool) -> Data {
         let lines = head.components(separatedBy: "\r\n")
         // The caller's choice ends at whether to update: what is installed is always the newest release.
-        let isUpdate = lines[0].hasPrefix("POST \(Self.updatePath) ") && Self.header(Self.updateHeader, in: lines) != nil
-        guard isUpdate || lines[0].hasPrefix("GET "), Self.isAddressedHere(lines) else { return Self.response("400 Bad Request") }
+        let canPost = Self.header(Self.updateHeader, in: lines) != nil
+        let isUpdate = canPost && lines[0].hasPrefix("POST \(Self.updatePath) ")
+        let refreshesLimits = canPost && lines[0].hasPrefix("POST \(Self.limitsPath) ")
+        guard isUpdate || refreshesLimits || lines[0].hasPrefix("GET "), Self.isAddressedHere(lines) else { return Self.response("400 Bad Request") }
         guard isAllowed() else { return Self.response("403 Forbidden") }
         if isUpdate { return response(update() ? "202 Accepted" : "501 Not Implemented") }
         if lines[0].hasPrefix("GET \(Self.updatePath) ") { return response("200 OK") }
+        if refreshesLimits || lines[0].hasPrefix("GET \(Self.limitsPath) ") {
+            return limits(refreshesLimits).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
+        }
+        if lines[0].hasPrefix("GET \(Self.machinesPath) ") {
+            guard let status = network(), let body = try? JSONEncoder().encode((status.own.map { [$0] } ?? []) + status.peers) else {
+                return response("503 Service Unavailable")
+            }
+            return response("200 OK", body: body)
+        }
         guard lines[0].hasPrefix("GET \(Self.path) ") else { return response("404 Not Found") }
         guard let usage = source.latest(patience: 5) else { return response("503 Service Unavailable") }
         if Self.header("If-None-Match", in: lines) == usage.tag { return response("304 Not Modified", tag: usage.tag) }

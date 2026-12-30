@@ -51,7 +51,7 @@ struct WidgetData: Hashable {
         return min(max((limit - used) / limit, 0), 1)
     }
 
-    enum MeterSeverity: Hashable {
+    enum MeterSeverity: Hashable, Codable {
         case normal, warning, critical
     }
 

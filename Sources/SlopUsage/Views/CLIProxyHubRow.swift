@@ -19,7 +19,7 @@ struct CLIProxyHubRow: View {
                 .foregroundStyle(.secondary)
             if case .failed(let message) = container.hubs.status(of: hub.id) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.panel(size: 10, weight: .semibold))
                     .foregroundStyle(Theme.notice)
                     .accessibilityLabel(message)
             }

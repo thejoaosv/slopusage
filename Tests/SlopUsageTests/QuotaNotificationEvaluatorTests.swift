@@ -51,6 +51,24 @@ final class QuotaNotificationEvaluatorTests: XCTestCase {
         await evaluate([(Self.provider, data)], at: now)
     }
 
+    func testAnAlertAlreadySentIsRememberedWhenTheAppStartsAgain() async {
+        let defaults = isolatedDefaults()
+        func start() -> QuotaNotificationEvaluator {
+            QuotaNotificationEvaluator(saved: defaults) { [unowned self] idPrefix, title, subtitle, body in
+                self.posts.append((idPrefix, title, subtitle, body))
+                return true
+            }
+        }
+        evaluator = start()
+        await evaluate(session(used: 40))
+        await evaluate(session(used: 92))
+        let sent = posts.count
+        XCTAssertGreaterThan(sent, 0)
+        evaluator = start()
+        await evaluate(session(used: 92))
+        XCTAssertEqual(posts.count, sent)
+    }
+
     // MARK: - Levels and pace
 
     func testTwoAccountsOfOneProviderNameThemselvesInTheSubtitle() async {

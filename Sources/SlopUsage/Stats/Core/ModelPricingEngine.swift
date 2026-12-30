@@ -608,8 +608,12 @@ enum StatsStoragePaths {
         if NSClassFromString("XCTestCase") != nil {
             return fileManager.temporaryDirectory.appendingPathComponent("SlopUsageTests/Stats", isDirectory: true)
         }
+        #if os(iOS)
+        let appSupport = PhoneStorage.folder
+        #else
         let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
+        #endif
         return appSupport.appendingPathComponent("SlopUsage/Stats", isDirectory: true)
     }
 
@@ -623,6 +627,10 @@ enum StatsStoragePaths {
 
     static func machinesURL() -> URL {
         baseDirectory().appendingPathComponent("machines-v1.json")
+    }
+
+    static func limitsURL() -> URL {
+        baseDirectory().appendingPathComponent("mac-limits-v1.json")
     }
 
     static func apiHistoryURL() -> URL {

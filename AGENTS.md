@@ -99,9 +99,15 @@ There is no hot reload. The app is a long-lived menu-bar process, so **every cod
 full rebuild and restart of the running app** to take effect. The development bundle identifier is
 `com.thejoaosv.slopusage.dev`; it never touches the installed app's settings or Keychain items.
 
+### iPhone app
+
+`iOS/` builds most of `Sources/SlopUsage` for iPhone. After changing shared code, also run
+`script/build_ios.sh` (needs `xcodegen`), and `DEMO=1 script/build_ios.sh` for a simulator build with sample
+data. Keep AppKit code in a file `iOS/project.yml` excludes, or behind `#if os(macOS)`.
+
 ### Localization
 
-After adding or changing user-facing text, run `script/sync_strings.sh`. Then give each new key its
+After adding or changing user-facing text, run `script/sync_strings.sh`, which builds both apps. Then give each new key its
 Simplified Chinese in `Sources/SlopUsage/Localizable.xcstrings`, or mark it "Don't Translate" (brand
 and model names). CI fails on a key with neither, and on a stale one.
 

@@ -41,10 +41,15 @@ enum DashboardMenus {
     }
 
     static func metric(_ metricIDs: [String], inMenuBar: Bool) -> [DashboardMenuItem] {
-        [
+        let hide = DashboardMenuItem(title: String(localized: "Hide"), command: .hide(metricIDs), systemImage: "eye.slash")
+        #if os(macOS)
+        return [
             DashboardMenuItem(title: String(localized: "Show in Menu Bar"), command: .showInMenuBar(metricIDs, !inMenuBar), isChecked: inMenuBar),
-            DashboardMenuItem(title: String(localized: "Hide"), command: .hide(metricIDs), systemImage: "eye.slash"),
+            hide,
         ]
+        #else
+        return [hide]
+        #endif
     }
 
     static func account(_ account: DashboardAccount, status: String?) -> Sections {
@@ -52,9 +57,10 @@ enum DashboardMenus {
             status.map { [DashboardMenuItem(title: $0)] } ?? [],
             [
                 DashboardMenuItem(title: String(localized: "Refresh"), command: .refresh([account.id])),
-                DashboardMenuItem(title: String(localized: "Rename"), command: .rename(account.id)),
+                // Its name comes from the Mac.
+                account.provider.isFromMac ? nil : DashboardMenuItem(title: String(localized: "Rename"), command: .rename(account.id)),
                 DashboardMenuItem(title: String(localized: "Edit Account…"), command: .editAccount(account.id)),
-            ],
+            ].compactMap(\.self),
             [DashboardMenuItem(title: String(localized: "Share Screenshot"), command: .shareScreenshot([account.id]))],
             account.provider.organizationBillingPage.map { [DashboardMenuItem(title: String(localized: "Organization Billing"), command: .open($0))] } ?? [],
         ].filter { !$0.isEmpty }

@@ -2,15 +2,27 @@ import Foundation
 
 @MainActor
 final class QuotaNotificationEvaluator {
-    private var notificationState: [String: NotificationState] = [:]
+    static let stateKey = "notificationState"
+
+    private var notificationState: [String: NotificationState] {
+        didSet {
+            guard notificationState != oldValue else { return }
+            saved?.set(try? JSONEncoder().encode(notificationState), forKey: Self.stateKey)
+        }
+    }
+    private let saved: UserDefaults?
     private let post: @MainActor (String, String, String, String) async -> Bool
 
+    /// With `saved`, what was already said outlives the app. iOS ends it between refreshes in the background.
     init(
+        saved: UserDefaults? = nil,
         post: @escaping @MainActor (String, String, String, String) async -> Bool = { idPrefix, title, subtitle, body in
             await AppNotifications.shared.post(idPrefix: idPrefix, title: title, subtitle: subtitle, body: body)
         }
     ) {
         self.post = post
+        self.saved = saved
+        notificationState = saved?.data(forKey: Self.stateKey).flatMap { try? JSONDecoder().decode([String: NotificationState].self, from: $0) } ?? [:]
     }
 
     func evaluate(

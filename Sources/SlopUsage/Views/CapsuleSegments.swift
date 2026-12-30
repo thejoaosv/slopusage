@@ -27,7 +27,7 @@ struct CapsuleSegments<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .frame(height: height)
+        .frame(height: PanelMetrics.scaled(height))
         .background(Theme.controlFill, in: Capsule())
         .animation(reduceAnimations || selectsOnPress ? nil : Motion.navigation, value: selection)
     }
@@ -51,9 +51,9 @@ struct CapsuleSegments<Value: Hashable>: View {
             selection = value
         } label: {
             Text(label)
-                .font(.system(size: fontSize, weight: isSelected ? .medium : .regular))
+                .font(.panel(size: fontSize, weight: isSelected ? .medium : .regular))
                 .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                .frame(width: segmentWidth)
+                .frame(width: segmentWidth.map(PanelMetrics.scaled))
                 .frame(maxWidth: segmentWidth == nil ? .infinity : nil, maxHeight: .infinity)
                 .contentShape(Capsule())
         }

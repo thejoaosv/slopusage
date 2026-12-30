@@ -1,6 +1,6 @@
 import Foundation
 
-enum PaceMilestone: String, CaseIterable, Hashable, Sendable {
+enum PaceMilestone: String, CaseIterable, Hashable, Codable, Sendable {
     /// These keep their old raw values, so a saved switch stays on or off through the renames.
     case critical = "underTenPercent"
     case warning = "healthyToClose"
@@ -35,7 +35,7 @@ extension PaceMilestone {
     }
 }
 
-struct NotificationState: Equatable, Sendable {
+struct NotificationState: Codable, Equatable, Sendable {
     var resetsAt: Date?
     var firedMilestones: Set<PaceMilestone> = []
     /// On pace to run out before its reset, or spent, at the last reading with a pace.

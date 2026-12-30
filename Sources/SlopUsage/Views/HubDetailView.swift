@@ -48,7 +48,7 @@ struct HubDetailView: View {
                         title: "Remove Hub…",
                         question: String(localized: "Remove the Hub at \(hub.host)?"),
                         confirmation: "Remove Hub and ^[\(mirrored.count) Account](inflect: true)",
-                        message: "Its ^[\(mirrored.count) account](inflect: true) and its management key are deleted from this Mac. Nothing changes on the hub.",
+                        message: "Its ^[\(mirrored.count) account](inflect: true) and its management key are deleted from this device. Nothing changes on the hub.",
                         remove: removeHub
                     )
                 }

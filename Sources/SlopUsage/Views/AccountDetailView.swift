@@ -16,7 +16,16 @@ struct AccountDetailView: View {
     var body: some View {
         if let provider = layout.provider(id: providerID) {
             VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
-                if let host = provider.hubHost {
+                if provider.isFromMac {
+                    if let problem = dataStore.problem(for: providerID) { ProblemCard(message: problem) }
+                    metricsCard
+                    infoRow(icon: provider.icon, String(localized: "Signed in on your Mac"))
+                    #if os(iOS)
+                    if AddAccountChoice.all.contains(.provider(provider.kind)) {
+                        signInRow("Sign In on This iPhone…")
+                    }
+                    #endif
+                } else if let host = provider.hubHost {
                     metricsCard
                     enabledRow
                     infoRow(icon: CLIProxyHub.markID, String(localized: "Managed by \(host)"))
@@ -29,7 +38,7 @@ struct AccountDetailView: View {
                     if provider.isEnabled, account?.authMethod == .oauth,
                        account?.kind != .vercel || (checkedAccountID == providerID && keyAccountID != providerID),
                        problem != nil || keyAccountID == providerID {
-                        signInAgainRow
+                        signInRow("Sign In Again…")
                     }
                     metricsCard
                     enabledRow
@@ -44,7 +53,7 @@ struct AccountDetailView: View {
                             title: "Remove Account…",
                             question: String(localized: "Remove \(provider.fullName)?"),
                             confirmation: "Remove Account",
-                            message: "Its sign-in is deleted from this Mac. You can add the account again at any time.",
+                            message: "Its sign-in is deleted from this device. You can add the account again at any time.",
                             remove: removeAccount
                         )
                     }
@@ -154,12 +163,12 @@ struct AccountDetailView: View {
         .cardSurface()
     }
 
-    private var signInAgainRow: some View {
+    private func signInRow(_ title: LocalizedStringKey) -> some View {
         Button {
             popover.signingInAgainProviderID = providerID
             popover.isAddingAccount = true
         } label: {
-            Text("Sign In Again…")
+            Text(title)
                 .foregroundStyle(.tint)
                 .actionRowLabel()
         }
@@ -227,7 +236,7 @@ struct ProblemCard: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(Theme.notice)
         }
-        .font(.system(size: 13))
+        .font(.panel(size: 13))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .cardSurface()

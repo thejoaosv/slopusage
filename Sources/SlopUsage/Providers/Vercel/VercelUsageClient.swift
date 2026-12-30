@@ -77,7 +77,7 @@ struct VercelUsageClient: Sendable {
         } catch {
             try Task.checkCancellation()
             AppLog.warn(LogTag.auth("vercel"), "default team lookup failed: \(error.logDescription)")
-            throw LoginError.failed("SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again.")
+            throw LoginError.failed("SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again.")
         }
     }
 

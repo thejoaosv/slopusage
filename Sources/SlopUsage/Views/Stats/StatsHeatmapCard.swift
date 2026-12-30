@@ -40,7 +40,7 @@ struct StatsHeatmapCard: View {
     private var headerRow: some View {
         HStack(spacing: 8) {
             Text("Daily Heatmap")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.panel(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             if interactive, forcedMetric == nil {
@@ -54,7 +54,7 @@ struct StatsHeatmapCard: View {
                 .fixedSize()
             } else {
                 Text(verbatim: activeMetric.label)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.panel(size: 10.5, weight: .medium))
                     .foregroundStyle(.secondary)
             }
         }
@@ -63,17 +63,17 @@ struct StatsHeatmapCard: View {
     private func monthLabelsRow(weeks: [StatsHeatmapWeek]) -> some View {
         HStack(spacing: 3) {
             Color.clear
-                .frame(width: 11, height: 10)
+                .frame(width: PanelMetrics.scaled(11), height: PanelMetrics.scaled(10))
             ForEach(weeks) { week in
                 Text(verbatim: week.monthLabel ?? "")
-                    .font(.system(size: 8.5, weight: .medium))
+                    .font(.panel(size: 8.5, weight: .medium))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(height: 10)
+        .frame(height: PanelMetrics.scaled(10))
         .accessibilityHidden(true)
     }
 
@@ -82,9 +82,9 @@ struct StatsHeatmapCard: View {
             VStack(spacing: Self.cellSpacing) {
                 ForEach(0..<7, id: \.self) { row in
                     Text(verbatim: weekdayLabel(row))
-                        .font(.system(size: 8.5))
+                        .font(.panel(size: 8.5))
                         .foregroundStyle(.tertiary)
-                        .frame(width: 11, height: Self.cellHeight, alignment: .leading)
+                        .frame(width: PanelMetrics.scaled(11), height: Self.cellHeight, alignment: .leading)
                 }
             }
 
@@ -131,7 +131,7 @@ struct StatsHeatmapCard: View {
         }
     }
 
-    private static let cellHeight: CGFloat = 11.5
+    private static var cellHeight: CGFloat { PanelMetrics.scaled(11.5) }
     private static let cellSpacing: CGFloat = 2.5
 
     /// The day whose cell is at `point` in the grid, or nearest to it when `point` is in a gap.
@@ -146,19 +146,19 @@ struct StatsHeatmapCard: View {
     private func footerLegendRow(grid: StatsHeatmapGrid) -> some View {
         HStack(spacing: 4) {
             Text("Last 16 Weeks")
-                .font(.system(size: 9.5))
+                .font(.panel(size: 9.5))
                 .foregroundStyle(.tertiary)
             Spacer(minLength: 0)
             Text("Less")
-                .font(.system(size: 9.5))
+                .font(.panel(size: 9.5))
                 .foregroundStyle(.tertiary)
             ForEach(0...4, id: \.self) { level in
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
                     .fill(cellColor(level: level))
-                    .frame(width: 9, height: 9)
+                    .frame(width: PanelMetrics.scaled(9), height: PanelMetrics.scaled(9))
             }
             Text("More")
-                .font(.system(size: 9.5))
+                .font(.panel(size: 9.5))
                 .foregroundStyle(.tertiary)
         }
         .accessibilityElement(children: .ignore)
@@ -183,15 +183,14 @@ struct StatsHeatmapCard: View {
         }
     }
 
-    private var baseTint: Color {
-        switch activeMetric {
+    private func cellColor(level: Int) -> Color { Self.color(level: level, metric: activeMetric) }
+
+    static func color(level: Int, metric: StatsHeatmapMetric) -> Color {
+        let baseTint = switch metric {
         case .tokens: Color(nsColor: .systemGreen)
         case .spend: Theme.severityColor(.normal)
         }
-    }
-
-    private func cellColor(level: Int) -> Color {
-        switch level {
+        return switch level {
         case 0: Theme.meterTrack
         case 1: baseTint.opacity(0.28)
         case 2: baseTint.opacity(0.50)
@@ -210,15 +209,15 @@ struct StatsHeatmapDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(headline)
-                .font(.system(size: 10.5))
+                .font(.panel(size: 10.5))
                 .smoothTextChange(headline)
-                .frame(height: 13)
+                .frame(height: PanelMetrics.scaled(13))
             Text(verbatim: detail)
-                .font(.system(size: 9.5))
+                .font(.panel(size: 9.5))
                 .foregroundStyle(.secondary)
                 .truncationMode(.tail)
                 .smoothTextChange(detail)
-                .frame(height: 12)
+                .frame(height: PanelMetrics.scaled(12))
         }
         .monospacedDigit()
         .lineLimit(1)
@@ -229,7 +228,7 @@ struct StatsHeatmapDetail: View {
     private var headline: AttributedString {
         func part(_ text: String, weight: Font.Weight = .regular, color: Color = .primary) -> AttributedString {
             var part = AttributedString(text)
-            part.font = .system(size: 10.5, weight: weight)
+            part.font = .panel(size: 10.5, weight: weight)
             part.foregroundColor = color
             return part
         }

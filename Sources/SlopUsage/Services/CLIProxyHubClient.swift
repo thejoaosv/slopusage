@@ -90,7 +90,7 @@ struct CLIProxyHubClient: Sendable {
         let host = CLIProxyHub.host(of: url)
         guard CLIProxyHub.allowsKey(at: url) else {
             AppLog.error(LogTag.auth("cliproxy"), "\(host) is plain http outside this Mac, the local network, and Tailscale; not sending the management key")
-            throw ProviderError.unavailable("Use https for \(host). SlopUsage uses http only for a hub on this Mac, your local network, or Tailscale.")
+            throw ProviderError.unavailable("Use https for \(host). SlopUsage uses http only for a hub on this device, your local network, or Tailscale.")
         }
         let response: HTTPResponse
         do {
@@ -112,13 +112,21 @@ struct CLIProxyHubClient: Sendable {
         throw refusal.error(host: host, upstream: upstream)
     }
 
+    private static func localNetworkMessage(_ host: String) -> LocalizedStringResource {
+        #if os(macOS)
+        "macOS is keeping SlopUsage from the CLIProxyAPI hub at \(host). Allow SlopUsage under System Settings → Privacy & Security → Local Network."
+        #else
+        "iOS is keeping SlopUsage from the CLIProxyAPI hub at \(host). Allow SlopUsage under Settings → Privacy & Security → Local Network."
+        #endif
+    }
+
     /// A hub request that got no answer. URLSession reports a hub that macOS Local Network privacy keeps
     /// this Mac from as no internet connection, so only the network path's reason tells the two apart.
     static func unreachable(host: String, path: String, error: Error, pathReason: nw_path_unsatisfied_reason_t) -> ProviderError {
         if pathReason == nw_path_unsatisfied_reason_local_network_denied {
             AppLog.warn(LogTag.auth("cliproxy"), "\(host) \(path) unreachable: macOS denied SlopUsage Local Network access")
             return .unreachable(
-                "macOS is keeping SlopUsage from the CLIProxyAPI hub at \(host). Allow SlopUsage under System Settings → Privacy & Security → Local Network.",
+                Self.localNetworkMessage(host),
                 offline: true
             )
         }
@@ -175,7 +183,7 @@ enum HubRefusal: Equatable {
         case .keyRejected:
             return .unavailable("The CLIProxyAPI hub at \(host) rejected the management key. Replace it in Accounts.")
         case .banned:
-            return .unavailable("The CLIProxyAPI hub at \(host) blocked this Mac after too many wrong keys. Wait 30 minutes, then replace the management key in Accounts.")
+            return .unavailable("The CLIProxyAPI hub at \(host) blocked this device after too many wrong keys. Wait 30 minutes, then replace the management key in Accounts.")
         case .remoteManagementOff:
             return .unavailable("The CLIProxyAPI hub at \(host) only allows management from its own machine. Turn on allow-remote in its config.")
         case .managementOff:

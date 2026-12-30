@@ -184,7 +184,7 @@ final class VercelProviderTests: XCTestCase {
             (["team_side": false, "team_acme": false, "team_none": false],
              "Vercel denied access to one or more teams. Use an AI Gateway API key for your Token Pass team."),
             (["team_side": false, "team_acme": nil, "team_none": false],
-             "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again.")
+             "SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again.")
         ]
         for (passes, message) in cases {
             do {
@@ -356,7 +356,7 @@ final class VercelProviderTests: XCTestCase {
     }
 
     func testOnlyRefusalsSayDeniedAndOtherAnswersNeverHideALaterPass() async throws {
-        let unchecked = "SlopUsage couldn’t check every Vercel team for a Token Pass. Click Try Again or use an AI Gateway API key."
+        let unchecked = "SlopUsage couldn’t check every Vercel team for a Token Pass. Choose Try Again or use an AI Gateway API key."
         let denied = "Vercel denied access to one or more teams. Use an AI Gateway API key for your Token Pass team."
         for (status, message) in [(400, unchecked), (402, unchecked), (404, unchecked), (401, denied), (403, denied)] {
             for laterPass in [false, true] {

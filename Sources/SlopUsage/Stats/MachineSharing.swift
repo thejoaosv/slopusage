@@ -35,6 +35,7 @@ enum StatsScope: Hashable, RawRepresentable, Sendable {
 final class MachineSharing {
     static let enabledKey = "statsMachineSharingEnabled"
     static let leftOutKey = "statsMachinesLeftOut"
+    static let limitsKey = "phoneLimitsShared"
 
     private(set) var isEnabled: Bool
     private(set) var machines: [Machine] = []
@@ -42,6 +43,12 @@ final class MachineSharing {
     private(set) var isConnected = true
     /// The machines the user doesn't want in Stats, by `Machine.id`.
     private(set) var leftOut: Set<String>
+    /// Whether an iPhone also gets the accounts' limits.
+    private(set) var sharesLimits: Bool
+    /// This Mac's name on Tailscale, for an iPhone to connect to. Nil until it is known.
+    private(set) var ownHost: String?
+    /// The limits an iPhone gets, or nil when it gets none. Reads them again first when told to.
+    @ObservationIgnored var limits: (_ refreshing: Bool) -> Data? = { _ in nil }
     /// Installs the newest release on this Mac when another of the user's machines asks for it. False when
     /// this copy can't.
     @ObservationIgnored var installUpdate: () -> Bool = { false }
@@ -59,6 +66,7 @@ final class MachineSharing {
         self.directory = directory
         self.makeServer = makeServer
         isEnabled = defaults.bool(forKey: Self.enabledKey)
+        sharesLimits = defaults.bool(forKey: Self.limitsKey)
         leftOut = Set(defaults.stringArray(forKey: Self.leftOutKey) ?? [])
     }
 
@@ -72,6 +80,17 @@ final class MachineSharing {
             stop()
         }
         didChange()
+    }
+
+    /// An iPhone reaches this Mac through the same server as the other machines, so this turns sharing on too.
+    func setSharesLimits(_ shares: Bool) {
+        defaults.set(shares, forKey: Self.limitsKey)
+        sharesLimits = shares
+        if shares { setEnabled(true) }
+    }
+
+    func findOwnHost() async {
+        ownHost = await Task.detached(priority: .userInitiated) { Tailscale.status()?.own?.host }.value
     }
 
     /// Does nothing while sharing is off.
@@ -90,6 +109,8 @@ final class MachineSharing {
         machines = []
         isConnected = true
     }
+
+    var isRefreshing: Bool { refreshing != nil }
 
     /// Asks every machine again. The last known usage shows at once.
     func refresh() {

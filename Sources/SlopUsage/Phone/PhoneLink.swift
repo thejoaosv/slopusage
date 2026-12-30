@@ -1,0 +1,223 @@
+import Foundation
+import Observation
+
+/// An iPhone's link to one of the user's computers, over Tailscale. It names the others, and a Mac also gives
+/// the limits of its accounts. What it last said is kept, so the app opens with it.
+// shortcut: limits come from one Mac, let the link hold several when someone keeps different accounts on two.
+@MainActor
+@Observable
+final class PhoneLink {
+    enum State: String, Sendable {
+        case idle
+        case connected
+        /// It answers, but it is no Mac or doesn't share its limits. Its usage still counts in Stats.
+        case withoutLimits
+        case unreachable
+        /// It is signed in to Tailscale as someone else.
+        case refused
+        /// One of the two needs an update.
+        case incompatible
+    }
+
+    static let hostKey = "phoneLinkHost"
+    static let fetchedKey = "phoneLinkFetchedAt"
+    static let duplicatesKey = "phoneLinkDuplicates"
+
+    private(set) var host: String?
+    private(set) var state = State.idle
+    private(set) var limits: SharedLimits?
+    private(set) var fetchedAt: Date?
+    /// The Mac's accounts this iPhone signs in to itself, which show once, as the iPhone's own.
+    private(set) var duplicates: Set<String>
+    /// Called when the host, the accounts or their readings change.
+    @ObservationIgnored var didChange: () -> Void = {}
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let fetch: MachineDirectory.Fetch
+    @ObservationIgnored private let pollInterval: Duration
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private var running: (task: Task<Void, Never>, isForced: Bool)?
+    @ObservationIgnored private var askedAt = Date.distantPast
+    @ObservationIgnored private var forcedAt = Date.distantPast
+
+    init(
+        defaults: UserDefaults,
+        fileURL: URL = StatsStoragePaths.limitsURL(),
+        pollInterval: Duration = .seconds(1.5),
+        now: @escaping () -> Date = Date.init,
+        fetch: @escaping MachineDirectory.Fetch = MachineDirectory.download
+    ) {
+        self.defaults = defaults
+        self.fileURL = fileURL
+        self.pollInterval = pollInterval
+        self.now = now
+        self.fetch = fetch
+        host = defaults.string(forKey: Self.hostKey).flatMap(Self.host(in:))
+        fetchedAt = defaults.object(forKey: Self.fetchedKey) as? Date
+        duplicates = Set(defaults.stringArray(forKey: Self.duplicatesKey) ?? [])
+        if host != nil {
+            limits = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(SharedLimits.self, from: $0) }
+        }
+    }
+
+    /// The Mac's accounts to list.
+    var accounts: [SharedAccount] { limits?.accounts.elements.filter { !duplicates.contains($0.id) } ?? [] }
+
+    func account(_ id: String) -> SharedAccount? { limits?.accounts.elements.first { $0.id == id } }
+
+    /// The machine a user typed, or the one in a link a Mac shows as a QR code. Only names inside a Tailscale
+    /// network count, so a link can't send the iPhone anywhere else.
+    static func host(in text: String) -> String? {
+        var name = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let link = URLComponents(string: name), link.scheme == "slopusage" {
+            guard link.host == "connect", let host = link.queryItems?.first(where: { $0.name == "host" })?.value else { return nil }
+            name = host
+        }
+        if name.hasSuffix(".") { name.removeLast() }
+        let labels = name.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count >= 4, name.hasSuffix(".ts.net"), name.count <= 253,
+              labels.allSatisfy({ !$0.isEmpty && $0.count <= 63 && $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") } })
+        else { return nil }
+        return name
+    }
+
+    static func link(to host: String) -> URL { URL(string: "slopusage://connect?host=\(host)")! }
+
+    /// Links to `host` once it answers. A machine that can't be used changes nothing.
+    func connect(to host: String) async -> State {
+        let answer = await read(host, refreshing: false)
+        guard [.connected, .withoutLimits].contains(answer.state) else { return answer.state }
+        running?.task.cancel()
+        running = nil
+        self.host = host
+        defaults.set(host, forKey: Self.hostKey)
+        apply(answer)
+        if answer.limits == nil { keep(nil) }
+        didChange()
+        return answer.state
+    }
+
+    func disconnect() {
+        running?.task.cancel()
+        running = nil
+        host = nil
+        state = .idle
+        setDuplicates([])
+        for key in [Self.hostKey, Self.fetchedKey] { defaults.removeObject(forKey: key) }
+        fetchedAt = nil
+        keep(nil)
+        didChange()
+    }
+
+    func setDuplicates(_ ids: Set<String>) {
+        guard ids != duplicates else { return }
+        duplicates = ids
+        defaults.set(ids.sorted(), forKey: Self.duplicatesKey)
+    }
+
+    /// Asks for the limits, and with `forced` has the Mac read them again first. Every account's refresh calls
+    /// this, so calls at the same time share one answer.
+    func refresh(forced: Bool = false) async {
+        guard host != nil else { return }
+        if let running {
+            await running.task.value
+            if !forced || running.isForced { return }
+        }
+        guard now().timeIntervalSince(forced ? forcedAt : askedAt) > 10 else { return }
+        let task = Task { await ask(refreshing: forced) }
+        running = (task, forced)
+        await task.value
+        if running?.task == task { running = nil }
+    }
+
+    private func ask(refreshing: Bool) async {
+        guard let host else { return }
+        var answer = await read(host, refreshing: refreshing)
+        // The Mac answers at once and reads its accounts after, so follow it until they are in.
+        let deadline = ContinuousClock.now + .seconds(30)
+        while refreshing, answer.limits?.isRefreshing == true, ContinuousClock.now < deadline {
+            guard (try? await Task.sleep(for: pollInterval)) != nil else { return }
+            let next = await read(host, refreshing: false)
+            guard next.limits != nil else { break }
+            answer = next
+        }
+        guard !Task.isCancelled, self.host == host else { return }
+        askedAt = now()
+        if refreshing { forcedAt = askedAt }
+        let before = limits
+        apply(answer)
+        if limits != before { didChange() }
+    }
+
+    private func apply(_ answer: (state: State, limits: SharedLimits?)) {
+        state = answer.state
+        guard let limits = answer.limits else {
+            // It stopped sharing, so what it shared goes. A machine that is off keeps its last readings.
+            if answer.state == .withoutLimits, self.limits != nil { keep(nil) }
+            return
+        }
+        fetchedAt = now()
+        defaults.set(fetchedAt, forKey: Self.fetchedKey)
+        keep(limits)
+    }
+
+    private func keep(_ limits: SharedLimits?) {
+        self.limits = limits
+        do {
+            guard let limits else {
+                if FileManager.default.fileExists(atPath: fileURL.path) { try FileManager.default.removeItem(at: fileURL) }
+                return
+            }
+            try StatsStoragePaths.ensureParentDirectory(for: fileURL)
+            try JSONEncoder().encode(limits).write(to: fileURL, options: .atomic)
+        } catch {
+            AppLog.warn(.cache, "saving the Mac's limits failed: \(error.logDescription)")
+        }
+    }
+
+    private func read(_ host: String, refreshing: Bool) async -> (state: State, limits: SharedLimits?) {
+        guard let request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing) else { return (.unreachable, nil) }
+        guard let answer = await fetch(request) else { return (.unreachable, nil) }
+        switch answer.status {
+        case 200:
+            guard let limits = try? JSONDecoder().decode(SharedLimits.self, from: answer.body),
+                  limits.version == SharedLimits.currentVersion else { return (.incompatible, nil) }
+            return (.connected, limits)
+        case 501: return (.withoutLimits, nil)
+        // A version from before iPhones could ask.
+        case 400, 404: return (.incompatible, nil)
+        case 403: return (.refused, nil)
+        default: return (.unreachable, nil)
+        }
+    }
+
+    /// The user's computers, for `MachineDirectory`: from the linked one, or from any other when it is off.
+    static func network(hosts: [String], known: [Machine], fetch: @escaping MachineDirectory.Fetch) async -> Tailscale.Status? {
+        guard !hosts.isEmpty else { return nil }
+        // All at once: one that is off takes ten seconds to give up on.
+        let peers: [Tailscale.Peer]? = await withTaskGroup(of: [Tailscale.Peer]?.self) { group in
+            for host in hosts {
+                group.addTask {
+                    guard let request = MachineDirectory.request(host: host, path: MachineServer.machinesPath), let answer = await fetch(request),
+                          answer.status == 200 else { return nil }
+                    return try? JSONDecoder().decode([Tailscale.Peer].self, from: answer.body)
+                }
+            }
+            for await case let peers? in group {
+                group.cancelAll()
+                return peers
+            }
+            return nil
+        }
+        if let peers { return status(peers.filter { host(in: $0.host) != nil }) }
+        // Nobody can say who is on, so ask each one that was there before.
+        return status(known.compactMap { machine in
+            machine.host.map { Tailscale.Peer(id: machine.id, name: machine.name, host: $0, os: machine.os, isOnline: true) }
+        })
+    }
+
+    private static func status(_ peers: [Tailscale.Peer]) -> Tailscale.Status {
+        Tailscale.Status(address: "", userID: 0, isTagged: false, peers: peers)
+    }
+}

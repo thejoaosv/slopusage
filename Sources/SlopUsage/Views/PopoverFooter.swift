@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 
 struct PopoverFooter: View {
@@ -6,7 +8,9 @@ struct PopoverFooter: View {
     @Environment(PopoverState.self) private var popover
     @Environment(WidgetDataStore.self) private var dataStore
     @Environment(LayoutStore.self) private var layout
+    #if os(macOS)
     @Environment(UpdaterController.self) private var updater
+    #endif
     @Environment(\.colorScheme) private var colorScheme
     let screen: PopoverScreen
 
@@ -42,7 +46,7 @@ struct PopoverFooter: View {
                 EmptyView()
             }
         }
-        .frame(minHeight: 26)
+        .frame(minHeight: PanelMetrics.scaled(26))
         .padding(.horizontal, PanelMetrics.margin)
         .padding(.top, DashboardContentView.barGap)
         .padding(.bottom, PanelMetrics.margin)
@@ -83,11 +87,11 @@ struct PopoverFooter: View {
                     MotionAwareProgressView(controlSize: .mini)
                 } else {
                     Image(systemName: "arrow.down")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.panel(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                 }
             }
-            .frame(width: 26, height: 26)
+            .frame(width: PanelMetrics.scaled(26), height: PanelMetrics.scaled(26))
             .glassControl(in: Circle(), tint: updating ? nil : .accentColor)
             .contentShape(Circle())
         }
@@ -118,14 +122,14 @@ struct PopoverFooter: View {
                     .foregroundStyle(.white)
                     .opacity(editing ? 1 : 0)
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.panel(size: 12, weight: .medium))
             .fixedSize()
             .padding(.horizontal, 10)
             .opacity(customizes ? 1 : 0)
-            .frame(width: customizes ? nil : 26, height: 26)
+            .frame(width: customizes ? nil : PanelMetrics.scaled(26), height: PanelMetrics.scaled(26))
             .overlay {
-                Image(systemName: "doc.on.doc")
-                    .font(.system(size: 12, weight: .semibold))
+                Image(systemName: Clipboard.pictureSymbol)
+                    .font(.panel(size: 12, weight: .semibold))
                     .opacity(customizes ? 0 : 1)
             }
             .clipShape(Capsule())
@@ -140,8 +144,12 @@ struct PopoverFooter: View {
     private var tabActionLabel: Text {
         switch popover.dashboardTab {
         case .allUsage: popover.isCustomizing ? Text("Done") : Text("Customize")
+        #if os(macOS)
         case .stats: Text("Copy Stats Screenshot")
         case .priority: Text("Copy Priority Screenshot")
+        #else
+        case .stats, .priority: Text("Share Screenshot")
+        #endif
         }
     }
 
@@ -180,12 +188,14 @@ struct PopoverFooter: View {
             }
             .keyboardShortcut(",")
 
+            #if os(macOS)
             Divider()
 
             Button { updater.checkForUpdates() } label: {
                 Label("Check for Updates…", systemImage: "arrow.triangle.2.circlepath")
             }
             .disabled(!updater.canCheckForUpdates)
+            #endif
 
             Divider()
 
@@ -193,6 +203,7 @@ struct PopoverFooter: View {
                 Label("Report an Issue…", systemImage: "ladybug")
             }
 
+            #if os(macOS)
             Button { AboutPanel.present() } label: {
                 Label("About SlopUsage", systemImage: "info.circle")
             }
@@ -200,10 +211,11 @@ struct PopoverFooter: View {
                 Label("Quit SlopUsage", systemImage: "power")
             }
             .keyboardShortcut("q")
+            #endif
         } label: {
             Image(systemName: "gearshape")
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 26, height: 26)
+                .font(.panel(size: 13, weight: .semibold))
+                .frame(width: PanelMetrics.scaled(26), height: PanelMetrics.scaled(26))
                 .glassControl(in: Circle())
                 .contentShape(Circle())
         }
@@ -217,9 +229,9 @@ struct PopoverFooter: View {
     private var shareCopiedPill: some View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.panel(size: 11, weight: .semibold))
             Text(String(localized: "Copied to clipboard"))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.panel(size: 12, weight: .semibold))
         }
         .foregroundStyle(Theme.positive)
         .padding(.horizontal, 10)
@@ -232,9 +244,13 @@ struct PopoverFooter: View {
     /// The version over the refresh countdown, as 0.7 showed them.
     private var footerIdentity: some View {
         VStack(alignment: .leading, spacing: 0) {
+            #if os(macOS)
             Text("SlopUsage \(AppInfo.version)")
+            #else
+            PhoneLinkStatus()
+            #endif
             if !layout.displayGroups.isEmpty { nextUpdateButton }
-            #if SLOPUSAGE_DEVELOPMENT
+            #if SLOPUSAGE_DEVELOPMENT && os(macOS)
             DemoDataLabel()
             #endif
         }

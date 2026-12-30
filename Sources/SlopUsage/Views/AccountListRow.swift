@@ -19,7 +19,7 @@ struct AccountListRow<Grip: View>: View {
             }
             if !provider.isEnabled {
                 Text("Disabled")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.panel(size: 10, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
@@ -49,15 +49,15 @@ struct AccountsPageRow<Grip: View, Title: View>: View {
                 Spacer(minLength: 0)
             }
             .lineLimit(1)
-            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: PanelMetrics.scaled(22), alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { onOpen() }
 
             Button(action: onOpen) {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.panel(size: 12, weight: .semibold))
                     .foregroundStyle(.tertiary)
-                    .frame(width: 16, height: 16)
+                    .frame(width: PanelMetrics.scaled(16), height: PanelMetrics.scaled(16))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -71,9 +71,9 @@ struct AccountsPageRow<Grip: View, Title: View>: View {
 struct ReorderGrip: View {
     var body: some View {
         Image(systemName: "line.3.horizontal")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.panel(size: 12, weight: .semibold))
             .foregroundStyle(.tertiary)
-            .frame(width: 16, height: 22)
+            .frame(width: PanelMetrics.scaled(16), height: PanelMetrics.scaled(22))
             .contentShape(Rectangle())
     }
 }

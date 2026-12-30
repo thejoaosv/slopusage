@@ -9,9 +9,9 @@ struct DashboardBannerCard<Action: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.panel(size: 15, weight: .semibold))
                 .foregroundStyle(.secondary)
-                .frame(width: 20, height: 20)
+                .frame(width: PanelMetrics.scaled(20), height: PanelMetrics.scaled(20))
 
             VStack(alignment: .leading, spacing: 4) {
                 title

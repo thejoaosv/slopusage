@@ -73,7 +73,7 @@ logins turned off on the hub and files that aren't logins, such as `local-models
 | Can't reach the CLIProxyAPI hub at <host> | Start the hub. If it moved, **Change Address…** |
 | macOS is keeping SlopUsage from the CLIProxyAPI hub at <host> | Allow SlopUsage under **System Settings → Privacy & Security → Local Network** |
 | … rejected the management key | **Replace Management Key…** |
-| … blocked this Mac after too many wrong keys | Wait out the 30-minute ban, then replace the key |
+| … blocked this device after too many wrong keys | Wait out the 30-minute ban, then replace the key |
 | … only allows management from its own machine | Turn on `allow-remote` in the hub's config |
 | … has its management API turned off | Set a management key in the hub's config, or **Change Address…** |
 | … has no working sign-in for this login | Sign the login in again on the hub |

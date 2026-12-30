@@ -288,7 +288,7 @@ final class WidgetDataStore {
         store(snapshot, for: id)
     }
 
-    private func store(_ snapshot: ProviderSnapshot, for providerID: String) {
+    func store(_ snapshot: ProviderSnapshot, for providerID: String) {
         backoffs[providerID] = nil
         snapshots[providerID] = snapshot
         cache.save(snapshots)

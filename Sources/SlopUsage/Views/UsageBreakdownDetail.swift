@@ -13,7 +13,7 @@ struct UsageBreakdownDetail: View {
 
     @AppStorage(ModelFigure.key) private var figure = ModelFigure.cost
 
-    static let width: CGFloat = 288
+    static var width: CGFloat { PanelMetrics.scaled(288) }
     static let padding: CGFloat = 14
 
     var body: some View {
@@ -84,7 +84,7 @@ struct UsageBreakdownContent: View {
 
     private var title: some View {
         Text(breakdown.archivedTitle() ?? String(localized: breakdown.window.title))
-            .font(.system(size: 11, weight: .semibold))
+            .font(.panel(size: 11, weight: .semibold))
             .foregroundStyle(.secondary)
             .lineLimit(1)
     }
@@ -99,12 +99,12 @@ struct UsageBreakdownContent: View {
                     } animation: { _ in
                         .easeInOut(duration: 2.8)
                     }
-                    .frame(height: 56)
+                    .frame(height: PanelMetrics.scaled(56))
                     .accessibilityHidden(true)
                     .padding(.bottom, 12)
                 BalancedLines {
                     Text("\(provider.displayName) didn't report any data for this range.")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.panel(size: 13, weight: .semibold))
                         .multilineTextAlignment(.center)
                 }
             }
@@ -131,7 +131,7 @@ struct UsageBreakdownContent: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text("Top Models")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.panel(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
@@ -160,8 +160,8 @@ struct UsageBreakdownContent: View {
                                 .fixedSize()
                         }
                     }
-                    .font(.system(size: 12))
-                    .frame(minHeight: 18)
+                    .font(.panel(size: 12))
+                    .frame(minHeight: PanelMetrics.scaled(18))
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -176,19 +176,19 @@ private struct UsageSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.panel(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if let headline = figures.first {
                 Text(headline)
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.panel(size: 26, weight: .semibold))
                     .tracking(-0.5)
                     .monospacedDigit()
                     .lineLimit(1)
             }
             if figures.count > 1 {
                 Text(figures.dropFirst().joined(separator: " · "))
-                    .font(.system(size: 12))
+                    .font(.panel(size: 12))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -230,7 +230,7 @@ private struct TokenMix: View {
                 }
             }
         }
-        .frame(height: 6)
+        .frame(height: PanelMetrics.scaled(6))
         .clipShape(Capsule())
         .accessibilityHidden(true)
     }
@@ -240,7 +240,7 @@ private struct TokenMix: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(indices, id: \.self) { index in
                 HStack(spacing: 0) {
-                    Circle().fill(color(index)).frame(width: 6, height: 6)
+                    Circle().fill(color(index)).frame(width: PanelMetrics.scaled(6), height: PanelMetrics.scaled(6))
                         .padding(.trailing, 6)
                     Text(parts[index].title)
                         .foregroundStyle(.secondary)
@@ -251,7 +251,7 @@ private struct TokenMix: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(.system(size: 11))
+        .font(.panel(size: 11))
         .lineLimit(1)
         .fixedSize()
     }

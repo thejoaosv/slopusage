@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 
-# The three checks build the package in three configurations (debug, debug with the development sample
+# The checks build the package in three configurations (debug, debug with the development sample
 # data, release). They run one after another in a single job, because GitHub is often short of Mac
 # runners, and every extra job is one more that may never get one. A cached `.build` does not help:
 # SwiftPM recompiles every dependency after a restore anyway. So the job caches only the fetched
@@ -75,7 +75,11 @@ jobs:
           mkdir -p "$STRINGS_DIR"
           swift test -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS_DIR"
 
-      - name: Check translations
+      # The check also builds the iPhone app, which shares the catalog and most of the code.
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+
+      - name: Build the iPhone app and check translations
         run: script/sync_strings.sh --check --stringsdata "$STRINGS_DIR"
 
       # The next steps run even when one before them failed, so a single run reports every problem.

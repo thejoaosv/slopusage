@@ -40,6 +40,14 @@ struct DashboardProviderHeader: View {
     var showsGrip = false
     var onCopyScreenshot: (() -> Bool)?
 
+    private var copyLabel: String {
+        #if os(macOS)
+        String(localized: "Copy \(provider.displayName) Screenshot")
+        #else
+        String(localized: "Share \(provider.displayName) Screenshot")
+        #endif
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             Text(provider.displayName)
@@ -48,7 +56,7 @@ struct DashboardProviderHeader: View {
             Spacer(minLength: DashboardGrid.columnGap)
             if let onCopyScreenshot {
                 CopyFeedbackButton(
-                    accessibilityLabel: String(localized: "Copy \(provider.displayName) Screenshot"),
+                    accessibilityLabel: copyLabel,
                     isRevealed: isRevealed,
                     action: onCopyScreenshot
                 )
@@ -181,7 +189,7 @@ struct AccountStatus {
         } else if let notice {
             Button { onFix?() } label: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.panel(size: 10, weight: .semibold))
                     .foregroundStyle(Theme.notice)
             }
             .buttonStyle(.plain)
@@ -190,7 +198,7 @@ struct AccountStatus {
             .accessibilityLabel(notice)
         } else if let staleness {
             Image(systemName: "clock")
-                .font(.system(size: 10, weight: .medium))
+                .font(.panel(size: 10, weight: .medium))
                 .foregroundStyle(.tertiary)
                 .hoverTooltip(staleness)
                 .accessibilityLabel(staleness)

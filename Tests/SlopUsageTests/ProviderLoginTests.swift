@@ -57,7 +57,7 @@ final class ProviderLoginTests: XCTestCase {
                 )
                 XCTFail("signed in as \(result.label) without the profile that identifies the account (HTTP \(profile.statusCode))")
             } catch {
-                XCTAssertEqual(error.localizedDescription, "Claude didn’t return your profile. Click Try Again to sign in again.")
+                XCTAssertEqual(error.localizedDescription, "Claude didn’t return your profile. Choose Try Again to sign in again.")
             }
         }
     }

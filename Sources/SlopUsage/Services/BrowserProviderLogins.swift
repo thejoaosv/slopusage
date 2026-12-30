@@ -35,7 +35,7 @@ struct ClaudeLogin: ProviderLogin {
             info = try await http.get(ClaudeUsageClient.profileURL, bearer: token.accessToken).decoded(ClaudeProfileResponse.self)
         } catch {
             AppLog.error(LogTag.auth("claude"), "profile read failed after the token exchange: \(error.logDescription)")
-            throw LoginError.failed("Claude didn’t return your profile. Click Try Again to sign in again.")
+            throw LoginError.failed("Claude didn’t return your profile. Choose Try Again to sign in again.")
         }
         let identity = ClaudeAccountProfile.identity(accountUUID: info.account.uuid, organizationUUID: info.organization?.uuid)
         return (info.account.email ?? info.email ?? ProviderKind.claude.displayName, .oauth(token.tokens(extras: [OAuthTokens.identityKey: identity])))

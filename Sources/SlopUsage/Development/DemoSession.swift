@@ -37,6 +37,14 @@ final class DemoSession {
     }
 
     func populateStats(into stats: StatsStore, now: Date) {
+        let records = usage(now: now)
+        let sources = [StatsProvider.claude, .codex, .opencode, .antigravity, .copilot].map { provider in
+            StatsSourceReport(provider: provider, origin: .localLogs, scannedFiles: 12, records: records.count { $0.provider == provider })
+        }
+        stats.loadSynthetic(records: records, sources: sources)
+    }
+
+    func usage(now: Date) -> [StatsRecord] {
         var r = DemoRandom(seed: seed ^ 0x51A75)
         let calendar = Calendar.current
         var records: [StatsRecord] = []
@@ -77,10 +85,7 @@ final class DemoSession {
                 ))
             }
         }
-        let sources = [StatsProvider.claude, .codex, .opencode, .antigravity, .copilot].map { provider in
-            StatsSourceReport(provider: provider, origin: .localLogs, scannedFiles: 12, records: records.count { $0.provider == provider })
-        }
-        stats.loadSynthetic(records: records, sources: sources)
+        return records
     }
 
     func reshuffle() {

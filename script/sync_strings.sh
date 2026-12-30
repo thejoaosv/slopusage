@@ -4,13 +4,15 @@ set -euo pipefail
 # Syncs Sources/SlopUsage/Localizable.xcstrings with the strings the app's code asks to localize.
 # The compiler lists them while building; xcstringstool adds new keys and marks gone ones stale.
 #
+# The Mac app and the iPhone app share the catalog, so both are built for it.
+#
 # Usage: script/sync_strings.sh [--check] [--stringsdata DIR]
 #   --check            change nothing; fail when a sync would change the catalog, a key lacks Chinese,
 #                      a key is stale, a key was added by hand instead of found in the code, or a
 #                      translation's placeholders differ from its key's.
 #   --stringsdata DIR  read the strings a build already emitted into DIR (swift build -Xswiftc
 #                      -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc DIR)
-#                      instead of building again.
+#                      instead of building the Mac app again.
 # A key marked "Don't Translate" (shouldTranslate false) needs no Chinese.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -29,7 +31,7 @@ while [ $# -gt 0 ]; do
 done
 
 # The compiler names each file's strings after the file, so of two app files with one name, one's strings are lost.
-duplicates="$(find "$ROOT_DIR/Sources/SlopUsage" "$ROOT_DIR/Sources/SlopUsageApp" -name '*.swift' -exec basename {} \; | sort | uniq -d)"
+duplicates="$(find "$ROOT_DIR/Sources/SlopUsage" "$ROOT_DIR/Sources/SlopUsageApp" "$ROOT_DIR/iOS" -name '*.swift' -exec basename {} \; | sort | uniq -d)"
 if [ -n "$duplicates" ]; then
   echo "Swift files that share a name, so the string check would miss one; rename one of each:" >&2
   echo "$duplicates" >&2
@@ -43,14 +45,16 @@ if [ -z "$STRINGSDATA" ]; then
   swift build --product SlopUsage --scratch-path "$SCRATCH" \
     -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGSDATA"
 fi
+# Xcode always lists them.
+"$ROOT_DIR/script/build_ios.sh"
 
 # The compiler rewrites a file's strings only when it recompiles that file, so the folder keeps them
 # between runs. Use the app's own files that still exist; dependencies and tests emit strings too.
 sources=()
-for file in "$STRINGSDATA"/*.stringsdata; do
+for file in "$STRINGSDATA"/*.stringsdata "$ROOT_DIR"/.build/ios/Build/Intermediates.noindex/SlopUsage.build/*/*/Objects-normal/*/*.stringsdata; do
   source="$(jq -r .source "$file")"
   case "$source" in
-    "$ROOT_DIR"/Sources/SlopUsage/* | "$ROOT_DIR"/Sources/SlopUsageApp/*) [ -f "$source" ] && sources+=("$file") ;;
+    "$ROOT_DIR"/Sources/SlopUsage/* | "$ROOT_DIR"/Sources/SlopUsageApp/* | "$ROOT_DIR"/iOS/*) [ -f "$source" ] && sources+=("$file") ;;
   esac
 done
 [ ${#sources[@]} -gt 0 ] || { echo "no strings found in $STRINGSDATA" >&2; exit 1; }

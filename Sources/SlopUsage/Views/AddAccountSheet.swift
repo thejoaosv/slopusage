@@ -1,12 +1,14 @@
-import AppKit
 import SwiftUI
 
 struct AddAccountSheet: View {
     @State private var flow: AddAccountFlow
+    /// The provider to add an account of, past the list of them.
+    private let kind: ProviderKind?
     @Environment(\.dismiss) private var dismiss
 
-    init(flow: AddAccountFlow) {
+    init(flow: AddAccountFlow, kind: ProviderKind? = nil) {
         _flow = State(initialValue: flow)
+        self.kind = kind
     }
 
     var body: some View {
@@ -25,7 +27,12 @@ struct AddAccountSheet: View {
                 ProviderChoiceStep(flow: flow, cancel: { dismiss() })
             }
         }
+        #if os(macOS)
         .frame(width: 300)
+        #else
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.panelBody)
+        #endif
         // The browser the sign-in opens takes the keyboard, and AppKit then draws the sheet's controls
         // inactive: a grey default button. The sheet belongs to a menu-bar panel, where that state
         // means nothing, so its controls always draw active and the primary button keeps its accent.
@@ -34,11 +41,17 @@ struct AddAccountSheet: View {
         // window: without activation its fields never receive typing. A process that may not be
         // activated (the test suite) has nothing to gain and would take the keyboard from its owner.
         .onAppear {
+            #if os(macOS)
             if NSApp.activationPolicy() != .prohibited { NSApp.activate(ignoringOtherApps: true) }
+            #endif
+            if let kind { flow.choose(kind) }
             flow.startSigningInAgain()
         }
         .onDisappear { flow.cancel() }
         .onChange(of: flow.isFinished) { _, isFinished in
+            #if os(iOS)
+            if isFinished { SignInBrowser.close() }
+            #endif
             if isFinished { dismiss() }
         }
     }
@@ -107,9 +120,34 @@ private struct ChoiceList<Item: Hashable, Label: View>: View {
     let choose: (Item) -> Void
     @ViewBuilder let label: (Item) -> Label
     @FocusState private var isFocused: Bool
+    #if os(macOS)
     private let rowHeight: CGFloat = 28
+    #endif
 
     var body: some View {
+        #if os(iOS)
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(items, id: \.self) { item in
+                    Button { choose(item) } label: {
+                        HStack(spacing: 10) {
+                            label(item)
+                            Spacer()
+                            Image(systemName: "chevron.forward")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .foregroundStyle(.primary)
+                        .actionRowLabel()
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .cardSurface()
+            .padding(.horizontal, 20)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        #else
         List(items, id: \.self, selection: $selection) { item in
             HStack(spacing: 10) {
                 label(item)
@@ -135,6 +173,7 @@ private struct ChoiceList<Item: Hashable, Label: View>: View {
             if let item = items.first { choose(item) }
         })
         .onAppear { isFocused = true }
+        #endif
     }
 }
 
@@ -234,8 +273,8 @@ private struct BrowserSignInStep: View {
             return SheetAction(title: String(localized: "Change Domain")) { flow.changeDomain() }
         }
         return switch flow.prompt {
-        case .browser(let url, _): SheetAction(title: String(localized: "Copy Link")) { copy(url.absoluteString) }
-        case .deviceCode(let userCode, _): SheetAction(title: String(localized: "Copy Code")) { copy(userCode) }
+        case .browser(let url, _): SheetAction(title: String(localized: "Copy Link")) { Clipboard.copy(url.absoluteString) }
+        case .deviceCode(let userCode, _): SheetAction(title: String(localized: "Copy Code")) { Clipboard.copy(userCode) }
         case nil: SheetAction(title: String(localized: "Copy Link"), isDisabled: true) {}
         }
     }
@@ -431,7 +470,7 @@ private struct CloseButton: View {
         Button(action: action) {
             Image(systemName: "xmark.circle.fill")
                 .symbolRenderingMode(.hierarchical)
-                .font(.system(size: 17))
+                .font(.panel(size: 17))
                 .foregroundStyle(.secondary)
         }
         .buttonStyle(.plain)
@@ -471,11 +510,4 @@ struct ErrorText: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: alignment)
     }
-}
-
-@MainActor
-private func copy(_ string: String) {
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-    pasteboard.setString(string, forType: .string)
 }

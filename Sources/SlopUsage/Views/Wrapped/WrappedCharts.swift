@@ -204,6 +204,8 @@ struct ModelStrips: View {
     let report: WrappedReport
     let look: WrappedLook
     let isShown: Bool
+    @Environment(\.wrappedCanvas) private var canvas
+    private var nameWidth: CGFloat { canvas.isPortrait ? 128 : 160 }
 
     var body: some View {
         let length = (StatsCalendar.daysBetween(report.firstDay, and: report.lastDay) ?? 0) + 1
@@ -218,7 +220,7 @@ struct ModelStrips: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
-                    .frame(width: 160, alignment: .leading)
+                    .frame(width: nameWidth, alignment: .leading)
                     Text(verbatim: model.days.count.formatted())
                         .font(.system(size: 15, weight: .bold))
                         .monospacedDigit()
@@ -250,7 +252,7 @@ struct ModelStrips: View {
             }
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(look.dim)
-            .padding(.leading, 222)
+            .padding(.leading, nameWidth + 62)
         }
     }
 }
@@ -267,6 +269,7 @@ struct RankedBars: View {
     let rows: [Row]
     let look: WrappedLook
     let isShown: Bool
+    @Environment(\.wrappedCanvas) private var canvas
 
     var body: some View {
         let most = max(rows.map(\.value).max() ?? 1, .leastNonzeroMagnitude)
@@ -280,7 +283,7 @@ struct RankedBars: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
-                    .frame(width: 180, alignment: .leading)
+                    .frame(width: canvas.isPortrait ? 140 : 180, alignment: .leading)
                     GeometryReader { space in
                         HStack(spacing: 12) {
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -348,11 +351,12 @@ struct HourDial: View {
     }
 }
 
-/// Every day of the year, a week per column, with the longest streak lit.
+/// Every day of the year, a week per column, with the longest streak lit. Upright, the year takes two halves.
 struct YearGrid: View {
     let report: WrappedReport
     let look: WrappedLook
     let isShown: Bool
+    @Environment(\.wrappedCanvas) private var canvas
 
     var body: some View {
         let first = "\(report.year)-01-01"
@@ -360,7 +364,9 @@ struct YearGrid: View {
         let lead = StatsCalendar.mondayBasedWeekday(for: first) ?? 0
         let active = Set(report.stats.allTimeDaily.filter { $0.tokens > 0 }.map(\.day))
         let streak = (report.stats.streak.longestStartDay ?? "")...(report.stats.streak.longestEndDay ?? "")
-        let columns = (lead + length + 6) / 7
+        let halves = canvas.isPortrait ? 2 : 1
+        let columns = ((lead + length + 6) / 7 + halves - 1) / halves
+        let halfHeight = 9.4
         VStack(alignment: .leading, spacing: 8) {
             Canvas { context, size in
                 let step = size.width / CGFloat(columns)
@@ -368,21 +374,23 @@ struct YearGrid: View {
                     guard let day = StatsCalendar.addDays(offset, to: first) else { continue }
                     let slot = lead + offset
                     let isStreak = streak.contains(day)
-                    let square = CGRect(x: CGFloat(slot / 7) * step, y: CGFloat(slot % 7) * step, width: step - 3, height: step - 3)
+                    let y = CGFloat(slot / 7 / columns) * halfHeight * step
+                    let square = CGRect(x: CGFloat(slot / 7 % columns) * step, y: y + CGFloat(slot % 7) * step, width: step - 3, height: step - 3)
                     context.fill(
                         Path(roundedRect: square, cornerRadius: 4),
                         with: .color(isStreak ? look.accent : look.ink.opacity(active.contains(day) ? 0.5 : 0.13))
                     )
-                    if day.hasSuffix("-01") {
+                    // A month that starts mid-week is named over its first whole one, which can fall off the row's end.
+                    if day.hasSuffix("-01"), (slot + 6) / 7 / columns == slot / 7 / columns {
                         let month = StatsCalendar.parseDay(day)?.formatted(Date.FormatStyle(timeZone: .gmt).month(.abbreviated)) ?? ""
                         context.draw(
                             Text(verbatim: month).font(.system(size: 12, weight: .semibold)).foregroundStyle(look.dim),
-                            at: CGPoint(x: CGFloat((slot + 6) / 7) * step, y: 7 * step + 6), anchor: .topLeading
+                            at: CGPoint(x: CGFloat((slot + 6) / 7 % columns) * step, y: y + 7 * step + 6), anchor: .topLeading
                         )
                     }
                 }
             }
-            .aspectRatio(CGFloat(columns) / 8.4, contentMode: .fit)
+            .aspectRatio(CGFloat(columns) / (8.4 + halfHeight * CGFloat(halves - 1)), contentMode: .fit)
             .mask(alignment: .leading) {
                 GeometryReader { Rectangle().frame(width: isShown ? $0.size.width : 0) }
             }

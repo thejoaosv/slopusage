@@ -16,12 +16,16 @@ final class AppContainer {
     let hideFromScreenShare: HideFromScreenShareSetting
     let hubs: CLIProxyHubSync
     private(set) var isRefreshingNow = false
+    @ObservationIgnored private(set) var isReadingAccounts = false
     @ObservationIgnored private let makeRuntimes: RuntimeFactory
+    @ObservationIgnored let identities = AccountIdentities()
+    /// Runs as the accounts are read, with whether the user asked. An iPhone asks its Mac here.
+    @ObservationIgnored var willRefresh: (_ forced: Bool) async -> Void = { _ in }
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let claudeSessions: ClaudeSessions
-    @ObservationIgnored private let quotaNotifications = QuotaNotificationEvaluator()
+    @ObservationIgnored private let quotaNotifications: QuotaNotificationEvaluator
     #if SLOPUSAGE_DEVELOPMENT
     @ObservationIgnored var demo: DemoSession?
     #endif
@@ -31,10 +35,16 @@ final class AppContainer {
         defaults: UserDefaults = .standard,
         http: any HTTPClient = URLSessionHTTPClient(),
         sharing: MachineSharing? = nil,
-        runtimeFactory: RuntimeFactory? = nil
+        runtimeFactory: RuntimeFactory? = nil,
+        moreRuntimes: @escaping @MainActor ([any ProviderRuntime]) -> [any ProviderRuntime] = { _ in [] }
     ) {
         self.accounts = accounts
         self.defaults = defaults
+        #if os(macOS)
+        self.quotaNotifications = QuotaNotificationEvaluator()
+        #else
+        self.quotaNotifications = QuotaNotificationEvaluator(saved: defaults)
+        #endif
         self.hideFromScreenShare = HideFromScreenShareSetting(defaults: defaults)
         let claudeSessions = ClaudeSessions(defaults: defaults)
         self.claudeSessions = claudeSessions
@@ -47,7 +57,7 @@ final class AppContainer {
             guard let response = try? await http.get(ReleaseVersion.latestURL), response.isSuccess else { return nil }
             return ReleaseVersion.parse(response.body)
         }
-        let makeRuntimes: RuntimeFactory = runtimeFactory ?? { currentAccounts, existing in
+        let ownRuntimes: RuntimeFactory = runtimeFactory ?? { currentAccounts, existing in
             ProviderCatalog.make(
                 accounts: currentAccounts, vault: accounts.credentialVault, hubKeys: accounts.hubKeys, http: http, hubGate: hubGate,
                 hubLoginMissing: { await hubs.relist($0) },
@@ -58,6 +68,7 @@ final class AppContainer {
                 reusing: existing.compactMap { $0 as? AccountProviderRuntime }
             )
         }
+        let makeRuntimes: RuntimeFactory = { ownRuntimes($0, $1) + moreRuntimes($1) }
         self.makeRuntimes = makeRuntimes
         let providers = makeRuntimes(accounts.accounts, [])
         let registry = WidgetRegistry.from(providers)
@@ -67,6 +78,7 @@ final class AppContainer {
         self.dataStore = dataStore
         self.renaming = AccountRenameStore(accounts: accounts)
         accounts.didChange = { [weak self] in self?.syncAccounts() }
+        stats.sharing.limits = { [weak self] in self?.sharedLimits(refreshing: $0) }
     }
 
     deinit {
@@ -137,6 +149,7 @@ final class AppContainer {
             }
             // A read can renew the sign-in, so what's saved is what the read ended on.
             try accounts.replaceCredential(provisional.load(account.id) ?? credential, for: account.id)
+            identities.forget(account.id)
             replacement.adopt(accounts.credentialVault)
             replacement.account = runtime.account // The account may have been renamed during the read.
             replacement.onHistoryRead = { [weak stats] kind, accountID, history in
@@ -167,9 +180,20 @@ final class AppContainer {
         guard !isRefreshingNow else { return }
         isRefreshingNow = true
         defer { isRefreshingNow = false }
+        await refreshLimits()
+        await stats.refresh(force: true)
+    }
+
+    /// The accounts alone, which is what an iPhone asks its Mac for.
+    func refreshLimits() async {
+        guard !isReadingAccounts else { return }
+        isReadingAccounts = true
+        defer { isReadingAccounts = false }
+        // Beside the accounts, which need no Mac and don't wait for one that is off.
+        let asking = Task { await willRefresh(true) }
         await hubs.syncDue(maxAge: 0)
         await dataStore.refreshAll(force: true)
-        await stats.refresh(force: true)
+        await asking.value
     }
 
     /// Opens Machines, which shows how each update goes. While one runs, that is all it does.
@@ -181,18 +205,13 @@ final class AppContainer {
     func startRefreshing() {
         guard refreshTask == nil else { return }
         // The loop holds what it reads, never the container, so releasing the container ends it.
-        refreshTask = Task { [hubs, dataStore, stats, quotaNotifications, layout, defaults] in
+        refreshTask = Task { [weak self, hubs, dataStore, stats] in
             while !Task.isCancelled {
+                Task { await self?.willRefresh(false) }
                 await hubs.syncDue()
                 await dataStore.refreshAll()
                 stats.refreshIfNeeded()
-                await quotaNotifications.evaluate(
-                    layout.visibleDescriptors,
-                    data: dataStore.data(for:),
-                    isOn: { defaults.bool(forKey: $0.settingKey) },
-                    now: Date(),
-                    providerName: { id in layout.provider(id: id)?.fullName ?? id }
-                )
+                await self?.sendAlerts()
                 let next = ContinuousClock.now + .seconds(RefreshSetting.interval)
                 try? await Task.sleep(until: next - .seconds(RefreshSetting.interval / 2), clock: .continuous)
                 guard !Task.isCancelled else { return }
@@ -202,7 +221,17 @@ final class AppContainer {
         }
     }
 
-    private func syncAccounts() {
+    func sendAlerts() async {
+        await quotaNotifications.evaluate(
+            layout.visibleDescriptors,
+            data: dataStore.data(for:),
+            isOn: { defaults.bool(forKey: $0.settingKey) },
+            now: Date(),
+            providerName: { id in layout.provider(id: id)?.fullName ?? id }
+        )
+    }
+
+    func syncAccounts() {
         let previous = dataStore.providersByID
         let wasEnabled = Set(previous.filter(\.value.provider.isEnabled).keys)
         let providers = makeRuntimes(accounts.accounts, Array(previous.values))

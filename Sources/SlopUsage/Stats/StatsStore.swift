@@ -28,6 +28,8 @@ final class StatsStore {
     @ObservationIgnored private var condensedLocalRecords: [StatsRecord]?
     @ObservationIgnored private var latestLocalSources: [StatsSourceReport] = []
     @ObservationIgnored private var latestAPIHistory: [PersistedAPIDay] = []
+    /// What the user's Mac recorded, on an iPhone, and the iPhone's own accounts it covers.
+    @ObservationIgnored private var macAPIHistory: (days: [PersistedAPIDay], covering: Set<String>) = ([], [])
     @ObservationIgnored private var latestRateTable: ModelRateTable = .bundled
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var isUsingSyntheticRecords = false
@@ -113,8 +115,10 @@ final class StatsStore {
                     let scans = settings.bool(forKey: Self.localScanningEnabledKey, default: true)
                     source.publish(scans ? await scanner.scanAll().records : [])
                 }
-            }, version: AppInfo.version) { [weak sharing] in
+            }, version: AppInfo.version, limits: { [weak sharing] refreshing in
                 // The server answers on its own thread.
+                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.limits(refreshing) } }
+            }) { [weak sharing] in
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.installUpdate() ?? false } }
             }
         }
@@ -130,6 +134,17 @@ final class StatsStore {
             latestAPIHistory = await apiHistoryStore.allEntries()
             recomputeSnapshot()
         }
+    }
+
+    /// The daily usage the providers reported, wherever it was recorded.
+    var apiHistory: [PersistedAPIDay] {
+        macAPIHistory.days + latestAPIHistory.filter { !macAPIHistory.covering.contains($0.accountID) }
+    }
+
+    func setMacAPIHistory(_ days: [PersistedAPIDay], covering accountIDs: Set<String>) {
+        guard !isUsingSyntheticRecords, days != macAPIHistory.days || accountIDs != macAPIHistory.covering else { return }
+        macAPIHistory = (days, accountIDs)
+        recomputeSnapshot()
     }
 
     /// Triggers a scan if stale or forced. Safe to call when the Stats tab appears or on ⌘R.
@@ -200,26 +215,32 @@ final class StatsStore {
 
     /// The year over all machines, whichever scope the Stats tab shows. Nil when it has nothing to tell.
     func wrapped(year: Int) async -> WrappedReport? {
-        let (local, condensed, history, rates) = (latestLocalRecords, condensedLocalRecords, latestAPIHistory, latestRateTable)
+        let (local, condensed, history, rates) = (latestLocalRecords, condensedLocalRecords, apiHistory, latestRateTable)
         let others = otherMachines
         let (now, calendar) = (now(), calendar)
         let thisMac = String(localized: "This Mac")
         return await Task.detached(priority: .userInitiated) {
             // Condensed like the other machines' usage, so a chat that is on two of them counts once.
             let mine = condensed ?? MachineUsage(records: local).statsRecords
+            // An iPhone runs no agents, so it isn't one of the machines.
+            let usage = mine.isEmpty ? [] : [WrappedReport.Usage(name: thisMac, os: "macOS", records: mine)]
             return WrappedReport.make(
                 year: year,
-                usages: [WrappedReport.Usage(name: thisMac, os: "macOS", records: mine)]
-                    + others.map { WrappedReport.Usage(name: $0.name, os: $0.os, records: $0.usage?.statsRecords ?? []) },
+                usages: usage + others.map { WrappedReport.Usage(name: $0.name, os: $0.os, records: $0.usage?.statsRecords ?? []) },
                 apiHistory: history, rates: rates, now: now, calendar: calendar
             )
         }.value
     }
 
-    private func recomputeSnapshot() {
+    private func recomputeSnapshot() { snapshot = makeSnapshot(of: scope, range: selectedRange) }
+
+    /// Everything there is, whichever machine and range the Stats tab shows.
+    func fullSnapshot() -> StatsSnapshot { makeSnapshot(of: .allMachines, range: .allTime) }
+
+    private func makeSnapshot(of scope: StatsScope, range: StatsTimeRange) -> StatsSnapshot {
         var records = latestLocalRecords
         var sources = latestLocalSources
-        var apiHistory = latestAPIHistory
+        var apiHistory = apiHistory
         let shown = switch scope {
         case .allMachines: otherMachines
         case .thisMac: [Machine]()
@@ -242,12 +263,12 @@ final class StatsStore {
                 apiHistory = []
             }
         }
-        snapshot = StatsAggregator.aggregate(
+        return StatsAggregator.aggregate(
             localRecords: records,
             apiHistory: apiHistory,
             sources: sources,
             rates: latestRateTable,
-            range: selectedRange,
+            range: range,
             now: now(),
             calendar: calendar
         )

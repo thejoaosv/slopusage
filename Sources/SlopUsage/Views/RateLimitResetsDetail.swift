@@ -25,7 +25,7 @@ struct RateLimitResetsDetail: View {
     /// Kinds a claim has shown need no reset right now; their rows' Use stays disabled.
     @State private var nothingToReset: Set<ResetKind> = []
 
-    private static let width: CGFloat = 250
+    private static var width: CGFloat { PanelMetrics.scaled(250) }
 
     private var claimInProgress: Bool { confirming != nil || claiming != nil }
 
@@ -71,7 +71,7 @@ struct RateLimitResetsDetail: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "clock.badge.xmark")
-                .font(.system(size: 20))
+                .font(.panel(size: 20))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text("You have no rate limit resets")
@@ -86,14 +86,14 @@ struct RateLimitResetsDetail: View {
     private func unknownExpiriesState(_ count: Int) -> some View {
         VStack(spacing: 8) {
             Image(systemName: "clock.badge.questionmark")
-                .font(.system(size: 20))
+                .font(.panel(size: 20))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text("\(count) available")
                 .font(.callout)
                 .foregroundStyle(.primary)
             Text("Expiry times unavailable")
-                .font(.system(size: 11))
+                .font(.panel(size: 11))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -133,17 +133,17 @@ struct RateLimitResetsDetail: View {
                 Rectangle().fill(.quaternary).frame(width: 1.5).frame(maxHeight: .infinity)
                     .opacity(isLast ? 0 : 1)
             }
-            numberedDot(entry).padding(.top, dotCenterY - 9)
+            numberedDot(entry).padding(.top, dotCenterY - PanelMetrics.scaled(9))
         }
-        .frame(width: 18)
+        .frame(width: PanelMetrics.scaled(18))
         .accessibilityHidden(true)
     }
 
     private func numberedDot(_ entry: Entry) -> some View {
         ZStack {
-            Circle().fill(Theme.severityColor(entry.severity)).frame(width: 18, height: 18)
+            Circle().fill(Theme.severityColor(entry.severity)).frame(width: PanelMetrics.scaled(18), height: PanelMetrics.scaled(18))
             Text("\(entry.number)")
-                .font(.system(size: 11, weight: .medium))
+                .font(.panel(size: 11, weight: .medium))
                 .foregroundStyle(.white)
         }
     }
@@ -166,7 +166,7 @@ struct RateLimitResetsDetail: View {
 
     /// A node is two lines: the kind and countdown, then the expiry. The dot sits on the first line.
     private let nodeTopPadding: CGFloat = 5
-    private let firstLineHeight: CGFloat = 20
+    private var firstLineHeight: CGFloat { PanelMetrics.scaled(20) }
     private var firstLineCenterY: CGFloat { nodeTopPadding + firstLineHeight / 2 }
     private let confirmCardPadding: CGFloat = 10
 
@@ -185,10 +185,10 @@ struct RateLimitResetsDetail: View {
                     }
                     .frame(height: firstLineHeight)
                     Text(entry.expiry)
-                        .font(.system(size: 11))
+                        .font(.panel(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .frame(height: 15)
+                        .frame(height: PanelMetrics.scaled(15))
                 }
                 .padding(.top, nodeTopPadding)
                 .padding(.bottom, 7)
@@ -242,7 +242,7 @@ struct RateLimitResetsDetail: View {
                 .font(.callout.weight(.medium))
                 .foregroundStyle(.primary)
             Text(entry.item?.confirmDetail ?? String(localized: "Immediately reset your usage limits. This can't be undone."))
-                .font(.system(size: 11))
+                .font(.panel(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
@@ -279,7 +279,7 @@ struct RateLimitResetsDetail: View {
     private func bannerView(_ banner: Banner) -> some View {
         HStack(spacing: 8) {
             Image(systemName: banner.icon)
-                .font(.system(size: 14))
+                .font(.panel(size: 14))
                 .foregroundStyle(banner.tint)
                 .accessibilityHidden(true)
             Text(banner.text)

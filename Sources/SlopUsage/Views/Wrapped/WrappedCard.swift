@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -117,14 +119,18 @@ struct WrappedCard: View {
 struct WrappedFinale: View {
     let report: WrappedReport
     @State private var isCopied = false
+    @Environment(\.wrappedCanvas) private var canvas
 
     var body: some View {
         let look = WrappedLook.cover
-        VStack(alignment: .leading, spacing: 16) {
+        // The card keeps its size, so the picture is the same from every device; an iPhone shows it smaller.
+        let scale = canvas.isPortrait ? (canvas.size.width - 40) / WrappedCard.size.width : 1
+        VStack(alignment: .leading, spacing: canvas.isPortrait ? 28 : 16) {
             HStack(alignment: .bottom) {
                 Text("See you next year.")
-                    .font(.system(size: 38, weight: .bold))
+                    .font(.system(size: canvas.isPortrait ? 48 : 38, weight: .bold))
                     .tracking(-1.5)
+                #if os(macOS)
                 Spacer()
                 Button {
                     isCopied = ShareCardRenderer.copy(WrappedCard(report: report), named: "wrapped")
@@ -132,18 +138,27 @@ struct WrappedFinale: View {
                     Label(isCopied ? String(localized: "Copied") : String(localized: "Copy Image"), systemImage: isCopied ? "checkmark" : "doc.on.doc")
                 }
                 Button(action: save) { Label("Save Image…", systemImage: "square.and.arrow.down") }
+                #endif
             }
-            .buttonStyle(WrappedButtonStyle(look: look))
             WrappedCard(report: report)
                 .compositingGroup()
+                .scaleEffect(scale)
+                .frame(width: WrappedCard.size.width * scale, height: WrappedCard.size.height * scale)
                 .shadow(color: .black.opacity(0.28), radius: 22, y: 12)
+            #if os(iOS)
+            Button { ShareCardRenderer.copy(WrappedCard(report: report), named: "SlopUsage Wrapped \(report.year)") } label: {
+                Label("Share Image", systemImage: "square.and.arrow.up")
+            }
+            #endif
         }
+        .buttonStyle(WrappedButtonStyle(look: look))
         .foregroundStyle(look.ink)
-        .frame(width: WrappedCard.size.width)
-        .padding(.top, 48)
+        .frame(width: WrappedCard.size.width * scale, alignment: .leading)
+        .padding(.top, canvas.isPortrait ? canvas.top + 100 : 48)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
+    #if os(macOS)
     private func save() {
         guard let png = ShareCardRenderer.png(for: WrappedCard(report: report)) else {
             AppLog.error(.lifecycle, "failed to render the Wrapped card")
@@ -163,4 +178,5 @@ struct WrappedFinale: View {
             }
         }
     }
+    #endif
 }

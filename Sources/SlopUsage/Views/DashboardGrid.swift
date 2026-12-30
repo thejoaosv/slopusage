@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 
 enum DashboardGrid {
@@ -10,12 +12,13 @@ enum DashboardGrid {
     static let accountSpacing: CGFloat = 8
     static let captionGap: CGFloat = 4
     static let columnGap: CGFloat = 8
-    static let rowHeight: CGFloat = 22
-    static let levelHeight: CGFloat = 9
-    static let labelWidth: CGFloat = 90
-    static let valueWidth: CGFloat = 52
+    static var rowHeight: CGFloat { PanelMetrics.scaled(22) }
+    static var levelHeight: CGFloat { PanelMetrics.scaled(9) }
+    static var labelWidth: CGFloat { PanelMetrics.scaled(90) }
+    static var valueWidth: CGFloat { PanelMetrics.scaled(52) }
     /// Fits the widest countdown in the app's language: 56pt in English, wider for longer translations.
-    static let resetWidth: CGFloat = {
+    static var resetWidth: CGFloat { PanelMetrics.scaled(unscaledResetWidth) }
+    private static let unscaledResetWidth: CGFloat = {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         let countdowns: [String] = [
             String(localized: "\(11)mo") + " " + String(localized: "\(29)d"),
@@ -25,16 +28,21 @@ enum DashboardGrid {
         let widths: [CGFloat] = countdowns.map { ($0 as NSString).size(withAttributes: [.font: font]).width }
         return max(56, (widths.max() ?? 0).rounded(.up))
     }()
-    static let clockResetWidth: CGFloat = 80
+    static var clockResetWidth: CGFloat { PanelMetrics.scaled(80) }
 
-    static let headerFont: Font = .system(size: 15, weight: .semibold)
-    static let planFont: Font = .system(size: 10, weight: .medium)
+    static var headerFont: Font { .panel(size: 15, weight: .semibold) }
+    static var planFont: Font { .panel(size: 10, weight: .medium) }
     static var planNSFont: NSFont { .systemFont(ofSize: 11) }
     static let planPadding: CGFloat = 5
-    static let captionFont: Font = .system(size: 11, weight: .semibold)
+    static var captionFont: Font { .panel(size: 11, weight: .semibold) }
 
-    static let headerHeight: CGFloat = 24
-    static let captionHeight = NSLayoutManager().defaultLineHeight(for: planNSFont).rounded(.up)
+    static var headerHeight: CGFloat { PanelMetrics.scaled(24) }
+    static var captionHeight: CGFloat { PanelMetrics.scaled(unscaledCaptionHeight) }
+    #if os(macOS)
+    private static let unscaledCaptionHeight = NSLayoutManager().defaultLineHeight(for: planNSFont).rounded(.up)
+    #else
+    private static let unscaledCaptionHeight = planNSFont.lineHeight.rounded(.up)
+    #endif
     static let iconSize: CGFloat = 16
 }
 
@@ -61,12 +69,12 @@ struct DashboardLineStack<Row: View>: View {
 private struct SkeletonMetricRow: View {
     var body: some View {
         HStack(spacing: DashboardGrid.columnGap) {
-            Capsule().frame(width: 54, height: 8)
+            Capsule().frame(width: PanelMetrics.scaled(54), height: PanelMetrics.scaled(8))
                 .frame(width: DashboardGrid.labelWidth, alignment: .leading)
             Capsule().frame(height: DashboardGrid.levelHeight)
-            Capsule().frame(width: 30, height: 8)
+            Capsule().frame(width: PanelMetrics.scaled(30), height: PanelMetrics.scaled(8))
                 .frame(width: DashboardGrid.valueWidth, alignment: .trailing)
-            Capsule().frame(width: 30, height: 7)
+            Capsule().frame(width: PanelMetrics.scaled(30), height: PanelMetrics.scaled(7))
                 .frame(width: DashboardGrid.resetWidth, alignment: .trailing)
         }
         .skeleton()
