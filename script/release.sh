@@ -87,6 +87,7 @@ BUILD_BINARY="$BUILD_DIR/$APP_NAME"
 BUILD_CLI_BINARY="$BUILD_DIR/slopusage-cli"
 [ -x "$BUILD_BINARY" ] || { echo "missing built binary: $BUILD_BINARY" >&2; exit 1; }
 [ -x "$BUILD_CLI_BINARY" ] || { echo "missing built CLI: $BUILD_CLI_BINARY" >&2; exit 1; }
+"$ROOT_DIR/script/verify_no_demo.sh" "$BUILD_BINARY" "$BUILD_CLI_BINARY"
 
 echo "==> staging $APP_BUNDLE"
 rm -rf "$APP_BUNDLE"
