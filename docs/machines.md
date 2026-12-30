@@ -184,3 +184,5 @@ An app for another system can take part. `Sources/SlopUsage/Sharing` is the Mac'
   use a newer sign-in if there is one, and send `"claim": {"id", "holder"}` to the machine whose host name sorts
   first. When `isGranted` is false, another device is renewing: wait a moment and start over. After renewing,
   exchange again at once.
+- **Windows.** Swift's `URLSession` on Windows stalls on an upload of more than about 130 KB, until it times out. Send
+  the items in requests smaller than that, or use another client.
