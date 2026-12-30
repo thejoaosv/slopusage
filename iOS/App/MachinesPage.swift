@@ -51,6 +51,9 @@ struct MachinesPage: View {
             } footer: {
                 Text("Your accounts, sign-ins and stats are shared between these, encrypted over Tailscale. Limits work with your computers off.")
             }
+            if container.offersMainMachine {
+                Section { MainMachinePicker() } footer: { MainMachineNote() }
+            }
             Section {
                 Button("Disconnect…", role: .destructive) { isConfirming = true }
                     .confirmationDialog("Disconnect This iPhone?", isPresented: $isConfirming, titleVisibility: .visible) {

@@ -66,6 +66,26 @@ Mac included, and opens **Machines** to show how it goes.
   within six hours. Update a Mac from its own SlopUsage.
 - Any of your machines can start an update, but only to the newest official release. Nobody else's can.
 
+## Choose a main machine
+
+Each device normally checks every limit itself. If one of your machines is always on, choose it under
+**Settings → Machines → Main Machine**, on any of your Macs or your iPhone. It then does the work for all of them:
+
+- It checks your limits every few minutes and renews your sign-ins. The others ask it, so they show the same numbers
+  at once and each provider is asked once.
+- It collects the stats of your other machines, so a device gets them all from one place.
+
+When it is off or can't be reached, each device goes back to checking for itself, and to asking the other machines,
+until it is back. **Machines** says so meanwhile.
+
+- It can be a Mac, a Linux machine or a Windows PC with SlopUsage 0.15 or newer.
+- Choosing a Linux machine or a Windows PC lets it use your sign-ins, so choose one that only you use. It keeps the
+  key in a file that only your user can read there. Choose another machine or **None**, and it deletes the key and
+  forgets the sign-ins once it hears of it. It does the same after a week in which none of your devices asked.
+- Antigravity accounts and [CLIProxyAPI](cliproxyapi.md) logins stay with the Mac that has them. So do Z.ai accounts,
+  whose resets a device can only use after it looked them up itself.
+- An account you turned off on one device is still checked while it is on another.
+
 ## Share your sign-ins
 
 With sharing on, you sign in to an account once, on any of your Macs or your [iPhone](iphone.md), and
@@ -74,7 +94,8 @@ every one of them checks its limits itself, even with the others off.
 - An account you add, rename, sign in to again or remove on one device changes on all of them. Turning an
   account off, its place and its hidden rows stay with the device.
 - An account two devices already had becomes one.
-- Linux machines and Windows PCs pass the changes on when the others are off. They can't read them.
+- Linux machines and Windows PCs pass the changes on when the others are off. They can't read them, unless
+  you make one the [main machine](#choose-a-main-machine).
 - Antigravity accounts and [CLIProxyAPI](cliproxyapi.md) logins aren't shared.
 
 Turning sharing off removes the accounts that came from your other devices and keeps those you signed in to there.
@@ -103,7 +124,8 @@ Usage that a provider reports for a whole account, such as Cursor's, already inc
 so it isn't shared with other machines. It shows with All Machines and This Mac.
 
 Your machines also hold a copy of your accounts' names and sign-ins, sealed with
-AES-256. Only the devices you allowed have the key, in their Keychain. A Mac also tells your iPhone its
+AES-256. Only the devices you allowed have the key, in their Keychain, and a Linux or Windows
+[main machine](#choose-a-main-machine), in a file. A Mac also tells your other devices its
 accounts' names, plans and last readings, and that provider-reported usage, with your order and hidden rows.
 
 ## Machine states
@@ -126,7 +148,7 @@ curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh -s -- --allow y
 ## The `slopusage` tool
 
 ```sh
-slopusage status                      # whether this machine shares its usage
+slopusage status                      # whether this machine shares its usage, and is the main one
 slopusage stats                       # this machine's totals
 slopusage stats --all-machines        # every machine's
 slopusage stats --range 7d --json     # everything the Stats tab shows, for the last week
@@ -152,7 +174,8 @@ curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh -s -- --uninsta
 
 `Sources/SlopUsage/Stats/Core` builds on macOS, Linux and Windows. It reads the logs, prices them,
 adds them up, and shares them. The Mac app compiles it in, and `Sources/SlopUsageTool` is the command
-around it. On a Mac, `SLOPUSAGE_TOOL=1 swift build` builds the tool. `script/build_tool.sh` and
+around it. For the main machine, the tool also compiles the app's accounts, sharing and limit code,
+listed as `limitSources` in `Package.swift`. On a Mac, `SLOPUSAGE_TOOL=1 swift build` builds the tool. `script/build_tool.sh` and
 `script/build_tool.ps1` make the downloads.
 
 An app for another system can use the tool instead of reading logs itself:
@@ -167,6 +190,9 @@ An app for another system can use the tool instead of reading logs itself:
 - `GET /v1/saved` lists the other machines whose usage this one saved, as `Machine` without `usage`.
   `GET /v1/saved/<id>` gives one with its usage. Ask for it when that machine doesn't answer and the copy's
   `updatedAt` is newer than yours.
+- `GET /v1/limits` gives a Mac's or the main machine's `SharedLimits`: each account with its `item` on the shelf below,
+  its last reading and the usage its provider reported by the day. `POST` with the header reads the accounts
+  again: it answers at once with `isRefreshing`, so ask with `GET` until that is false. 501 while it shares none.
 - `POST /v1/leave` with that header tells a Mac that the iPhone asking disconnected, so it leaves the list.
 
 ### Sharing sign-ins
@@ -189,5 +215,11 @@ An app for another system can take part. `Sources/SlopUsage/Sharing` is the Mac'
   use a newer sign-in if there is one, and send `"claim": {"id", "holder"}` to the machine whose host name sorts
   first. When `isGranted` is false, another device is renewing: wait a moment and start over. After renewing,
   exchange again at once.
+- **Main machine.** The user's choice is an item of its own, whose ID is the HMAC of `slopusage-main`, over the JSON of
+  `MainChoice`. A Mac has the key. To make a machine with the tool the main one, first
+  `POST /v1/main` with `MainHandover`: `{"key", "machine"}`. It answers 200, or 404 or 400 when it is too old. Then use
+  its `GET /v1/limits` for the accounts whose `item` you have, while a reading is under 7 minutes old, and else read the
+  account yourself. On 501 it lost the key: hand it over again. A machine that isn't named any more
+  deletes the key.
 - **Windows.** Swift's `URLSession` on Windows stalls on an upload of more than about 130 KB, until it times out. Send
   the items in requests smaller than that, or use another client.

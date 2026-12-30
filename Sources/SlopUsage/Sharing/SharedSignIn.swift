@@ -1,6 +1,12 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
+#if canImport(os)
 import os
+#endif
 
 /// One account as the user's devices share it. Its name and its sign-in carry the time each last changed, and
 /// the newer of each wins, so devices that were apart end up with the same.
@@ -49,25 +55,28 @@ struct SharingKey: Equatable, Sendable {
     /// What machines call the devices with this key. It doesn't give the key away.
     var group: String { hash("slopusage-group") }
 
+    /// The shelf item that says which machine is the main one.
+    var mainID: String { hash("slopusage-main") }
+
     /// The same item for the same account on every device, whichever added it first.
     func itemID(kind: ProviderKind, organization: String?, credential: AccountCredential, account: UUID) -> String {
         hash("\(kind.rawValue)|\(organization?.lowercased() ?? credential.identity ?? account.uuidString.lowercased())")
     }
 
-    func seal(_ signIn: SharedSignIn, id: String, version: Int64) throws -> SignInShelf.Item {
+    func seal(_ value: some Encodable, id: String, version: Int64) throws -> SignInShelf.Item {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .millisecondsSince1970
-        let box = try AES.GCM.seal(encoder.encode(signIn), using: key, authenticating: Self.context(id, version))
+        let box = try AES.GCM.seal(encoder.encode(value), using: key, authenticating: Self.context(id, version))
         return SignInShelf.Item(version: version, box: box.combined!)
     }
 
     /// Nil for what another key sealed, and for an account of a provider this version doesn't know.
-    func open(_ item: SignInShelf.Item, id: String) -> SharedSignIn? {
+    func open<Value: Decodable>(_ item: SignInShelf.Item, id: String) -> Value? {
         guard let box = try? AES.GCM.SealedBox(combined: item.box),
               let data = try? AES.GCM.open(box, using: key, authenticating: Self.context(id, item.version)) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .millisecondsSince1970
-        return try? decoder.decode(SharedSignIn.self, from: data)
+        return try? decoder.decode(Value.self, from: data)
     }
 
     private static func context(_ id: String, _ version: Int64) -> Data { Data("\(id)|\(version)".utf8) }
@@ -83,12 +92,14 @@ struct SharingKeyStore: Sendable {
     var save: @Sendable (Data) throws -> Void
     var delete: @Sendable () throws -> Void
 
+    #if canImport(Security)
     static let keychain: SharingKeyStore = {
         // A development build has a key of its own.
         let items = KeychainItems(service: "\(Bundle.main.bundleIdentifier ?? "com.thejoaosv.slopusage").sharing")
         let id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
         return SharingKeyStore(load: { try items.load(id) }, save: { try items.save($0, for: id) }, delete: { try items.delete(id) })
     }()
+    #endif
 
     /// For sample data and tests.
     static func memory() -> SharingKeyStore {

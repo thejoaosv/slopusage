@@ -39,6 +39,7 @@ final class PhoneSession {
         container.willRefresh = { [weak link] in await link?.refresh(forced: $0) }
         link.didChange = { [weak self] in self?.update() }
         accounts.didChange = { [weak self] in self?.update() }
+        container.signIns.didMatch = { [weak self] in self?.update() }
         update()
     }
 
@@ -80,10 +81,22 @@ final class PhoneSession {
         for account in container.accounts.accounts {
             if let identity = container.identities[account] { own[identity] = account.cardID }
         }
-        // A shared account has the same ID on both.
-        let ids = Set(container.accounts.accounts.map(\.cardID))
-        let shared = (link.limits?.accounts.elements ?? []).filter { ids.contains($0.id) || $0.identity.map { own[$0] != nil } == true }
-        link.setDuplicates(Set(shared.map(\.id)))
-        container.stats.setMacAPIHistory(link.limits?.apiHistory.elements ?? [], covering: Set(shared.compactMap { ids.contains($0.id) ? $0.id : own[$0.identity!] }))
+        let ids = Dictionary(uniqueKeysWithValues: container.accounts.accounts.map { ($0.id, $0.cardID) })
+        let cardIDs = Set(ids.values)
+        var hidden = Set<String>()
+        var covered = Set<String>()
+        for account in link.limits?.accounts.elements ?? [] {
+            // An account that came from the Mac kept its ID. One signed in to on both has two.
+            let twin = cardIDs.contains(account.id) ? account.id
+                : account.item.flatMap(container.signIns.account(of:)).flatMap { ids[$0] } ?? account.identity.flatMap { own[$0] }
+            if let twin {
+                hidden.insert(account.id)
+                covered.insert(twin)
+            } else if let item = account.item, container.signIns.isRemoved(item) {
+                hidden.insert(account.id)
+            }
+        }
+        link.setDuplicates(hidden)
+        container.stats.setMacAPIHistory(link.limits?.apiHistory.elements ?? [], covering: covered)
     }
 }

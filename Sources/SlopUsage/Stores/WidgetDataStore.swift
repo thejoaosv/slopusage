@@ -12,6 +12,8 @@ final class WidgetDataStore {
     private let now: () -> Date
     private let providerRefreshTimeout: TimeInterval
     private let offlineRetryDelays: [TimeInterval]
+    /// How long a reading is good enough not to read again.
+    private let freshFor: TimeInterval
 
     private static let meterStyleKey = "meterStyle"
     private static let resetDisplayModeKey = "resetDisplayMode"
@@ -77,6 +79,7 @@ final class WidgetDataStore {
         now: @escaping () -> Date = Date.init,
         providerRefreshTimeout: TimeInterval = WidgetDataStore.defaultProviderRefreshTimeout,
         offlineRetryDelays: [TimeInterval] = RefreshSetting.offlineRetryDelays,
+        freshFor: TimeInterval = RefreshSetting.interval
     ) {
         precondition(providerRefreshTimeout > 0)
         self.registry = registry
@@ -86,6 +89,7 @@ final class WidgetDataStore {
         self.now = now
         self.providerRefreshTimeout = providerRefreshTimeout
         self.offlineRetryDelays = offlineRetryDelays
+        self.freshFor = freshFor
         self.meterStyle = defaults.enumValue(forKey: Self.meterStyleKey, default: .remaining)
         self.resetDisplayMode = defaults.enumValue(forKey: Self.resetDisplayModeKey, default: .relative)
         self.priorityLimits = PriorityLimits(
@@ -169,7 +173,7 @@ final class WidgetDataStore {
     func refresh(providerID: String, force: Bool = false, rereadHourly: Bool = false, forCLI: Bool = false) async -> RefreshOutcome {
         guard providersByID[providerID]?.provider.isEnabled == true else { return .skipped }
         if forCLI, let running = inFlight[providerID] { return await running.value }
-        let freshness = forCLI ? CLIRefreshStatus.freshness : RefreshSetting.interval
+        let freshness = forCLI ? CLIRefreshStatus.freshness : freshFor
         if !force, let shown = snapshots[providerID],
            (0..<freshness).contains(now().timeIntervalSince(shown.refreshedAt)) {
             AppLog.debug(.refresh, "cache hit \(providerID)")

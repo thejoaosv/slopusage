@@ -1,5 +1,4 @@
 import Foundation
-import Security
 import XCTest
 @testable import SlopUsage
 
@@ -184,7 +183,7 @@ final class OAuthRefreshPersistenceTests: XCTestCase {
             let http = RoutingHTTPClient { _ in .json(#"{"access_token":"new-access","refresh_token":"rotated-refresh","expires_in":3600}"#) }
             let runtime = AccountProviderRuntime(account: account, vault: vault, http: http)
 
-            vault.onUpdate.value = { _ in throw KeychainVaultError.status(errSecInteractionNotAllowed) }
+            vault.onUpdate.value = { _ in throw CredentialVaultError.missingCredential }
             let renewed = try await renew(runtime, old)
             vault.onUpdate.value = nil
             let next = try await runtime.loadCredential()

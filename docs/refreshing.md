@@ -22,6 +22,10 @@ to wait, even if the rate limit arrived while the account was disabled.
 
 A wait a provider asked for (HTTP 429) holds even for ⌘R. Accounts fetch in parallel.
 
+With a [main machine](machines.md#choose-a-main-machine), an account asks that one first, on every trigger, and
+its provider only when that has no reading under 7 minutes old. After you use a reset, the account reads itself
+for an hour, because the main machine may not know of it yet.
+
 ## Caching
 
 Usage is read on every refresh. These reads happen at most once an hour, and on ⌘R:

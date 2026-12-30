@@ -1,6 +1,7 @@
 import Foundation
-import Security
+#if canImport(os)
 import os
+#endif
 
 /// A hub's management key and the address the user connected the hub at. The key is sent only to that
 /// address, so a hub address rewritten in preferences can't redirect it.
@@ -40,6 +41,7 @@ extension HubKeyVault {
     }
 }
 
+#if canImport(Security)
 struct KeychainHubKeyVault: HubKeyVault {
     static let service = "com.thejoaosv.slopusage.cliproxy-hubs"
     private let items = KeychainItems(service: service)
@@ -56,6 +58,7 @@ struct KeychainHubKeyVault: HubKeyVault {
         try items.delete(hubID)
     }
 }
+#endif
 
 /// Management keys held in memory, for sample data and tests.
 struct InMemoryHubKeyVault: HubKeyVault {

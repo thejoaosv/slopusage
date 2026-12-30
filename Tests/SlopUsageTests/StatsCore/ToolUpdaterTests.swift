@@ -1,7 +1,7 @@
 // Only in the Linux and Windows package.
-#if canImport(SlopUsageTool)
+#if SLOPUSAGE_TOOL
 import XCTest
-@testable import SlopUsageTool
+@testable import SlopUsage
 
 final class ToolUpdaterTests: XCTestCase {
     func testALoginCannotAddToTheInstallCommand() {

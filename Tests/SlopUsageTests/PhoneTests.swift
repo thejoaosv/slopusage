@@ -49,12 +49,13 @@ final class PhoneTests: XCTestCase {
         let (mac, ids) = try await makeMac("a")
         var reading = snapshot(ids[0], used: 30)
         reading.resetGrants = ClaudeResetGrantStatus(eligible: true, grants: [.init(id: "grant-1", resetsLeft: 1, clears: [])])
+        await mac.signIns.sync()
         mac.dataStore.store(reading, for: ids[0])
 
         let shared = try XCTUnwrap(mac.sharedLimits(refreshing: false))
         let text = String(decoding: shared, as: UTF8.self)
         XCTAssertFalse(text.contains("secret-a"), "readings carry no sign-in")
-        XCTAssertFalse(text.contains("grant-1"))
+        XCTAssertTrue(text.contains("grant-1"), "a device with the sign-in needs it to use a reset")
         let limits = try JSONDecoder().decode(SharedLimits.self, from: shared)
         XCTAssertEqual(limits.accounts.elements.map(\.id), ids)
         XCTAssertEqual(limits.accounts.elements[0].snapshot?.lines, reading.lines)
@@ -190,21 +191,47 @@ final class PhoneTests: XCTestCase {
         try await waitUntil { Set(phone.container.layout.orderedProviders().map(\.id)) == Set(ids) }
     }
 
-    func testAScannedCodeBringsTheMacsAccountsWhichThenNeedNoMac() async throws {
-        let (mac, ids) = try await makeMac("a")
-        let google = try mac.accounts.add(kind: .antigravity, label: "Google", credential: .antigravity(AntigravityProfile(id: UUID(), email: nil))).cardID
-        let isOff = TestSwitch(false)
-        let phone = makePhone(isolatedDefaults()) { request in
+    /// Answers as the Mac's server does, until `isOff`.
+    private func serve(_ mac: AppContainer, isOff: TestSwitch<Bool> = .init(false), limits: (@MainActor @Sendable () -> Data?)? = nil) -> MachineDirectory.Fetch {
+        { request in
             guard !isOff.value else { return nil }
             return await MainActor.run {
                 switch request.url?.path() {
-                case MachineServer.limitsPath: answer(mac.sharedLimits(refreshing: false))
+                case MachineServer.limitsPath: answer(limits.map { $0() } ?? mac.sharedLimits(refreshing: false))
                 case MachineServer.shelfPath: request.httpBody.flatMap(mac.stats.sharing.shelf.answer).map { .init(status: 200, body: $0) }
                 case MachineServer.joinPath: mac.signIns.answerJoin(request.httpBody ?? Data(), from: "iphone").map { .init(status: Int($0.status.prefix(3))!, body: $0.body) }
                 default: nil
                 }
             }
         }
+    }
+
+    func testAnAccountSignedInOnBothStaysOneWhenTheMacHasNotReadItsIdentities() async throws {
+        let (mac, ids) = try await makeMac("a")
+        // A Mac that just started answers before the Keychain does.
+        let phone = makePhone(isolatedDefaults(), fetch: serve(mac) {
+            for account in mac.accounts.accounts { mac.identities.forget(account.id) }
+            return mac.sharedLimits(refreshing: false)
+        })
+        let own = try phone.container.accounts.add(kind: .claude, label: "Mine", credential: login("a"))
+        XCTAssertNotEqual(own.cardID, ids[0])
+        await mac.signIns.sync()
+        mac.signIns.makeCode()
+        _ = await phone.link.connect(to: host, code: mac.signIns.code?.text)
+        try await waitUntil { phone.container.signIns.isOn }
+        try await waitUntil { phone.container.layout.orderedProviders().map(\.id) == [own.cardID] }
+
+        // Removed once, it is gone from both, and the Mac's copy doesn't show up in its place meanwhile.
+        try phone.container.accounts.remove(own.id)
+        XCTAssertEqual(phone.container.layout.orderedProviders().map(\.id), [])
+        try await waitUntil { mac.accounts.accounts.isEmpty }
+    }
+
+    func testAScannedCodeBringsTheMacsAccountsWhichThenNeedNoMac() async throws {
+        let (mac, ids) = try await makeMac("a")
+        let google = try mac.accounts.add(kind: .antigravity, label: "Google", credential: .antigravity(AntigravityProfile(id: UUID(), email: nil))).cardID
+        let isOff = TestSwitch(false)
+        let phone = makePhone(isolatedDefaults(), fetch: serve(mac, isOff: isOff))
         mac.signIns.makeCode()
         _ = await phone.link.connect(to: host, code: mac.signIns.code?.text)
         try await waitUntil { phone.container.accounts.accounts.map(\.cardID) == ids }

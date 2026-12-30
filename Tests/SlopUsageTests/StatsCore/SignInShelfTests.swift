@@ -1,10 +1,6 @@
 import Foundation
 import XCTest
-#if canImport(SlopUsage)
 @testable import SlopUsage
-#else
-@testable import SlopUsageTool
-#endif
 
 final class SignInShelfTests: XCTestCase {
     private let group = String(repeating: "a", count: 64)

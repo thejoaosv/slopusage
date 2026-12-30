@@ -20,26 +20,6 @@ extension StatsMetricFocus {
     }
 }
 
-extension StatsProvider {
-    /// Maps a SlopUsage account's `ProviderKind` to its `StatsProvider`, when applicable.
-    init?(providerKind: ProviderKind) {
-        switch providerKind {
-        case .claude: self = .claude
-        case .codex: self = .codex
-        case .cursor: self = .cursor
-        case .copilot: self = .copilot
-        case .opencodeGo: self = .opencode
-        case .antigravity: self = .antigravity
-        case .muse: self = .muse
-        case .grok: self = .grok
-        case .openrouter: self = .openrouter
-        case .capy: self = .capy
-        case .ollama: self = .ollama
-        case .amp, .devin, .vercel, .zai: return nil
-        }
-    }
-}
-
 extension Machine {
     var stateLabel: String {
         switch state {

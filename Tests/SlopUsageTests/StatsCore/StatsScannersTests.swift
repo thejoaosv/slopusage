@@ -5,11 +5,7 @@ import SQLite3
 #else
 import SwiftToolchainCSQLite
 #endif
-#if canImport(SlopUsage)
 @testable import SlopUsage
-#else
-@testable import SlopUsageTool
-#endif
 
 final class StatsScannersTests: XCTestCase {
     private var tempDir: URL!

@@ -1,17 +1,6 @@
 import Foundation
 
-struct ClaudeLogin: ProviderLogin {
-    static let clientID = String(data: Data(base64Encoded: "OWQxYzI1MGEtZTYxYi00NGQ5LTg4ZWQtNTk0NGQxOTYyZjVl")!, encoding: .utf8)!
-    static let authorizeURL = URL(string: "https://claude.ai/oauth/authorize")!
-    static let tokenURL = URL(string: "https://platform.claude.com/v1/oauth/token")!
-    /// `/api/oauth/usage` and `/api/oauth/profile` gate on `user:profile`. Spending a reset
-    /// (`reset_rate_limits`) also needs `user:inference`: Anthropic answers a `user:profile`-only token there
-    /// with a 401. Claude Code asks for both. The refresh grant sends the same string.
-    static let scopes = "user:profile user:inference"
-    /// What a sign-in from before `user:inference` holds; its refresh falls back to this.
-    static let profileOnlyScopes = "user:profile"
-    var http: any HTTPClient = URLSessionHTTPClient()
-
+extension ClaudeLogin: ProviderLogin {
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let pkce = PKCE.generate()
         let state = UUID().uuidString
@@ -42,13 +31,7 @@ struct ClaudeLogin: ProviderLogin {
     }
 }
 
-struct CodexLogin: ProviderLogin {
-    static let clientID = "app_EMoamEEZ73f0CkXaXp7hrann"
-    static let authorizeURL = URL(string: "https://auth.openai.com/oauth/authorize")!
-    static let tokenURL = URL(string: "https://auth.openai.com/oauth/token")!
-    static let scopes = "openid profile email offline_access"
-    var http: any HTTPClient = URLSessionHTTPClient()
-
+extension CodexLogin: ProviderLogin {
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let pkce = PKCE.generate()
         let state = UUID().uuidString
@@ -138,4 +121,61 @@ private struct CodexDeviceToken: Decodable {
         case authorizationCode = "authorization_code"
         case codeVerifier = "code_verifier"
     }
+}
+
+func authorizeInBrowser(
+    _ authorizeURL: URL,
+    clientID: String,
+    scopes: String,
+    state: String,
+    pkce: PKCEPair,
+    server: LoopbackCallbackServer,
+    extraQuery: [URLQueryItem] = [],
+    prompt: @Sendable (LoginPrompt) async -> Void,
+    pastedCode: AsyncStream<String>
+) async throws -> String {
+    defer { server.cancel() }
+    var components = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)!
+    components.queryItems = [
+        URLQueryItem(name: "client_id", value: clientID),
+        URLQueryItem(name: "response_type", value: "code"),
+        URLQueryItem(name: "redirect_uri", value: server.redirectURI),
+        URLQueryItem(name: "scope", value: scopes),
+        URLQueryItem(name: "code_challenge", value: pkce.challenge),
+        URLQueryItem(name: "code_challenge_method", value: "S256"),
+        URLQueryItem(name: "state", value: state)
+    ] + extraQuery
+    guard let url = components.url else { throw LoginError.invalidResponse }
+    await prompt(.browser(url, acceptsPastedCode: true))
+    // The browser's callback and a pasted code race; the first wins and the other is cancelled.
+    return try await withThrowingTaskGroup(of: String.self) { tasks in
+        defer { tasks.cancelAll() }
+        tasks.addTask { try await server.waitForCode() }
+        tasks.addTask { try authorizationCode(pasted: try await pastedCode.firstPasted(), expectedState: state) }
+        guard let code = try await tasks.next() else { throw LoginError.cancelled }
+        return code
+    }
+}
+
+/// The code in what the user pasted: a whole callback URL, a `code#state` pair, or a bare code.
+func authorizationCode(pasted value: String, expectedState: String) throws -> String {
+    let trimmed = value.trimmed
+    let parsed: (code: String?, state: String?)
+    // Only a whole callback URL is read for its query: `URL(string:)` also accepts a bare code or
+    // a `code#state` pair as a relative URL, which has no query at all.
+    if let url = URL(string: trimmed), url.scheme != nil, url.host != nil,
+       let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+        parsed = (
+            components.queryItems?.first(where: { $0.name == "code" })?.value,
+            components.queryItems?.first(where: { $0.name == "state" })?.value
+        )
+    } else if trimmed.contains("#") {
+        let values = trimmed.split(separator: "#", maxSplits: 1).map(String.init)
+        parsed = (values.first, values.count > 1 ? values[1] : nil)
+    } else {
+        parsed = (trimmed, nil)
+    }
+    guard let code = parsed.code, !code.isEmpty else { throw LoginError.invalidCode }
+    guard parsed.state == expectedState else { throw LoginError.invalidState }
+    return code
 }

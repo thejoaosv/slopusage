@@ -2,7 +2,7 @@ import Foundation
 
 extension AccountProviderRuntime {
     func cursorUsage(_ usage: [String: Any], client: CursorUsageClient) async throws -> ProviderUsage {
-        let historySource = CursorHistorySource(client: client, accountID: account.cardID)
+        let historySource = CursorHistorySource(client: client, accountID: account.cardID, calendar: calendar)
         async let history = refreshHistory(using: historySource)
         func rpc(_ label: String, _ url: URL) async -> [String: Any]? {
             await optionalJSON(label) { try await client.connectPost(url) }

@@ -25,7 +25,8 @@ Keychain items, auth files, logs, databases, or environment variables.
   allow keep the same accounts, each with the sign-ins in its own Keychain. They travel only between your own
   machines, over Tailscale, sealed with a key that only those devices have
   (`com.thejoaosv.slopusage.sharing`). Your Linux and Windows machines may hold a sealed copy, which they can't
-  read. Your iPhone can also read this Mac's account names and limits.
+  read. The exception is one you choose as the [main machine](machines.md#choose-a-main-machine): it gets the key, in a
+  file only your user there can read, and asks the providers for your limits. Your other devices can also read this Mac's account names and limits.
 - The [`slopusage` command](cli.md) reads saved accounts and usage. It makes no network request
   and reads no Keychain item. `--refresh` asks the running app to fetch usage. Local macOS
   notifications carry account IDs and refresh status, not usage values or credentials.

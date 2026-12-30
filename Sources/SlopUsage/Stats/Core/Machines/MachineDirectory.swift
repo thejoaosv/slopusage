@@ -73,17 +73,26 @@ actor MachineDirectory {
         (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode([Machine].self, from: $0) } ?? []
     }
 
-    /// Asks every machine for its usage. `isConnected` is false when Tailscale isn't running here.
-    func refresh() async -> (machines: [Machine], isConnected: Bool) {
+    /// How old the main machine's copy can be to stand in for asking the machine itself.
+    private static let copyFreshFor: TimeInterval = 7 * 60
+
+    /// Asks every machine for its usage, or the main one for what it gathered from the others just before.
+    /// `isConnected` is false when Tailscale isn't running here.
+    func refresh(through main: String? = nil) async -> (machines: [Machine], isConnected: Bool) {
         let before = all()
         let network = network
         guard let status = await Task.detached(operation: { await network() }).value else { return (saved(), false) }
 
         let known = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let fetch = fetch
+        let gathered = await Self.gathered(by: status.peers.contains { $0.host == main && $0.isOnline } ? main : nil, fetch: fetch)
         var machines = await withTaskGroup(of: Machine.self) { group in
             for peer in status.peers {
-                group.addTask { await Self.ask(peer, known: known[peer.id], fetch: fetch) }
+                group.addTask {
+                    if let main, let copy = gathered[peer.id], peer.isOnline, peer.host != main,
+                       let machine = await Self.take(copy, of: peer, from: main, known: known[peer.id], fetch: fetch) { return machine }
+                    return await Self.ask(peer, known: known[peer.id], fetch: fetch)
+                }
             }
             return await group.reduce(into: []) { $0.append($1) }
         }
@@ -131,6 +140,38 @@ actor MachineDirectory {
         } catch {
             AppLog.warn(.cache, "saving other machines' stats failed: \(error.logDescription)")
         }
+    }
+
+    /// The usage a machine saved of the others, by machine. Without the usage itself.
+    private static func gathered(by host: String?, fetch: Fetch) async -> [String: Machine] {
+        guard let host, let request = request(host: host, path: MachineServer.savedPath, timeout: 4), let answer = await fetch(request), answer.status == 200,
+              let machines = try? JSONDecoder().decode([Machine].self, from: answer.body) else { return [:] }
+        return Dictionary(machines.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The machine as the main one last saw it. Nil when that is too long ago, or when this device knows better.
+    private static func take(_ copy: Machine, of peer: Tailscale.Peer, from main: String, known: Machine?, fetch: Fetch) async -> Machine? {
+        guard copy.state == .ready, let updatedAt = copy.updatedAt, abs(updatedAt.timeIntervalSinceNow) < copyFreshFor, updatedAt >= known?.updatedAt ?? known?.removedAt ?? .distantPast,
+              // It was updated since.
+              known?.version.map({ ReleaseVersion.isNewer($0, than: copy.version ?? "0") }) != true else { return nil }
+        var machine = known ?? copy
+        if known?.usage == nil || copy.tag == nil || known?.tag != copy.tag {
+            guard let saved = await savedCopy(of: peer.id, from: main, fetch: fetch) else { return nil }
+            (machine.usage, machine.tag, machine.removedAt) = (saved.usage, saved.tag, nil)
+        }
+        (machine.name, machine.os, machine.host, machine.version) = (peer.name, peer.os, peer.host, copy.version)
+        (machine.state, machine.updatedAt) = (.ready, min(updatedAt, Date()))
+        return machine
+    }
+
+    /// One machine's usage, from another that saved it.
+    private static func savedCopy(of id: String, from host: String, fetch: Fetch) async -> Machine? {
+        // An ID that isn't Tailscale's own could make another path of this one.
+        guard id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }),
+              let request = request(host: host, path: "\(MachineServer.savedPath)/\(id)"), let answer = await fetch(request), answer.status == 200,
+              let copy = try? JSONDecoder().decode(Machine.self, from: answer.body), copy.id == id, copy.usage?.version == MachineUsage.currentVersion
+        else { return nil }
+        return copy
     }
 
     private static func ask(_ peer: Tailscale.Peer, known: Machine?, fetch: Fetch) async -> Machine {
@@ -193,14 +234,8 @@ actor MachineDirectory {
             let known = machine.updatedAt ?? machine.removedAt ?? .distantPast
             let newest = copies.filter { $0.copy.id == machine.id }.max { ($0.copy.updatedAt ?? .distantPast) < ($1.copy.updatedAt ?? .distantPast) }
             guard let newest, let updatedAt = newest.copy.updatedAt, updatedAt > known,
-                  // An ID that isn't Tailscale's own could make another path of this one.
-                  machine.id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }),
-                  let request = request(host: newest.host, path: "\(MachineServer.savedPath)/\(machine.id)"),
-                  let answer = await fetch(request), answer.status == 200,
-                  let copy = try? JSONDecoder().decode(Machine.self, from: answer.body), copy.id == machine.id,
-                  let usage = copy.usage, usage.version == MachineUsage.currentVersion
-            else { continue }
-            filled[index].usage = usage
+                  let copy = await savedCopy(of: machine.id, from: newest.host, fetch: fetch) else { continue }
+            filled[index].usage = copy.usage
             filled[index].tag = copy.tag
             filled[index].version = copy.version
             // The other machine's clock can be ahead.

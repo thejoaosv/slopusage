@@ -7,8 +7,10 @@ SlopUsage is a SwiftPM package with three targets on macOS:
 - `SlopUsageCLI`: the `slopusage` command, shipped at `Contents/Helpers/slopusage`.
 
 On Linux and Windows the package is one target, `SlopUsageTool`: the
-[tool that shares a machine's stats](machines.md#for-developers), built from `SlopUsage/Stats/Core`.
-Code in that folder can't use the rest of the app or anything only macOS has.
+[tool that shares a machine's stats](machines.md#for-developers), built from `SlopUsage/Stats/Core` and,
+for the [main machine](machines.md#choose-a-main-machine), the app's account, sharing and limit code that
+`limitSources` in `Package.swift` lists. That code can't use the rest of the app or anything only macOS has.
+`SlopUsageTool/AppStandIns.swift` has the few things it asks for that Linux and Windows lack.
 
 The [iPhone app](iphone.md#build-it) compiles the same library with an Xcode project of its own, in `iOS/`.
 
@@ -30,6 +32,7 @@ It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status ite
 | `PopoverState` | The popover's screen and sheets. |
 | `WidgetDataStore` | Each account's runtime and latest snapshot, refresh errors, and display settings. |
 | `SignInSharing` | Keeps accounts and sign-ins the same on the user's Macs and iPhones, and has only one of them renew a sign-in at a time. |
+| `MainLimits` | What the [main machine](machines.md#choose-a-main-machine) read of the accounts here. A runtime asks it before its provider. |
 | `StatsStore` | The Stats tab's usage, and `MachineSharing`, which exchanges it with the user's other machines. Also makes the `WrappedReport` that `Views/Wrapped` plays. |
 | `MachineUpdates` | Updating SlopUsage on the user's machines: the others at the same time, then this Mac. |
 | `AccountRenameStore` | Which account name is being edited. |
@@ -45,6 +48,7 @@ which swaps the runtimes in place and refreshes new ones. The status item and pa
 - `ProviderLogin` (`Services/ProviderLogin.swift`) is the sign-in contract. It shows a browser or
   device-code prompt, takes what the user pastes, and returns the account's name and a credential.
   `ProviderLoginCatalog` maps each kind to its login.
+- `Services/RenewableLogins.swift` has what renews a sign-in, which the main machine needs too.
 - Claude's and ChatGPT's logins live in `Services/BrowserProviderLogins.swift`. Device-code, Grok
   Build, and API-key logins and the catalog live in `Services/DeviceProviderLogins.swift`. Devin's
   and Antigravity's live in their provider folders.

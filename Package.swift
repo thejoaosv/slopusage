@@ -17,11 +17,45 @@ let dependencies: [Package.Dependency] = [
     // behind other apps for menu-bar (dockless) apps (sparkle-project/Sparkle#2889).
     .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.9.4"),
     // SQLite for Linux and Windows. macOS has it built in.
-    .package(url: "https://github.com/swiftlang/swift-toolchain-sqlite", from: "1.0.0")
+    .package(url: "https://github.com/swiftlang/swift-toolchain-sqlite", from: "1.0.0"),
+    // CryptoKit for Linux and Windows.
+    .package(url: "https://github.com/apple/swift-crypto", from: "4.0.0")
 ]
 let sqlite = Target.Dependency.product(
     name: "SwiftToolchainCSQLite", package: "swift-toolchain-sqlite", condition: .when(platforms: [.linux, .windows])
 )
+
+let crypto = Target.Dependency.product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux, .windows]))
+
+// What the main machine keeps the accounts and checks their limits with, from the app's own code.
+let limitSources = [
+    "Models": [
+        "Account", "AccountInitials", "BurningFast", "CLIProxyHub", "HistoryRow", "LimitResourceDescriptor", "MenuBarLimit", "MetricKind",
+        "MetricLine", "MetricValue", "PriorityLimits", "Provider", "ProviderSnapshot", "ResetDisplayMode", "UnifiedAccounts", "UsageHistory", "WidgetData",
+        "WidgetDescriptor", "WidgetDisplayMode"
+    ],
+    "Phone": ["SharedAccounts", "SharedLimits"],
+    "Services": [
+        "AccountCredentialVault", "CLIRefresh", "HTTPClient", "HubKeyVault", "OAuthLoginSupport", "ProxyConfig", "RenewableLogins",
+        "ResetClaimService"
+    ],
+    "Sharing": ["MainMachine", "SharedSignIn", "SignInJoining", "SignInSharing"],
+    "Stats": ["PersistedProviderHistoryStore"],
+    "Stores": [
+        "AccountStore", "LayoutStoreModels", "LogLevelSetting", "ProviderRefreshDeadline", "ProviderSnapshotCache", "RefreshBackoff",
+        "RefreshSetting", "TimeFormatSetting", "UserDefaults+Settings", "WidgetDataStore", "WidgetRegistry"
+    ],
+    "Support": ["AppInfo", "AppLog", "Formatters", "LogRedaction", "MetricFormatter", "MetricPeriod", "Pace", "PaceNotificationLogic", "ProviderParse"],
+    "Views": ["DashboardFamilies"]
+].flatMap { folder, files in files.map { "SlopUsage/\(folder)/\($0).swift" } }.sorted()
+
+let limitTests = [
+    "TestDoubles", "AmpProviderTests", "CapyUsageClientTests", "ClaudeFixtures", "ClaudePlanTests",
+    "CodexUsageClientAndMapperTests", "CodexUsageHistoryTests", "CodexWindowClassificationTests",
+    "CopilotUsageMapperTests", "CursorFixtures", "CursorTeamPoolTests", "CursorUsageHistoryTests",
+    "DevinUsageMapperTests", "GrokUsageMapperTests", "MuseProviderTests", "OAuthRefreshPersistenceTests", "OllamaUsageHistoryTests",
+    "OpenCodeUsageMapperTests", "ProviderParseTests", "SecondaryReadCadenceTests", "SignInSharingTests", "UnauthorizedUsageReadTests", "UsageHistoryTests", "ZAIUsageMapperTests"
+]
 
 // Computed, because SwiftPM takes the last Package created, whatever its name.
 var toolPackage: Package { Package(
@@ -36,18 +70,20 @@ var toolPackage: Package { Package(
     targets: [
         .executableTarget(
             name: "SlopUsageTool",
-            dependencies: [sqlite],
+            dependencies: [sqlite, crypto],
             path: "Sources",
-            exclude: ["SlopUsageApp", "SlopUsageCLI", "SlopUsage/Localizable.xcstrings"]
-                + ["PersistedProviderHistoryStore", "StatsHeatmapModel", "StatsLabels", "StatsStore"].map { "SlopUsage/Stats/\($0).swift" }
-                + ["App", "Development", "Models", "Providers", "Resources", "Services", "Stores", "Support", "Views"].map { "SlopUsage/\($0)" },
-            sources: ["SlopUsage/Stats/Core", "SlopUsageTool"],
+            exclude: ["Antigravity/AntigravityCLI", "Antigravity/AntigravityLogin", "Antigravity/AntigravityProfiles", "Devin/DevinLogin", "ProviderCatalog", "Vercel/VercelLogin"]
+                .map { "SlopUsage/Providers/\($0).swift" },
+            sources: ["SlopUsage/Stats/Core", "SlopUsage/Providers", "SlopUsageTool"] + limitSources,
             linkerSettings: [.linkedLibrary("Ws2_32", .when(platforms: [.windows]))]
         ),
         .testTarget(
             name: "SlopUsageToolTests",
             dependencies: ["SlopUsageTool"],
-            path: "Tests/SlopUsageTests/StatsCore"
+            path: "Tests/SlopUsageTests",
+            sources: ["StatsCore"] + limitTests.map { "\($0).swift" },
+            // The app's own tests, which know this code as SlopUsage.
+            swiftSettings: [.define("SLOPUSAGE_TOOL"), .unsafeFlags(["-module-alias", "SlopUsage=SlopUsageTool"])]
         )
     ]
 ) }

@@ -1,22 +1,6 @@
 import Foundation
 
-/// Vercel's device sign-in, under the public client of fx, Vercel's own coding agent, which reads Token Pass
-/// the same way. It asks for what fx asks for: `openid offline_access`. A Token Pass belongs to a team, so the
-/// sign-in checks the teams the account can reach and keeps one with a Token Pass: the account's default team
-/// when it has one, else the first Vercel lists. The account takes the team's name, and each team is its own
-/// account.
-struct VercelLogin: ProviderLogin {
-    static let clientID = "cl_zzh5hiOZbwJ9bfqEcYqPIJv3TaPaEYL0"
-    static let deviceURL = URL(string: "https://api.vercel.com/login/oauth/device-authorization")!
-    static let tokenURL = URL(string: "https://api.vercel.com/login/oauth/token")!
-    static let scopes = "openid offline_access"
-    /// Where the sign-in keeps the team it chose; every read names it.
-    static let teamKey = "team_id"
-    /// The most teams the sign-in checks for a Token Pass, including the default team.
-    static let maxCheckedTeams = 20
-    var http: any HTTPClient = URLSessionHTTPClient()
-    var savedTeamID: String?
-
+extension VercelLogin: ProviderLogin {
     static func savedTeam(in credential: AccountCredential?) throws -> String {
         guard case .oauth(let tokens) = credential, let id = ProviderParse.text(tokens.extras[teamKey]) else {
             AppLog.warn(LogTag.auth("vercel"), "cannot confirm the saved team for sign-in")
@@ -114,9 +98,5 @@ struct VercelLogin: ProviderLogin {
             AppLog.warn(LogTag.auth("vercel"), "Token Pass check of a team failed: \(error.logDescription)")
             return .failed
         }
-    }
-
-    static func refresh(_ refreshToken: String, http: any HTTPClient, now: Date) async throws -> OAuthGrant {
-        try await OAuthTokenResponse.renewed(refreshToken, clientID: clientID, at: tokenURL, kind: .vercel, http: http).grant(now: now)
     }
 }

@@ -24,6 +24,13 @@ final class SignInSharing {
         var others: [String] = []
         /// The others that are the user's own for certain, so their key can be trusted.
         var trusted: [String] = []
+
+        /// What Tailscale says on a computer.
+        @Sendable static func tailscale() async -> Network {
+            let status = await Task.detached { Tailscale.status() }.value
+            let others = status?.peers.filter(\.isOnline) ?? []
+            return Network(own: status?.own?.host, others: others.map(\.host), trusted: others.filter { $0.isTagged != true }.map(\.host))
+        }
     }
 
     /// What this device last agreed on with the others about one account.
@@ -50,13 +57,25 @@ final class SignInSharing {
     /// What the code on screen lets one iPhone join with.
     var code: (text: String, until: Date)?
 
+    /// The machine that checks the limits for every device. Nil when each checks its own.
+    private(set) var main: MainMachine?
+    /// Why the last choice of one failed.
+    var mainProblem: String?
+    var isChoosingMain = false
+
     /// Where this computer answers. Nil on an iPhone and until it is known.
     private(set) var own: String?
+    /// False until the first look at the network, which is when `own` is known.
+    @ObservationIgnored private(set) var hasLooked = false
 
     var isOn: Bool { state == .on }
     /// Called with the card ID of an account that got another device's sign-in.
     @ObservationIgnored var didAdopt: (String) -> Void = { _ in }
     @ObservationIgnored var didAsk: (JoinRequest) -> Void = { _ in }
+    /// Called when it changes which accounts here are the same as the others'.
+    @ObservationIgnored var didMatch: () -> Void = {}
+    /// Called when the user chose another main machine, or none.
+    @ObservationIgnored var didChooseMain: () -> Void = {}
     @ObservationIgnored var approved: [String: String] = [:]
     @ObservationIgnored var denied: Set<String> = []
 
@@ -99,6 +118,7 @@ final class SignInSharing {
         do {
             key = try keys.load().flatMap(SharingKey.init(data:))
             state = key == nil ? .off : .on
+            readMain()
         } catch {
             AppLog.error(.auth, "could not read the sharing key: \(error.logDescription)")
         }
@@ -144,6 +164,8 @@ final class SignInSharing {
         defaults.set(false, forKey: Self.wantedKey)
         if let key { shelf.forget(key.group) }
         key = nil
+        main = nil
+        mainProblem = nil
         remember([:])
         do {
             try keys.delete()
@@ -178,14 +200,15 @@ final class SignInSharing {
 
     func setWaiting() { if !isOn { state = .waiting } }
 
-    private func start(with key: SharingKey) {
+    @discardableResult
+    func start(with key: SharingKey) -> Bool {
         do {
             try keys.save(key.data)
         } catch {
             AppLog.error(.auth, "could not save the sharing key: \(error.logDescription)")
             problem = error.localizedDescription
             if !isOn { state = .off }
-            return
+            return false
         }
         if self.key != key {
             if let old = self.key { shelf.forget(old.group) }
@@ -195,6 +218,7 @@ final class SignInSharing {
         defaults.set(true, forKey: Self.enabledKey)
         state = .on
         Task { await sync() }
+        return true
     }
 
     // MARK: Renewing a sign-in
@@ -240,12 +264,35 @@ final class SignInSharing {
 
     private func run() async {
         guard isOn else { return }
-        // What the others have comes first: an account they share already is not new here.
+        // A renewed sign-in goes on the shelf before anything can interrupt it. For accounts that are new here,
+        // what the others have comes first: one they share already is not new.
+        await reconcile(onlyKnown: true)
         await exchangeWithAll()
         for _ in 0..<3 {
-            guard await reconcile() else { return }
-            guard await exchangeWithAll() else { return }
+            guard await reconcile(), await exchangeWithAll() else { break }
         }
+        readMain()
+    }
+
+    private func readMain() {
+        guard let key else { return }
+        let choice: MainChoice? = shelf.items(in: key.group)[key.mainID].flatMap { key.open($0, id: key.mainID) }
+        guard main != choice?.machine else { return }
+        main = choice?.machine
+        didChooseMain()
+    }
+
+    /// Puts the choice where every device finds it.
+    func keep(_ machine: MainMachine?) {
+        guard let key else { return }
+        put(MainChoice(machine: machine), id: key.mainID, over: shelf.items(in: key.group)[key.mainID], at: Int64(now().timeIntervalSince1970 * 1_000), with: key)
+        readMain()
+    }
+
+    /// Tells one machine about the choice alone.
+    func mainRequest() -> SignInShelf.Request? {
+        guard let key else { return nil }
+        return .init(group: key.group, items: shelf.items(in: key.group).filter { $0.key == key.mainID })
     }
 
     /// Swaps the newer items with every machine in reach. True when something new came in.
@@ -254,6 +301,7 @@ final class SignInSharing {
         guard let key else { return false }
         let network = await network()
         own = network.own
+        hasLooked = true
         let items = shelf.items(in: key.group)
         let request = SignInShelf.Request(group: key.group, have: items.mapValues(\.version))
         let replies = await withTaskGroup(of: (String, SignInShelf.Reply)?.self) { group in
@@ -279,7 +327,7 @@ final class SignInSharing {
         await Self.exchange(request, with: host, fetch: fetch)
     }
 
-    private nonisolated static func exchange(
+    nonisolated static func exchange(
         _ request: SignInShelf.Request, with host: String, fetch: MachineDirectory.Fetch
     ) async -> SignInShelf.Reply? {
         guard let body = try? JSONEncoder().encode(request),
@@ -290,7 +338,8 @@ final class SignInSharing {
 
     /// Puts this device's changes on the shelf, and the others' changes into its accounts. True when the others
     /// have something to learn.
-    private func reconcile() async -> Bool {
+    @discardableResult
+    private func reconcile(onlyKnown: Bool = false) async -> Bool {
         let shared = accounts.accounts.filter(\.canShareSignIn)
         let credentials = await credentials(of: shared.map(\.id))
         guard isOn, let key else { return false }
@@ -304,6 +353,7 @@ final class SignInSharing {
             // One that can't be read now, or that changed meanwhile, waits for the next time.
             guard let credential = credentials[account.id],
                   let current = accounts.accounts.first(where: { $0.id == account.id }) else { continue }
+            guard !onlyKnown || ids[account.id] != nil else { continue }
             let id = ids[account.id] ?? key.itemID(kind: account.kind, organization: account.organization, credential: credential, account: account.id)
             // Two accounts can't be one item. A second one with the same sign-in stays on this device.
             guard known[id]?.account ?? account.id == account.id else { continue }
@@ -351,7 +401,7 @@ final class SignInSharing {
             }
         }
 
-        for (id, other) in others.sorted(by: { $0.value.addedAt < $1.value.addedAt }) {
+        for (id, other) in others.sorted(by: { $0.value.addedAt < $1.value.addedAt }) where !onlyKnown {
             guard let credential = other.signIn.value else { continue }
             // Known, but its Keychain item couldn't be read just now.
             if let account = known[id]?.account, accounts.accounts.contains(where: { $0.id == account }) { continue }
@@ -368,6 +418,17 @@ final class SignInSharing {
         }
         remember(known)
         return shelf.items(in: key.group) != items
+    }
+
+    /// What every device calls an account they share, whatever its ID on each.
+    func item(of account: UUID) -> String? { known.first { $0.value.account == account }?.key }
+
+    func account(of item: String) -> UUID? { known[item]?.account }
+
+    /// True once a device removed the account, which one that was off or is slow to answer may still list.
+    func isRemoved(_ item: String) -> Bool {
+        guard let key, let held = shelf.items(in: key.group)[item], let signIn: SharedSignIn = key.open(held, id: item) else { return false }
+        return signIn.signIn.value == nil
     }
 
     private func credentials(of ids: [UUID]) async -> [UUID: AccountCredential] {
@@ -390,18 +451,20 @@ final class SignInSharing {
         Task { await sync() }
     }
 
-    private func put(_ signIn: SharedSignIn, id: String, over item: SignInShelf.Item?, at time: Int64, with key: SharingKey) {
+    private func put(_ value: some Encodable, id: String, over item: SignInShelf.Item?, at time: Int64, with key: SharingKey) {
         do {
             let version = max(time, (item?.version ?? 0) + 1)
-            shelf.store([id: try key.seal(signIn, id: id, version: version)], in: key.group)
+            shelf.store([id: try key.seal(value, id: id, version: version)], in: key.group)
         } catch {
-            AppLog.error(.auth, "could not seal a shared sign-in: \(error.logDescription)")
+            AppLog.error(.auth, "could not seal what the devices share: \(error.logDescription)")
         }
     }
 
     private func remember(_ known: [String: Known]) {
+        let isSame = known.mapValues(\.account) == self.known.mapValues(\.account)
         self.known = known
         defaults.set(try? JSONEncoder().encode(known), forKey: Self.knownKey)
+        if !isSame { didMatch() }
     }
 }
 

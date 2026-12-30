@@ -3,11 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 import XCTest
-#if canImport(SlopUsage)
 @testable import SlopUsage
-#else
-@testable import SlopUsageTool
-#endif
 
 final class MachineSharingTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
@@ -341,6 +337,52 @@ final class MachineSharingTests: XCTestCase {
         let again = await directory(file).refresh().machines.first { $0.id == "desk" }
         XCTAssertNotNil(again)
         XCTAssertNil(again?.usage, "what the user removed doesn't come back")
+    }
+
+    func testTheMainMachineAnswersForTheOthersWhileItsCopyIsFresh() async throws {
+        let usage = MachineUsage(records: [record("a")])
+        actor World {
+            var savedAt = Date()
+            var paths: [String] = []
+            func set(_ date: Date) { savedAt = date }
+            func ask(_ path: String) -> Date { paths.append(path); return savedAt }
+            func takePaths() -> [String] { defer { paths = [] }; return paths.sorted() }
+        }
+        let world = World()
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)/machines.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let directory = MachineDirectory(fileURL: file, network: {
+            Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: false, peers: [
+                .init(id: "main", name: "main", host: "main.t.ts.net", os: "linux", isOnline: true),
+                .init(id: "desk", name: "desk", host: "desk.t.ts.net", os: "windows", isOnline: true)
+            ])
+        }, fetch: { request in
+            let url = request.url!
+            let savedAt = await world.ask(url.host()! + url.path())
+            let server = MachineServer(source: SharedUsageSource { $0.publish([]) }, version: "0.15.0", saved: {
+                [Machine(id: "desk", name: "desk", os: "windows", state: .ready, updatedAt: savedAt, tag: "\"t\"", usage: usage, version: "0.15.0")]
+            }) { false }
+            let answer = server.respond(to: "GET \(url.path()) HTTP/1.1\r\nHost: \(url.host()!)\r\n\r\n", caller: { "iphone" })
+            let end = answer.range(of: Data("\r\n\r\n".utf8))!
+            return .init(status: Int(String(decoding: answer[9..<12], as: UTF8.self))!, version: "0.15.0", body: Data(answer[end.upperBound...]))
+        })
+        let list = "main.t.ts.net/v1/saved", own = "main.t.ts.net/v1/usage"
+
+        let first = await directory.refresh(through: "main.t.ts.net").machines.first { $0.id == "desk" }
+        XCTAssertEqual(first?.usage, usage)
+        XCTAssertEqual(first?.state, .ready)
+        var asked = await world.takePaths()
+        XCTAssertEqual(asked, [list, "\(list)/desk", own], "desk itself wasn't asked")
+
+        await world.set(Date())
+        _ = await directory.refresh(through: "main.t.ts.net")
+        asked = await world.takePaths()
+        XCTAssertEqual(asked, [list, own], "usage it has isn't sent again")
+
+        await world.set(Date(timeIntervalSinceNow: -20 * 60))
+        _ = await directory.refresh(through: "main.t.ts.net")
+        asked = await world.takePaths()
+        XCTAssertEqual(asked, ["desk.t.ts.net/v1/usage", list, own], "an old copy isn't good enough")
     }
 
     func testRefreshSaysWhenTailscaleIsNotConnected() async {

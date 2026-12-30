@@ -637,6 +637,11 @@ enum StatsStoragePaths {
         baseDirectory().appendingPathComponent("sign-in-shelf-v1.json")
     }
 
+    /// The key of a main machine that has no Keychain.
+    static func mainKeyURL() -> URL {
+        baseDirectory().appendingPathComponent("main-key")
+    }
+
     static func apiHistoryURL() -> URL {
         baseDirectory().appendingPathComponent("api-history-v1.json")
     }

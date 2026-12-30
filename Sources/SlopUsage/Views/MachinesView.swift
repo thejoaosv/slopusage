@@ -25,6 +25,7 @@ struct MachinesView: View {
                     .cardSurface()
                     if sharing.isEnabled { setupNote }
                 }
+                if container.offersMainMachine { mainMachine }
             }
             .animation(Motion.spring, value: sharing.machines.map(\.id) + sharing.phones.map(\.id))
             .padding(.horizontal, PanelMetrics.margin)
@@ -39,6 +40,27 @@ struct MachinesView: View {
                 await updates.check()
                 try? await Task.sleep(for: .seconds(15))
             }
+        }
+    }
+
+    private var mainMachine: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Main Machine")
+                Spacer()
+                if container.signIns.isChoosingMain { MotionAwareProgressView(controlSize: .small) }
+                MainMachinePicker()
+                    .labelsHidden()
+                    .fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, PanelMetrics.controlRowPadding)
+            .cardSurface()
+            MainMachineNote()
+                .font(.panel(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
         }
     }
 

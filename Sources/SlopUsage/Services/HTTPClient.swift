@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 struct HTTPRequest: Sendable {
     var method: String
@@ -78,6 +81,7 @@ extension HTTPClient {
 }
 
 struct URLSessionHTTPClient: HTTPClient {
+    #if canImport(Network)
     private static let session = URLSession(configuration: sessionConfiguration(proxy: ProxyConfig.load()))
 
     static func sessionConfiguration(proxy: ProxyConfig?) -> URLSessionConfiguration {
@@ -87,6 +91,15 @@ struct URLSessionHTTPClient: HTTPClient {
         configuration.proxyConfigurations = proxy.map { [$0.proxyConfiguration] } ?? []
         return configuration
     }
+    #else
+    private static let session = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        // Linux ignores the request's own timeout.
+        configuration.timeoutIntervalForRequest = 15
+        return URLSession(configuration: configuration)
+    }()
+    #endif
 
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
         var urlRequest = URLRequest(url: request.url, timeoutInterval: request.timeout)

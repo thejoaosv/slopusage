@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 /// What a Mac tells the user's iPhone about its accounts: their last readings and where each belongs.
@@ -24,6 +28,8 @@ struct SharedAccount: Codable, Equatable, Sendable, Identifiable {
     var domain: String?
     /// Tells an iPhone that signs in to the same account not to list it twice.
     var identity: String?
+    /// What the devices that share sign-ins call the account. Unlike `identity`, the Mac always has it at hand.
+    var item: String?
     /// Why the account needs the user, in the Mac's language.
     var problem: String?
     var snapshot: ProviderSnapshot?
@@ -86,33 +92,4 @@ final class AccountIdentities {
 
     /// A new sign-in can be another account's.
     func forget(_ id: UUID) { known[id] = nil }
-}
-
-extension AppContainer {
-    /// The limits for the user's iPhone, or nil while they aren't shared with it.
-    func sharedLimits(refreshing: Bool) -> Data? {
-        guard signIns.isOn else { return nil }
-        if refreshing { Task { await refreshLimits() } }
-        Task { await identities.update(for: accounts.accounts, vault: accounts.credentialVault) }
-        let limits = SharedLimits(
-            isRefreshing: refreshing || isReadingAccounts || !dataStore.refreshingProviderIDs.isEmpty,
-            accounts: LossyArray(accounts.accounts.filter(\.isEnabled).map { account in
-                var snapshot = dataStore.snapshots[account.cardID]
-                // It is what the Mac needs to use a reset, which an iPhone doesn't do for it.
-                snapshot?.resetGrants = nil
-                return SharedAccount(
-                    id: account.cardID, kind: account.kind, label: account.label, organization: account.organization,
-                    domain: account.domain, identity: identities[account], problem: dataStore.problem(for: account.cardID), snapshot: snapshot
-                )
-            }),
-            apiHistory: LossyArray(stats.apiHistory),
-            layout: layout.state
-        )
-        do {
-            return try JSONEncoder().encode(limits)
-        } catch {
-            AppLog.error(.refresh, "could not encode the limits for an iPhone: \(error.logDescription)")
-            return nil
-        }
-    }
 }

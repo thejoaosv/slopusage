@@ -1,3 +1,4 @@
+#if canImport(Network)
 import Foundation
 import Network
 
@@ -93,3 +94,4 @@ struct ProxyConfig: Equatable, Sendable {
         var proxy: Proxy?
     }
 }
+#endif

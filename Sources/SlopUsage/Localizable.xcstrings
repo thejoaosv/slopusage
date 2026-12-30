@@ -100,6 +100,26 @@
         }
       }
     },
+    "%@ can’t be the main machine." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 无法作为主设备。"
+          }
+        }
+      }
+    },
+    "%@ checks your limits and collects your stats. When it’s off, each device does that itself." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 负责检查你的限额并汇总统计数据。它关机时，每台设备会自行处理。"
+          }
+        }
+      }
+    },
     "%@ device sign-in expired." : {
       "localizations" : {
         "zh-Hans" : {
@@ -130,6 +150,16 @@
         }
       }
     },
+    "%@ didn’t answer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有响应。"
+          }
+        }
+      }
+    },
     "%@ didn't report any data for this range." : {
       "localizations" : {
         "zh-Hans" : {
@@ -156,6 +186,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“优先”中显示“%@”"
+          }
+        }
+      }
+    },
+    "%@ isn’t answering, so this device checks your limits itself until it’s back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有响应，在它恢复之前，此设备会自行检查你的限额。"
           }
         }
       }
@@ -1288,6 +1328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查更新…"
+          }
+        }
+      }
+    },
+    "Checks your limits and collects your stats for all your devices, so they get everything at once. Choose one that’s always on. It gets your sign-ins." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为你的所有设备检查限额并汇总统计数据，让它们一次获取全部信息。请选择一台始终开机的设备。它会获得你的登录信息。"
           }
         }
       }
@@ -2938,6 +2988,16 @@
         }
       }
     },
+    "Main Machine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主设备"
+          }
+        }
+      }
+    },
     "Maintained by [TheJoaoSV](https://github.com/thejoaosv)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3374,6 +3434,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无用量数据"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
           }
         }
       }
@@ -5704,6 +5774,16 @@
         }
       }
     },
+    "This Mac checks your limits and collects your stats for your other devices." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac 为你的其他设备检查限额并汇总统计数据。"
+          }
+        }
+      }
+    },
     "this month" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6060,6 +6140,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请更新 %@ 上的 SlopUsage"
+          }
+        }
+      }
+    },
+    "Update SlopUsage on %@ first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先更新 %@ 上的 SlopUsage。"
           }
         }
       }

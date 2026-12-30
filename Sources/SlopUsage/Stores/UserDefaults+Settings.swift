@@ -3,10 +3,10 @@ import Foundation
 extension UserDefaults {
     /// Where the settings are kept. An iPhone's widgets read them too.
     static var slopUsage: UserDefaults {
-        #if os(macOS)
-        .standard
-        #else
+        #if os(iOS)
         PhoneStorage.defaults
+        #else
+        .standard
         #endif
     }
 

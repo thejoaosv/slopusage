@@ -419,4 +419,8 @@ struct PersistedAPIDay: Codable, Hashable, Sendable {
     let accountID: String
     var totals: PersistedAPIMetric
     var byModel: [String: PersistedAPIMetric]
+
+    func with(accountID: String) -> PersistedAPIDay {
+        PersistedAPIDay(day: day, provider: provider, accountID: accountID, totals: totals, byModel: byModel)
+    }
 }

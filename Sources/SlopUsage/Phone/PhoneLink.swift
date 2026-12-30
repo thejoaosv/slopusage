@@ -100,7 +100,7 @@ final class PhoneLink {
 
     /// Links to `host` once it answers. A machine that can't be used changes nothing.
     func connect(to host: String, code: String? = nil) async -> State {
-        let answer = await read(host, refreshing: false)
+        let answer = await Self.read(host, refreshing: false, fetch: fetch)
         guard [.connected, .withoutLimits].contains(answer.state) else { return answer.state }
         running?.task.cancel()
         running = nil
@@ -156,15 +156,7 @@ final class PhoneLink {
 
     private func ask(refreshing: Bool) async {
         guard let host else { return }
-        var answer = await read(host, refreshing: refreshing)
-        // The Mac answers at once and reads its accounts after, so follow it until they are in.
-        let deadline = ContinuousClock.now + .seconds(30)
-        while refreshing, answer.limits?.isRefreshing == true, ContinuousClock.now < deadline {
-            guard (try? await Task.sleep(for: pollInterval)) != nil else { return }
-            let next = await read(host, refreshing: false)
-            guard next.limits != nil else { break }
-            answer = next
-        }
+        let answer = await Self.follow(host, refreshing: refreshing, pollInterval: pollInterval, fetch: fetch)
         guard !Task.isCancelled, self.host == host else { return }
         askedAt = now()
         if refreshing { forcedAt = askedAt }
@@ -173,7 +165,7 @@ final class PhoneLink {
         if limits != before { didChange() }
     }
 
-    private func apply(_ answer: (state: State, limits: SharedLimits?)) {
+    private func apply(_ answer: Answer) {
         state = answer.state
         guard let limits = answer.limits else {
             // It stopped sharing, so what it shared goes. A machine that is off keeps its last readings.
@@ -199,9 +191,27 @@ final class PhoneLink {
         }
     }
 
-    private func read(_ host: String, refreshing: Bool) async -> (state: State, limits: SharedLimits?) {
-        guard let request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing) else { return (.unreachable, nil) }
-        guard let answer = await fetch(request) else { return (.unreachable, nil) }
+    typealias Answer = (state: State, limits: SharedLimits?)
+
+    /// A computer's limits. Told to read its accounts again, it answers at once and reads them after, so this
+    /// follows it until they are in.
+    nonisolated static func follow(
+        _ host: String, refreshing: Bool, pollInterval: Duration = .seconds(1.5), timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch
+    ) async -> Answer {
+        var answer = await read(host, refreshing: refreshing, timeout: timeout, fetch: fetch)
+        let deadline = ContinuousClock.now + .seconds(30)
+        while refreshing, answer.limits?.isRefreshing == true, ContinuousClock.now < deadline {
+            guard (try? await Task.sleep(for: pollInterval)) != nil else { break }
+            let next = await read(host, refreshing: false, timeout: timeout, fetch: fetch)
+            guard next.limits != nil else { break }
+            answer = next
+        }
+        return answer
+    }
+
+    private nonisolated static func read(_ host: String, refreshing: Bool, timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch) async -> Answer {
+        guard let request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing, timeout: timeout),
+              let answer = await fetch(request) else { return (.unreachable, nil) }
         switch answer.status {
         case 200:
             guard let limits = try? JSONDecoder().decode(SharedLimits.self, from: answer.body),

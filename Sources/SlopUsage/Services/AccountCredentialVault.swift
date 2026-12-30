@@ -1,6 +1,10 @@
+#if canImport(os)
 import os
+#endif
 import Foundation
+#if canImport(Security)
 import Security
+#endif
 
 protocol CredentialVault: Sendable {
     func load(_ id: UUID) throws -> AccountCredential?
@@ -34,6 +38,7 @@ enum CredentialVaultError: UserFacingError {
     }
 }
 
+#if canImport(Security)
 struct KeychainCredentialVault: CredentialVault {
     static let service = "com.thejoaosv.slopusage.accounts"
     private let items = KeychainItems(service: service)
@@ -124,3 +129,4 @@ enum KeychainVaultError: UserFacingError {
         }
     }
 }
+#endif

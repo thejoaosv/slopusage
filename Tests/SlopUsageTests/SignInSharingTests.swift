@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import SlopUsage
 
 /// The user's devices sharing sign-ins, over a network of machines that can be off.
@@ -326,8 +329,8 @@ final class SignInSharingTests: XCTestCase {
         XCTAssertFalse(String(decoding: held, as: UTF8.self).contains("secret"))
         let (id, item) = try XCTUnwrap(server.items(in: group).first)
         XCTAssertNil(String(decoding: item.box, as: UTF8.self).range(of: "secret"))
-        XCTAssertNil(SharingKey().open(item, id: id))
-        XCTAssertNil(mac.sharing.key?.open(.init(version: item.version + 1, box: item.box), id: id), "an old sign-in can't be passed off as new")
+        XCTAssertNil(SharingKey().open(item, id: id) as SharedSignIn?)
+        XCTAssertNil(mac.sharing.key?.open(.init(version: item.version + 1, box: item.box), id: id) as SharedSignIn?, "an old sign-in can't be passed off as new")
     }
 
     func testSharingCarriesOnAfterARestart() async throws {

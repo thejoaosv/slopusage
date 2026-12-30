@@ -13,7 +13,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **16-Week Daily Heatmap** (toggleable between Daily Tokens and Daily Spend, with month headers, quartile intensity scaling, hover/click day inspector with per-provider breakdown, active-day averages, and legend)
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
-- **[All Your Machines](docs/machines.md)**: one switch shares your accounts, limits and stats between your Macs, iPhone, Linux machines and Windows PCs over Tailscale. Set up each with one command and update them all with one click
+- **[All Your Machines](docs/machines.md)**: one switch shares your accounts, limits and stats between your Macs, iPhone, Linux machines and Windows PCs over Tailscale. Set up each with one command and update them all with one click. One that is always on can [check the limits for the rest](docs/machines.md#choose-a-main-machine)
 - **[iPhone App](docs/iphone.md)**: your limits and stats on the go, with Home Screen and Lock Screen widgets. Sign in once and [share it with your Macs](docs/machines.md#share-your-sign-ins) over Tailscale. Build it from source for now
 - **[Wrapped](docs/wrapped.md)**: your year with AI as a short story, with a card to share. On the dashboard in December and January
 - **Combined Data Sources**:

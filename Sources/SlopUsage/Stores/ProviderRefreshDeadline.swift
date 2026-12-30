@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(os)
 import os
+#endif
 
 /// Runs one provider's `refresh()` or hourly reads under a hard deadline, answering nil when the
 /// deadline wins.

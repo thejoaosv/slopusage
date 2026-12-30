@@ -42,7 +42,7 @@ extension AccountProviderRuntime {
     /// Reads the plan once an hour, apart from the usage read. Every reason a due read doesn't go out is
     /// logged, so a plan that never arrives can be traced.
     func refreshHourlyReads(of snapshot: ProviderSnapshot) async -> ProviderSnapshot? {
-        guard account.kind == .claude else { return nil }
+        guard account.kind == .claude, !isReadByMain else { return nil }
         let tag = LogTag.plugin("claude")
         let launched = claude.session == nil ? try? await loadCredential() : nil
         guard let session = claude.session ?? launched.map({ claudeSession(for: $0) }) else {

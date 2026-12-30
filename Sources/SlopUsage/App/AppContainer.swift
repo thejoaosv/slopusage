@@ -16,6 +16,7 @@ final class AppContainer {
     let hideFromScreenShare: HideFromScreenShareSetting
     let hubs: CLIProxyHubSync
     let signIns: SignInSharing
+    let mainLimits: MainLimits
     private(set) var isRefreshingNow = false
     @ObservationIgnored private(set) var isReadingAccounts = false
     @ObservationIgnored private let makeRuntimes: RuntimeFactory
@@ -59,18 +60,25 @@ final class AppContainer {
             guard let response = try? await http.get(ReleaseVersion.latestURL), response.isSuccess else { return nil }
             return ReleaseVersion.parse(response.body)
         }
-        let signIns = signIns ?? SignInSharing(accounts: accounts, shelf: stats.sharing.shelf, defaults: defaults, network: {
-            let status = await Task.detached { Tailscale.status() }.value
-            let others = status?.peers.filter(\.isOnline) ?? []
-            return SignInSharing.Network(own: status?.own?.host, others: others.map(\.host), trusted: others.filter { $0.isTagged != true }.map(\.host))
-        })
+        let signIns = signIns ?? SignInSharing(accounts: accounts, shelf: stats.sharing.shelf, defaults: defaults, network: SignInSharing.Network.tailscale)
         self.signIns = signIns
+        let mainLimits = MainLimits(signIns: signIns, fetch: signIns.fetch)
+        self.mainLimits = mainLimits
+        mainLimits.didRead = { [weak stats, weak signIns] limits in
+            guard let stats, let signIns else { return }
+            // Kept here too, so Stats has it with the main machine off.
+            let own = Dictionary(limits.accounts.elements.compactMap { shared in
+                shared.item.flatMap(signIns.account(of:)).flatMap { id in accounts.accounts.first { $0.id == id } }.map { (shared.id, $0.cardID) }
+            }, uniquingKeysWith: { first, _ in first })
+            stats.recordProviderHistory(limits.apiHistory.elements.compactMap { day in own[day.accountID].map(day.with(accountID:)) })
+        }
         let ownRuntimes: RuntimeFactory = runtimeFactory ?? { currentAccounts, existing in
             ProviderCatalog.make(
                 accounts: currentAccounts, vault: accounts.credentialVault, hubKeys: accounts.hubKeys, http: http, hubGate: hubGate,
                 hubLoginMissing: { await hubs.relist($0) },
                 claudeSessions: claudeSessions,
                 signIns: signIns,
+                mainReading: { [weak mainLimits] in await mainLimits?.reading(of: $0, forced: $1) },
                 onHistoryRead: { [weak stats] kind, accountID, history in
                     stats?.recordProviderHistory(providerKind: kind, accountID: accountID, history: history)
                 },
@@ -88,6 +96,7 @@ final class AppContainer {
         self.renaming = AccountRenameStore(accounts: accounts)
         accounts.didChange = { [weak self] in self?.syncAccounts() }
         stats.sharing.limits = { [weak self] in self?.sharedLimits(refreshing: $0) }
+        stats.sharing.mainHost = { [weak signIns] in signIns?.main?.host }
         stats.sharing.join = { [weak signIns] in signIns?.answerJoin($0, from: $1) }
         signIns.didAdopt = { [weak dataStore] id in
             guard let dataStore, dataStore.problem(for: id) != nil else { return }
@@ -178,6 +187,7 @@ final class AppContainer {
                 stats?.recordProviderHistory(providerKind: kind, accountID: accountID, history: history)
             }
             replacement.signIns = signIns
+            replacement.mainReading = runtime.mainReading
             dataStore.replaceProvider(replacement, snapshot: snapshot)
             Task { await signIns.sync() }
         } catch {
@@ -220,6 +230,17 @@ final class AppContainer {
         await asking.value
     }
 
+    /// The limits for the user's other devices, or nil while they aren't shared with them.
+    func sharedLimits(refreshing: Bool) -> Data? {
+        guard signIns.isOn else { return nil }
+        if refreshing { Task { await refreshLimits() } }
+        Task { await identities.update(for: accounts.accounts, vault: accounts.credentialVault) }
+        return SharedLimits(
+            of: accounts.accounts, in: dataStore, signIns: signIns, identities: identities,
+            isRefreshing: refreshing || isReadingAccounts, apiHistory: stats.apiHistory, layout: layout.state
+        ).encoded()
+    }
+
     /// Gets what the user's other devices know, and tells them what this one does.
     func askOthers(forced: Bool) async {
         signIns.resume()
@@ -234,6 +255,7 @@ final class AppContainer {
             stats.sharing.setEnabled(true)
             signIns.turnOn()
         } else {
+            signIns.releaseMain()
             signIns.turnOff()
             stats.sharing.setEnabled(false)
         }
@@ -259,6 +281,8 @@ final class AppContainer {
                 try? await Task.sleep(until: next - .seconds(RefreshSetting.interval / 2), clock: .continuous)
                 guard !Task.isCancelled else { return }
                 await dataStore.refreshHourlyReads()
+                // The main machine's readings had some age already, so by now it has newer ones.
+                if self?.signIns.main != nil { await dataStore.refresh(providerIDs: Array(dataStore.providersByID.keys), force: false) }
                 try? await Task.sleep(until: next, clock: .continuous)
             }
         }

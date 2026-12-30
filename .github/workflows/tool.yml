@@ -56,7 +56,8 @@ jobs:
 
   windows:
     name: Windows
-    runs-on: windows-latest
+    # shortcut: Visual Studio 2022, go back to windows-latest once Swift ships Clang 22, which 2026's headers need.
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

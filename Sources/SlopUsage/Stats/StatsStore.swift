@@ -140,6 +140,18 @@ final class StatsStore {
         }
     }
 
+    /// The same, as the main machine recorded it.
+    func recordProviderHistory(_ days: [PersistedAPIDay]) {
+        guard !isUsingSyntheticRecords, !days.isEmpty else { return }
+        Task {
+            await apiHistoryStore.record(days)
+            let entries = await apiHistoryStore.allEntries()
+            guard Set(entries) != Set(latestAPIHistory) else { return }
+            latestAPIHistory = entries
+            recomputeSnapshot()
+        }
+    }
+
     /// The daily usage the providers reported, wherever it was recorded.
     var apiHistory: [PersistedAPIDay] {
         macAPIHistory.days + latestAPIHistory.filter { !macAPIHistory.covering.contains($0.accountID) }

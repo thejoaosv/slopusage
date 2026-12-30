@@ -22,7 +22,7 @@ struct SlopUsageTool {
         var arguments = Array(CommandLine.arguments.dropFirst())
         let command = arguments.isEmpty ? "help" : arguments.removeFirst()
         switch command {
-        case "serve": serve(allowedLogin: takeValue("--allow", from: &arguments), rest: arguments)
+        case "serve": await serve(allowedLogin: takeValue("--allow", from: &arguments), rest: arguments)
         case "status": await status(rest: arguments)
         case "stats": await stats(arguments)
         case "version", "--version": print(ToolVersion.current)
@@ -31,7 +31,8 @@ struct SlopUsageTool {
         }
     }
 
-    private static func serve(allowedLogin: String?, rest: [String]) {
+    @MainActor
+    private static func serve(allowedLogin: String?, rest: [String]) async {
         rejectExtra(rest)
         if let allowedLogin, !Updater.isLogin(allowedLogin) { fail("\"\(allowedLogin)\" isn't a Tailscale login.") }
         Updater.start(allowedLogin: allowedLogin)
@@ -41,11 +42,30 @@ struct SlopUsageTool {
         }
         // The first count reads every log, so it starts before anyone asks.
         _ = source.latest(patience: 0)
-        MachineServer(source: source, version: ToolVersion.current, allowedLogin: allowedLogin) {
+        let shelf = SignInShelf()
+        let role = MainMachineRole(shelf: shelf)
+        MachineServer(
+            source: source, version: ToolVersion.current, allowedLogin: allowedLogin,
+            limits: { refreshing in onMainActor { role.limits(refreshing: refreshing) } },
+            shelf: shelf, takeOver: { body in onMainActor { role.takeOver(body) } }
+        ) {
             guard Updater.isSupported else { return false }
             Task.detached(priority: .utility) { await Updater.check(allowedLogin: allowedLogin) }
             return true
-        }.run()
+        }.start()
+        await role.run()
+    }
+
+    /// The server answers on its own thread.
+    nonisolated static func onMainActor<Answer: Sendable>(_ body: @escaping @MainActor @Sendable () -> Answer) -> Answer {
+        let isDone = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var answer: Answer!
+        Task { @MainActor in
+            answer = body()
+            isDone.signal()
+        }
+        isDone.wait()
+        return answer
     }
 
     private static func status(rest: [String]) async {
@@ -55,7 +75,11 @@ struct SlopUsageTool {
         }
         let request = MachineDirectory.request(host: network.address, path: MachineServer.path)!
         switch await MachineDirectory.download(request)?.status {
-        case 200: print("Sharing this machine's usage. Your Mac finds it by itself.")
+        case 200:
+            print("Sharing this machine's usage. Your Mac finds it by itself.")
+            if FileManager.default.fileExists(atPath: StatsStoragePaths.mainKeyURL().path) {
+                print("It is your main machine: it checks your limits for your other devices.")
+            }
         case 503: print("Counting this machine's usage for the first time. Your Mac finds it when that's done.")
         case 403 where network.isTagged:
             fail("this machine has a Tailscale tag, so it has no owner to share with. Run \"slopusage serve --allow <your Tailscale login>\".")

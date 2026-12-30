@@ -17,6 +17,15 @@ final class AccountProviderRuntime: ProviderRuntime {
     let usageLedger = UsageLedger()
     let codexCreditsLedger = UsageLedger()
     var onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)?
+    /// What the main machine read of the account, when the user has one and it is on.
+    var mainReading: (@MainActor (_ account: Account, _ forced: Bool) async -> ProviderSnapshot?)?
+    /// Whether the last reading was the main machine's.
+    private(set) var isReadByMain = false
+    private var isForced = false
+    /// When this device last read the account itself. An older reading of the main machine's is out of date.
+    private var readAt = Date.distantPast
+    /// Whose days a provider's usage is counted in.
+    var calendar = Calendar.current
     /// Renews together with the user's other devices when they share this sign-in.
     weak var signIns: SignInSharing?
     var claude: ClaudeAccountState
@@ -66,6 +75,7 @@ final class AccountProviderRuntime: ProviderRuntime {
         usageLedger.forgetLastRead()
         codexCreditsLedger.forgetLastRead()
         claude.forcedReadsPending = true
+        isForced = true
     }
 
     /// The account's resets, one item each, and the claim that spends the chosen one. `expiries` are the
@@ -105,6 +115,8 @@ final class AccountProviderRuntime: ProviderRuntime {
     /// Logs what the provider answered a claim with.
     func logged(_ outcome: ResetClaimOutcome, answering response: HTTPResponse) -> ResetClaimOutcome {
         let tag = LogTag.plugin(account.kind.rawValue)
+        // The main machine looks for used resets once an hour, so its readings can be behind until then.
+        readAt = now() + RefreshSetting.secondaryReadInterval
         if outcome == .success {
             AppLog.info(tag, "\(account.cardID) reset claim: claimed (HTTP \(response.statusCode))")
         } else {
@@ -115,15 +127,27 @@ final class AccountProviderRuntime: ProviderRuntime {
 
     func restore(_ snapshot: ProviderSnapshot) {
         switch account.kind {
-        case .claude: claude.restored = snapshot
+        case .claude:
+            claude.restored = snapshot
+            claude.session = nil
         case .muse: museLastKnown = snapshot.lines
         default: break
         }
     }
 
     func refresh() async -> Result<ProviderSnapshot, RefreshFailure> {
+        let forced = isForced
+        isForced = false
+        if let snapshot = await mainReading?(account, forced), snapshot.refreshedAt > readAt {
+            isReadByMain = true
+            restore(snapshot)
+            return .success(snapshot)
+        }
+        isReadByMain = false
         do {
-            return .success(try await readSnapshot(using: loadCredential()))
+            let snapshot = try await readSnapshot(using: loadCredential())
+            readAt = max(readAt, now())
+            return .success(snapshot)
         } catch {
             return .failure(RefreshFailure(error: error))
         }

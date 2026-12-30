@@ -65,6 +65,8 @@ final class MachineServer: @unchecked Sendable {
     static let shelfPath = "/v1/shelf"
     /// POST asks this Mac for the key that opens them.
     static let joinPath = "/v1/join"
+    /// POST gives a machine that runs the tool the key and makes it the main one.
+    static let mainPath = "/v1/main"
     /// POST tells that the iPhone that asks disconnected.
     static let leavePath = "/v1/leave"
     /// Lists the other machines this one saved usage of. With an ID after it, gives that one's.
@@ -83,6 +85,8 @@ final class MachineServer: @unchecked Sendable {
     /// Answers a device that asks to share sign-ins, given its request and what Tailscale calls it. Nil when
     /// this machine shares none of its own.
     private let join: @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)?
+    /// Makes this the main machine. False for a request that isn't one, and nil where the user can't.
+    private let takeOver: @Sendable (_ body: Data) -> Bool?
     /// Hears of every iPhone that asks for something, and of one that disconnects.
     private let phone: @Sendable (_ name: String, _ isLeaving: Bool) -> Void
     private let network: @Sendable () -> Tailscale.Status?
@@ -101,6 +105,7 @@ final class MachineServer: @unchecked Sendable {
         limits: @escaping @Sendable (_ refreshing: Bool) -> Data? = { _ in nil },
         shelf: SignInShelf = SignInShelf(),
         join: @escaping @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)? = { _, _ in nil },
+        takeOver: @escaping @Sendable (_ body: Data) -> Bool? = { _ in nil },
         phone: @escaping @Sendable (_ name: String, _ isLeaving: Bool) -> Void = { _, _ in },
         update: @escaping @Sendable () -> Bool
     ) {
@@ -110,6 +115,7 @@ final class MachineServer: @unchecked Sendable {
         self.limits = limits
         self.shelf = shelf
         self.join = join
+        self.takeOver = takeOver
         self.phone = phone
         self.network = network
         self.saved = saved
@@ -119,6 +125,8 @@ final class MachineServer: @unchecked Sendable {
     func start() {
         let thread = Thread { [self] in run() }
         thread.name = "SlopUsage machine server"
+        // The Linux build's threads get 128 KB otherwise.
+        thread.stackSize = 4 << 20
         thread.start()
     }
 
@@ -186,6 +194,8 @@ final class MachineServer: @unchecked Sendable {
         case (Self.limitsPath, _): return limits(isPost).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
         case (Self.shelfPath, true): return shelf.answer(body).map { response("200 OK", body: $0) } ?? response("400 Bad Request")
         case (Self.joinPath, true): return join(body, machine).map { response($0.status, body: $0.body) } ?? response("501 Not Implemented")
+        case (Self.mainPath, true):
+            return response(takeOver(body).map { $0 ? "200 OK" : "400 Bad Request" } ?? "501 Not Implemented")
         case (Self.leavePath, true):
             phone(machine, true)
             return response("200 OK")
@@ -210,8 +220,6 @@ final class MachineServer: @unchecked Sendable {
     private func savedUsage(of id: Substring) -> Data {
         let machines = saved().filter { $0.usage != nil }.map {
             var copy = $0
-            // How this machine reaches it says nothing to another.
-            copy.state = .offline
             if id.isEmpty { copy.usage = nil }
             return copy
         }

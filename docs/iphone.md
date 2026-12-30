@@ -15,12 +15,14 @@ Your iPhone and your Mac share their accounts, sign-ins included, and the iPhone
 
 Your Mac's order and hidden rows come along the first time. After that the iPhone keeps its own.
 
-An account you add, rename or remove on one device changes on all of them. See
+An account you add, rename or remove on one device changes on all of them. One you had already signed in to on
+both shows once, so removing it removes it from both. See
 [Share your sign-ins](machines.md#share-your-sign-ins).
 
 ## When a machine is off
 
 - **Limits.** They work with every computer off. The iPhone asks each provider itself.
+  With a [main machine](machines.md#choose-a-main-machine), it asks that one first.
 - **Stats.** Every machine counts with what it last shared, as on the Mac. If the iPhone never reached it, your Mac
   passes on what it saved. If the connected Mac is off, any
   other machine that is on tells the iPhone about the rest.

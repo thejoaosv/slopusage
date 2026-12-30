@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(os)
 import os
+#endif
 
 enum CodexUsageMapper {
     /// OpenAI sells ChatGPT credits at 4¢ each; the usage API reports only the count.

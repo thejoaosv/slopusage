@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(os)
 import os
+#endif
 
 enum LogTag: String, Sendable {
     case refresh
@@ -20,6 +22,7 @@ enum AppLog {
     private enum Level {
         case error, warn, notice, info, debug
 
+        #if canImport(os)
         var osType: OSLogType {
             switch self {
             case .error: .error
@@ -37,14 +40,17 @@ enum AppLog {
             case .debug: .debug
             }
         }
+        #endif
     }
 
+    #if canImport(os)
     private static let loggerLock = NSLock()
     private nonisolated(unsafe) static var loggers: [String: Logger] = [:]
 
     static func bootstrap() {
         info(.config, "SlopUsage \(AppInfo.version) starting")
     }
+    #endif
 
     static func error(_ tag: String, _ message: @autoclosure () -> String) { emit(.error, tag, message) }
     static func warn(_ tag: String, _ message: @autoclosure () -> String) { emit(.warn, tag, message) }
@@ -60,6 +66,7 @@ enum AppLog {
     static func notice(_ tag: LogTag, _ message: @autoclosure () -> String) { emit(.notice, tag.rawValue, message) }
     static func debug(_ tag: LogTag, _ message: @autoclosure () -> String) { emit(.debug, tag.rawValue, message) }
 
+    #if canImport(os)
     private static func emit(_ level: Level, _ tag: String, _ message: () -> String) {
         guard LogLevelSetting.current.includes(level.setting) else { return }
         let redacted = LogRedaction.redactLogMessage(message())
@@ -74,4 +81,11 @@ enum AppLog {
         loggers[tag] = logger
         return logger
     }
+    #else
+    /// The tool's problems go to standard error, where systemd keeps them.
+    private static func emit(_ level: Level, _ tag: String, _ message: () -> String) {
+        guard level == .error || level == .warn else { return }
+        FileHandle.standardError.write(Data("slopusage: [\(tag)] \(LogRedaction.redactLogMessage(message()))\n".utf8))
+    }
+    #endif
 }

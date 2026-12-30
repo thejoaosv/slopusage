@@ -57,12 +57,7 @@ struct CopilotLogin: ProviderLogin {
     }
 }
 
-struct GrokLogin: ProviderLogin {
-    static let clientID = "b1a00492-073a-47ea-816f-4c329264a828"
-    static let tokenURL = URL(string: "https://auth.x.ai/oauth2/token")!
-    static let scopes = "openid email offline_access grok-cli:access"
-    var http: any HTTPClient = URLSessionHTTPClient()
-
+extension GrokLogin: ProviderLogin {
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let token = try await deviceAuthorization(
             provider: "xAI",
@@ -107,15 +102,7 @@ struct MuseLogin: ProviderLogin {
     }
 }
 
-/// Amp's device sign-in, the server-side flow `amp login` runs on ampcode.com: it names no client, and
-/// Amp's confirm page knows only the codes this flow hands out. The token is a WorkOS token that renews
-/// under the Amp CLI's own public client. The account takes the address Amp's usage text reports for it,
-/// so the sign-in proves it can read usage.
-struct AmpLogin: ProviderLogin {
-    static let clientID = "client_01JNSEYM3V0J5AXK4YXNXRXTGP"
-    static let authenticateURL = URL(string: "https://authapi.ampcode.com/user_management/authenticate")!
-    var http: any HTTPClient = URLSessionHTTPClient()
-
+extension AmpLogin: ProviderLogin {
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let token = try await deviceAuthorization(
             provider: "Amp",
@@ -139,16 +126,7 @@ struct AmpLogin: ProviderLogin {
     }
 }
 
-/// OpenCode Console's device sign-in, under the OpenCode CLI's own public client: the flow `opencode` runs to
-/// connect a Console account. The token is scoped to the workspace picked on the confirm page and reads
-/// both Go usage and the Go plan; the account takes the member's email, and each workspace is its own account.
-struct OpenCodeLogin: ProviderLogin {
-    static let clientID = "opencode-cli"
-    static let tokenURL = URL(string: "https://opencode.ai/console/auth/device/token")!
-    /// Where the sign-in keeps the workspace it chose; every read names it.
-    static let orgKey = "org_id"
-    var http: any HTTPClient = URLSessionHTTPClient()
-
+extension OpenCodeLogin: ProviderLogin {
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let token = try await deviceAuthorization(
             provider: "OpenCode",
@@ -170,9 +148,7 @@ struct OpenCodeLogin: ProviderLogin {
     }
 }
 
-struct CursorLogin: ProviderLogin {
-    var http: any HTTPClient = URLSessionHTTPClient()
-
+extension CursorLogin: ProviderLogin {
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let pkce = PKCE.generate()
         let uuid = UUID().uuidString

@@ -57,6 +57,8 @@ final class MachineSharing {
     @ObservationIgnored var limits: (_ refreshing: Bool) -> Data? = { _ in nil }
     /// Answers a device that asks to share sign-ins, or nil while this Mac shares none.
     @ObservationIgnored var join: (_ body: Data, _ machine: String) -> (status: String, body: Data)? = { _, _ in nil }
+    /// The machine that gathers the usage of the others, if the user has one.
+    @ObservationIgnored var mainHost: () -> String? = { nil }
     @ObservationIgnored let shelf: SignInShelf
     /// Installs the newest release on this Mac when another of the user's machines asks for it. False when
     /// this copy can't.
@@ -136,7 +138,7 @@ final class MachineSharing {
             if machines.isEmpty { update(await directory.saved()) }
             // A first count can take minutes, so a machine still at it is asked again.
             for _ in 0..<40 {
-                let result = await directory.refresh()
+                let result = await directory.refresh(through: mainHost())
                 guard !Task.isCancelled else { return }
                 isConnected = result.isConnected
                 update(result.machines)
