@@ -41,6 +41,7 @@ struct AddAccountSheet: View {
                 switch flow.method {
                 case nil: MethodChoiceStep(flow: flow, provider: provider, cancel: { flow.back() })
                 case .oauth where flow.isEnteringDomain: GitHubDomainStep(flow: flow, provider: provider, cancel: { flow.back() })
+                case .oauth where flow.isChoosingAntigravityTarget: AntigravityTargetStep(flow: flow, cancel: { flow.back() })
                 case .oauth: BrowserSignInStep(flow: flow, provider: provider, cancel: { flow.isSigningInAgain ? dismiss() : flow.back() })
                 case .apiKey(let keyPage): APIKeyStep(flow: flow, provider: provider, keyPage: keyPage, cancel: { flow.back() })
                 case .organizationToken: OrganizationTokenStep(flow: flow, provider: provider, cancel: { flow.back() })
@@ -87,7 +88,7 @@ private struct ProviderChoiceStep: View {
         SheetHeader(provider: nil, title: String(localized: "Add Account"), message: String(localized: "Choose a provider to sign in to."))
         #endif
         ChoiceList(
-            items: AddAccountChoice.all,
+            items: flow.availableChoices,
             selection: $flow.selection,
             choose: { choice in
                 switch choice {
@@ -129,6 +130,28 @@ private struct MethodChoiceStep: View {
             case .oauth: Text("Sign In with \(provider.displayName)")
             case .apiKey: Text("Use an API Key")
             case .organizationToken: Text("Organization Billing")
+            }
+        }
+        CancelRow(cancel: cancel)
+    }
+}
+
+/// Picks whether an Antigravity CLI sign-in lives on the main machine or locally on this Mac as a fallback.
+private struct AntigravityTargetStep: View {
+    let flow: AddAccountFlow
+    let cancel: () -> Void
+    @State private var selection: AntigravityTarget?
+
+    var body: some View {
+        SheetHeader(
+            provider: .antigravity,
+            title: String(localized: "Add Antigravity"),
+            message: String(localized: "Choose where the Antigravity sign-in is kept. Signing in on both lets this Mac act as a fallback.")
+        )
+        ChoiceList(items: flow.antigravityTargets, selection: $selection, choose: { flow.chooseAntigravityTarget($0) }) { target in
+            switch target {
+            case .remote(_, let name): Text("Sign In on \(name)")
+            case .thisMac: Text("Sign In on This Mac")
             }
         }
         CancelRow(cancel: cancel)
@@ -248,6 +271,9 @@ private struct BrowserSignInStep: View {
 
     private var message: String {
         if provider == .antigravity {
+            if case .remote(_, let name) = flow.antigravityTarget {
+                return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here. The sign-in is kept on \(name).")
+            }
             return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here.")
         }
         let enterpriseDomain = flow.gitHubDomain?.saved

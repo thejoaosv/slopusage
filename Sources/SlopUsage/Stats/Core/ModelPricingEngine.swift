@@ -642,6 +642,16 @@ enum StatsStoragePaths {
         baseDirectory().appendingPathComponent("main-key")
     }
 
+    /// Local Antigravity accounts kept by the Linux/Windows tool.
+    static func antigravityAccountsURL() -> URL {
+        baseDirectory().appendingPathComponent("antigravity-accounts-v1.json")
+    }
+
+    /// Remote Antigravity accounts discovered on the main machine or other signed-in machines.
+    static func remoteAntigravityURL() -> URL {
+        baseDirectory().appendingPathComponent("remote-antigravity-v1.json")
+    }
+
     static func apiHistoryURL() -> URL {
         baseDirectory().appendingPathComponent("api-history-v1.json")
     }

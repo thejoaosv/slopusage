@@ -39,13 +39,6 @@ final class OSAllocatedUnfairLock<State>: @unchecked Sendable {
 }
 #endif
 
-/// Antigravity's sign-ins stay on the computer they were made on.
-struct AntigravityCLI: Sendable {
-    func usage(profile: UUID) async throws -> Data { throw ProviderError.unavailable("Antigravity isn't checked on this machine.") }
-    func remove(profile: UUID) throws {}
-    func accept(_ profile: UUID) throws {}
-}
-
 /// A hub's logins aren't shared either.
 enum CLIProxyHubClient {
     static let tokenPlaceholder = "$TOKEN$"

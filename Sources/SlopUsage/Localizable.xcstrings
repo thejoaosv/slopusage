@@ -120,6 +120,16 @@
         }
       }
     },
+    "%@ couldn’t run Antigravity sign-in." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 无法运行 Antigravity 登录。"
+          }
+        }
+      }
+    },
     "%@ device sign-in expired." : {
       "localizations" : {
         "zh-Hans" : {
@@ -786,6 +796,16 @@
         }
       }
     },
+    "Add Antigravity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Antigravity"
+          }
+        }
+      }
+    },
     "Add Antigravity on your Mac. It appears here once this iPhone is connected." : {
       "localizations" : {
         "zh-Hans" : {
@@ -959,6 +979,16 @@
     "Amp Free" : {
       "shouldTranslate" : false
     },
+    "another machine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一台设备"
+          }
+        }
+      }
+    },
     "Antigravity CLI couldn’t complete the request. Try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -979,12 +1009,32 @@
         }
       }
     },
+    "Antigravity couldn’t sign you in on %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在 %@ 上登录 Antigravity。"
+          }
+        }
+      }
+    },
     "Antigravity couldn’t sign you in. Try signing in again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法登录 Antigravity。请重新登录。"
+          }
+        }
+      }
+    },
+    "Antigravity sign-in on %@ timed out. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上登录 Antigravity 超时，请重试。"
           }
         }
       }
@@ -1352,6 +1402,16 @@
         }
       }
     },
+    "Choose where the Antigravity sign-in is kept. Signing in on both lets this Mac act as a fallback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择保存 Antigravity 登录信息的设备。在两台设备上都登录可让这台 Mac 作为备用。"
+          }
+        }
+      }
+    },
     "Claude didn’t return your profile. Choose Try Again to sign in again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1712,6 +1772,16 @@
         }
       }
     },
+    "Couldn’t remove the sign-in from %@. Try again when it’s online." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从 %@ 移除登录信息，请在其在线时重试。"
+          }
+        }
+      }
+    },
     "Couldn't remove the terminal helper: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1728,6 +1798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法重置用量。请重试。"
+          }
+        }
+      }
+    },
+    "Couldn’t start Antigravity sign-in on %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在 %@ 上启动 Antigravity 登录。"
           }
         }
       }
@@ -2578,6 +2658,26 @@
         }
       }
     },
+    "Invalid authorization code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权码无效。"
+          }
+        }
+      }
+    },
+    "Invalid request." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效请求。"
+          }
+        }
+      }
+    },
     "iOS is keeping SlopUsage from the CLIProxyAPI hub at %@. Allow SlopUsage under Settings → Privacy & Security → Local Network." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2634,6 +2734,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除时也会从本机清除关联的 %lld 个账户和管理密钥，不会影响 Hub 本身。"
+          }
+        }
+      }
+    },
+    "Its Antigravity sign-in is deleted from %@. You can add the account again at any time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的 Antigravity 登录信息将从 %@ 上删除。你可以随时重新添加该账户。"
           }
         }
       }
@@ -3118,6 +3228,16 @@
         }
       }
     },
+    "Missing account ID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少账户 ID。"
+          }
+        }
+      }
+    },
     "Month Through %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3354,6 +3474,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未分配本地端口。"
+          }
+        }
+      }
+    },
+    "No machine signed in to this Antigravity account is reachable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法连接到任何已登录此 Antigravity 账户的设备。"
           }
         }
       }
@@ -4818,6 +4948,26 @@
         }
       }
     },
+    "Sign In on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上登录"
+          }
+        }
+      }
+    },
+    "Sign In on This Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 Mac 上登录"
+          }
+        }
+      }
+    },
     "Sign in once, and see your limits and stats on all your machines and your iPhone, even with the others off. It goes encrypted over Tailscale, without your chats or project names." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4888,6 +5038,16 @@
         }
       }
     },
+    "Sign in with Google in your browser, then paste the code or redirect URL here. The sign-in is kept on %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在浏览器中使用 Google 登录，然后将授权码或重定向网址粘贴到此处。登录信息保存在 %@ 上。"
+          }
+        }
+      }
+    },
     "Sign-in callback not found." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4928,6 +5088,26 @@
         }
       }
     },
+    "Sign-in session expired. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录会话已过期，请重试。"
+          }
+        }
+      }
+    },
+    "Sign-in session isn’t waiting for a code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录会话未在等待授权码。"
+          }
+        }
+      }
+    },
     "Sign-in state did not match." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4954,6 +5134,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在 %@ 登录"
+          }
+        }
+      }
+    },
+    "Signed in on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 %@ 上登录"
           }
         }
       }
@@ -5104,6 +5294,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 上的 SlopUsage 没有响应。请检查两台设备的 Tailscale 是否均已连接，以及“设备间共享”是否已开启。"
+          }
+        }
+      }
+    },
+    "SlopUsage isn’t ready." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SlopUsage 尚未就绪。"
           }
         }
       }
@@ -5370,6 +5570,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端助手"
+          }
+        }
+      }
+    },
+    "That Antigravity account is no longer on this machine." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上已没有该 Antigravity 账户。"
           }
         }
       }
@@ -5694,6 +5904,16 @@
         }
       }
     },
+    "This Antigravity account is no longer available." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Antigravity 账户已不可用。"
+          }
+        }
+      }
+    },
     "This can take a few minutes." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5950,6 +6170,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token"
+          }
+        }
+      }
+    },
+    "Too many Antigravity sign-ins are already in progress." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时进行的 Antigravity 登录过多。"
           }
         }
       }

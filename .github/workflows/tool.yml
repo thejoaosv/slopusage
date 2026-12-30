@@ -27,15 +27,38 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            .build/repositories
+            .build/checkouts
+            .build/artifacts
+            .build/workspace-state.json
+          key: spm-tool-linux-${{ hashFiles('Package.resolved') }}
+          restore-keys: spm-tool-linux-
+
       - name: Test
         run: swift test
 
+      - name: Cache Static Linux SDK
+        id: static-sdk
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            /root/.swiftpm/swift-sdks
+            ~/.swiftpm/swift-sdks
+          key: swift-6.4.4-static-linux-sdk-3360d7f1
+
       # One file with everything in it, so it runs on any distribution.
-      - name: Install the Static Linux SDK
-        run: >
-          swift sdk install
-          https://download.swift.org/swift-6.4.4-release/static-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
-          --checksum 3360d7f1266fa76c74dd5ab91faab000486d536b3fcebea7166e36580c398e2c
+      - name: Ensure the Static Linux SDK is installed
+        run: |
+          SDK_ID="swift-6.4.4-RELEASE_static-linux-0.1.0"
+          if ! swift sdk list | grep -Fq "$SDK_ID"; then
+            swift sdk install \
+              https://download.swift.org/swift-6.4.4-release/static-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz \
+              --checksum 3360d7f1266fa76c74dd5ab91faab000486d536b3fcebea7166e36580c398e2c
+          fi
+          swift sdk list | grep -Fq "$SDK_ID"
 
       - name: Build
         env:
@@ -56,7 +79,6 @@ jobs:
 
   windows:
     name: Windows
-    # shortcut: Visual Studio 2022, go back to windows-latest once Swift ships Clang 22, which 2026's headers need.
     runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 45
     steps:
@@ -64,6 +86,16 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            .build/repositories
+            .build/checkouts
+            .build/artifacts
+            .build/workspace-state.json
+          key: spm-tool-windows-${{ hashFiles('Package.resolved') }}
+          restore-keys: spm-tool-windows-
 
       - uses: compnerd/gha-setup-swift@9ff1ee4c44888c5817fc14d1b257ac8cabb4935f
         with:

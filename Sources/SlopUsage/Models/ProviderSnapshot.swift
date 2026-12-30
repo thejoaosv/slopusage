@@ -12,6 +12,8 @@ struct ProviderSnapshot: Hashable, Sendable, Codable {
     var lineTitles: [String: String]?
     /// Claude's last reset-grants answer, so each reset keeps its kind and Use at launch.
     var resetGrants: ClaudeResetGrantStatus?
+    /// Z.ai's last available reset records, so a device reading from the main machine can still use them.
+    var zaiResets: [ZAIReset]?
     var notice: String?
     var refreshedAt: Date
 

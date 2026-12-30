@@ -1,3 +1,4 @@
+#if !os(Windows)
 import Foundation
 import XCTest
 @testable import SlopUsage
@@ -227,7 +228,7 @@ final class AntigravityCLITests: XCTestCase {
         mkdir -p .gemini/antigravity-cli/log
         cd .gemini/antigravity-cli
         touch "log/cli-20261208_11560$run.log"
-        ln -sfh "log/cli-20261208_11560$run.log" cli.log
+        ln -sfn "log/cli-20261208_11560$run.log" cli.log
         echo '{}'
         """)
         let id = UUID()
@@ -250,7 +251,7 @@ final class AntigravityCLITests: XCTestCase {
         if [ "$run" = 1 ]; then
           i=0; while [ ! -e go ] && [ $i -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
         fi
-        ln -sfh "log/cli-20261208_11560$run.log" .gemini/antigravity-cli/cli.log
+        ln -sfn "log/cli-20261208_11560$run.log" .gemini/antigravity-cli/cli.log
         echo '{}'
         """)
         let id = UUID()
@@ -382,3 +383,57 @@ final class AntigravityCLITests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: home.path))
     }
 }
+#else
+import Foundation
+import WinSDK
+import XCTest
+@testable import SlopUsage
+
+final class AntigravityWindowsProfileTests: XCTestCase {
+    private func nativePath(_ url: URL) -> String {
+        url.withUnsafeFileSystemRepresentation { $0.map { String(cString: $0) } } ?? url.path
+    }
+
+    func testWindowsCheckHomeRejectsHardLinksAndDirectoryJunctions() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appending(path: "AntigravityWinTest-\(Foundation.UUID())")
+        let profiles = root.appending(path: "Profiles")
+        try fm.createDirectory(at: profiles, withIntermediateDirectories: true)
+        addTeardownBlock { try? fm.removeItem(at: root) }
+
+        let cli = AntigravityCLI(root: profiles)
+        let id = Foundation.UUID()
+        try cli.create(profile: id)
+        let home = cli.home(id)
+        let normalFile = home.appending(path: "normal.txt")
+        try Data("ok".utf8).write(to: normalFile)
+        XCTAssertNoThrow(try cli.checkHome(home))
+
+        // Hard link inside the profile home must be rejected.
+        let outsideFile = root.appending(path: "outside.txt")
+        try Data("secret".utf8).write(to: outsideFile)
+        let hardLink = home.appending(path: "linked.txt")
+        let createdHardLink = nativePath(hardLink).withCString(encodedAs: UTF16.self) { dst in
+            nativePath(outsideFile).withCString(encodedAs: UTF16.self) { src in
+                CreateHardLinkW(dst, src, nil)
+            }
+        }
+        XCTAssertTrue(createdHardLink)
+        XCTAssertThrowsError(try cli.checkHome(home), "hard links must be rejected on Windows")
+        try fm.removeItem(at: hardLink)
+        XCTAssertNoThrow(try cli.checkHome(home))
+
+        // Directory junction inside the profile home must be rejected.
+        let outsideDir = root.appending(path: "outside-dir")
+        try fm.createDirectory(at: outsideDir, withIntermediateDirectories: true)
+        let junction = home.appending(path: "junction")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\cmd.exe")
+        process.arguments = ["/c", "mklink", "/J", nativePath(junction), nativePath(outsideDir)]
+        try process.run()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 0)
+        XCTAssertThrowsError(try cli.checkHome(home), "NTFS directory junctions must be rejected on Windows")
+    }
+}
+#endif

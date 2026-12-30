@@ -131,11 +131,13 @@ How the history is read:
 ## Antigravity
 
 - [Install Google's Antigravity CLI](https://antigravity.google/docs/cli/getting-started)
-  (`agy` 1.5.22 or later). SlopUsage checks `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`.
-  For mise installs, it then checks `~/.local/share/mise/installs/antigravity-cli/global/agy`
-  followed by `~/.local/share/mise/installs/antigravity-cli/latest/agy`. It skips the mise shim.
+  (`agy` 1.5.22 or later) on any Mac, Linux or Windows machine that will check it. On macOS and Linux, SlopUsage
+  checks `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, and mise installs
+  (`~/.local/share/mise/installs/antigravity-cli/{global,latest}/agy`, skipping the mise shim).
 - Choose **Antigravity** in Accounts, sign in with Google, and paste the code into SlopUsage.
-  If the browser stays closed, choose **Open Browser** or **Copy Link**.
+  If you have a remote [main machine](machines.md#choose-a-main-machine), you can sign in on the main machine from
+  your Mac or iPhone, and optionally also on your Mac as a fallback. If the browser stays closed, choose
+  **Open Browser** or **Copy Link**.
 - Each account gets a private CLI profile. The CLI's `cli.log` link can stay in place between
   refreshes, and SlopUsage deletes the CLI's older logs before each run.
   [Older accounts need to sign in again](accounts.md#sign-in-again).

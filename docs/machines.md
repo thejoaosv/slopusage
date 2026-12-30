@@ -71,19 +71,30 @@ Mac included, and opens **Machines** to show how it goes.
 Each device normally checks every limit itself. If one of your machines is always on, choose it under
 **Settings → Machines → Main Machine**, on any of your Macs or your iPhone. It then does the work for all of them:
 
-- It checks your limits every few minutes and renews your sign-ins. The others ask it, so they show the same numbers
-  at once and each provider is asked once.
-- It collects the stats of your other machines, so a device gets them all from one place.
+- It checks your limits every few minutes (including Z.ai and any Antigravity accounts signed in there),
+  renews your sign-ins and collects the stats of your other machines. The others ask it first, so they show
+  the same numbers at once and each provider is asked once.
+- When you use a rate-limit reset on any device, that device sends the claim itself (so it still works when the
+  main machine is off) and immediately tells the main machine to recheck that account and its remaining resets.
 
-When it is off or can't be reached, each device goes back to checking for itself, and to asking the other machines,
-until it is back. **Machines** says so meanwhile.
+When the main machine is off or can't be reached, each device falls back in order:
 
-- It can be a Mac, a Linux machine or a Windows PC with SlopUsage 0.15 or newer.
+1. **Main machine**
+2. **The device itself**, if it has that account signed in
+3. **Another signed-in machine** (for Antigravity)
+4. **The last saved numbers**
+
+**Machines** notes whenever the main machine isn't answering.
+
+- It can be a Mac, a Linux machine or a Windows PC with SlopUsage 0.15 or newer (0.16 or newer for Z.ai,
+  Antigravity and immediate post-reset refreshes).
 - Choosing a Linux machine or a Windows PC lets it use your sign-ins, so choose one that only you use. It keeps the
   key in a file that only your user can read there. Choose another machine or **None**, and it deletes the key and
-  forgets the sign-ins once it hears of it. It does the same after a week in which none of your devices asked.
-- Antigravity accounts and [CLIProxyAPI](cliproxyapi.md) logins stay with the Mac that has them. So do Z.ai accounts,
-  whose resets a device can only use after it looked them up itself.
+  forgets the shared sign-ins once it hears of it. It does the same after a week in which none of your devices asked.
+- **Antigravity**: sign-ins stay on the computer where `agy` ran and aren't copied, so sign in on each machine you
+  want to check it (for example, the main machine plus your Mac as a fallback). You can start that sign-in from
+  **Accounts** on any Mac or your iPhone. Same-email sign-ins merge into one card.
+- [CLIProxyAPI](cliproxyapi.md) logins stay with the Mac connected to that hub.
 - An account you turned off on one device is still checked while it is on another.
 
 ## Share your sign-ins
@@ -152,6 +163,7 @@ slopusage status                      # whether this machine shares its usage, a
 slopusage stats                       # this machine's totals
 slopusage stats --all-machines        # every machine's
 slopusage stats --range 7d --json     # everything the Stats tab shows, for the last week
+slopusage antigravity list|login|remove  # manage local Antigravity CLI accounts on this machine
 ```
 
 This is not the Mac's [`slopusage` command](cli.md), which prints the limits the app last fetched.
@@ -192,7 +204,10 @@ An app for another system can use the tool instead of reading logs itself:
   `updatedAt` is newer than yours.
 - `GET /v1/limits` gives a Mac's or the main machine's `SharedLimits`: each account with its `item` on the shelf below,
   its last reading and the usage its provider reported by the day. `POST` with the header reads the accounts
-  again: it answers at once with `isRefreshing`, so ask with `GET` until that is false. 501 while it shares none.
+  again (or one account when given `{"item":"…","afterReset":true}`): it answers at once with `isRefreshing`, so ask with `GET`
+  until that is false. 501 while it shares none.
+- `POST /v1/antigravity` with the header starts, polls, completes, cancels or removes an Antigravity CLI sign-in
+  on that machine without blocking the server.
 - `POST /v1/leave` with that header tells a Mac that the iPhone asking disconnected, so it leaves the list.
 
 ### Sharing sign-ins

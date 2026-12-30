@@ -162,7 +162,7 @@ final class MachineSharingTests: XCTestCase {
     func testAnIPhoneGetsTheMachinesAndTheLimitsOnlyWhenTheyAreShared() throws {
         let status = try XCTUnwrap(Tailscale.parseStatus(statusJSON))
         let source = SharedUsageSource { _ in }
-        let server = MachineServer(source: source, version: "0.13.0", network: { status }, limits: { Data(($0 ? "read again" : "limits").utf8) }) { false }
+        let server = MachineServer(source: source, version: "0.13.0", network: { status }, limits: { refreshing, _ in Data((refreshing ? "read again" : "limits").utf8) }) { false }
         func request(_ line: String, _ headers: String = "") -> String { "\(line) HTTP/1.1\r\nHost: mac.tail1.ts.net\r\n\(headers)\r\n" }
 
         XCTAssertTrue(answer(server, request("GET /v1/limits"), isAllowed: false).hasPrefix("HTTP/1.1 403"))

@@ -172,7 +172,7 @@ final class PhoneTests: XCTestCase {
         PhoneSession(
             accounts: AccountStore(defaults: defaults, vault: vault, hubKeys: InMemoryHubKeyVault()), defaults: defaults, http: claudeUsage,
             link: PhoneLink(defaults: defaults, fileURL: limitsURL ?? temporaryFile(), fetch: fetch), machinesURL: machinesURL ?? temporaryFile(),
-            shelf: SignInShelf(fileURL: temporaryFile()), keys: .memory(), fetch: fetch
+            shelf: SignInShelf(fileURL: temporaryFile()), keys: .memory(), remoteAntigravityURL: temporaryFile(), fetch: fetch
         )
     }
 
@@ -236,7 +236,8 @@ final class PhoneTests: XCTestCase {
         _ = await phone.link.connect(to: host, code: mac.signIns.code?.text)
         try await waitUntil { phone.container.accounts.accounts.map(\.cardID) == ids }
         XCTAssertEqual(mac.signIns.requests, [], "the code is the approval")
-        XCTAssertEqual(Set(phone.container.layout.orderedProviders().map(\.id)), Set(ids + [google]), "each account once, and the Mac's reading of what it can't share")
+        let expectedGoogle = RemoteAntigravityRecord.cardID(identity: nil, host: host, remoteID: google)
+        XCTAssertEqual(Set(phone.container.layout.orderedProviders().map(\.id)), Set(ids + [expectedGoogle]), "each account once, and the Mac's reading of what it can't share")
 
         isOff.value = true
         phone.container.dataStore.snapshots[ids[0]] = nil

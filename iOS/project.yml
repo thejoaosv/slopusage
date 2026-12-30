@@ -59,6 +59,7 @@ targetTemplates:
           - Development/DevelopmentDataSettings.swift
           - Providers/Antigravity/AntigravityCLI.swift
           - Providers/Antigravity/AntigravityProfiles.swift
+          - Sharing/AntigravitySignInServer.swift
           - Services/CommandLineToolInstaller.swift
           - Services/ScreenCaptureProbe.swift
           - "Stats/Core/Scanners/*Scanner.swift"

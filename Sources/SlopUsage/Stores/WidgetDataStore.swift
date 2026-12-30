@@ -28,6 +28,8 @@ final class WidgetDataStore {
     var snapshots: [String: ProviderSnapshot] = [:] {
         didSet { latchBurningFast() }
     }
+    /// Monotonic counter bumped every time a provider stores a new snapshot, used to confirm targeted refreshes.
+    private(set) var refreshGenerations: [String: Int] = [:]
     private var inFlight: [String: Task<RefreshOutcome, Never>] = [:]
     var refreshingProviderIDs: Set<String> { Set(inFlight.keys) }
     var lastRefreshAt: Date?
@@ -170,7 +172,9 @@ final class WidgetDataStore {
     enum RefreshOutcome: Sendable { case refreshed, failed, cacheHit, skipped, backedOff }
 
     @discardableResult
-    func refresh(providerID: String, force: Bool = false, rereadHourly: Bool = false, forCLI: Bool = false) async -> RefreshOutcome {
+    func refresh(
+        providerID: String, force: Bool = false, rereadHourly: Bool = false, rereadResets: Bool = false, localOnly: Bool = false, forCLI: Bool = false
+    ) async -> RefreshOutcome {
         guard providersByID[providerID]?.provider.isEnabled == true else { return .skipped }
         if forCLI, let running = inFlight[providerID] { return await running.value }
         let freshness = forCLI ? CLIRefreshStatus.freshness : freshFor
@@ -197,7 +201,9 @@ final class WidgetDataStore {
         guard let provider = providersByID[providerID], provider.provider.isEnabled else { return .skipped }
         let work = Task {
             defer { if self.providersByID[providerID] === provider { self.inFlight[providerID] = nil } }
-            return await self.performRefresh(provider, providerID: providerID, rereadHourly: rereadHourly)
+            return await self.performRefresh(
+                provider, providerID: providerID, rereadHourly: rereadHourly, rereadResets: rereadResets, localOnly: localOnly
+            )
         }
         inFlight[providerID] = work
         return await withTaskCancellationHandler {
@@ -207,7 +213,9 @@ final class WidgetDataStore {
         }
     }
 
-    private func performRefresh(_ provider: ProviderRuntime, providerID: String, rereadHourly: Bool) async -> RefreshOutcome {
+    private func performRefresh(
+        _ provider: ProviderRuntime, providerID: String, rereadHourly: Bool, rereadResets: Bool, localOnly: Bool
+    ) async -> RefreshOutcome {
         let start = ProcessInfo.processInfo.systemUptime
         var retries = offlineRetryDelays[...]
         var result: Result<ProviderSnapshot, RefreshFailure>
@@ -215,6 +223,8 @@ final class WidgetDataStore {
             result = await ProviderRefreshDeadline.run(timeout: providerRefreshTimeout) { () -> Result<ProviderSnapshot, RefreshFailure> in
                 guard !Task.isCancelled else { return .failure(RefreshFailure(error: CancellationError())) }
                 if rereadHourly { provider.forgetHourlyReads() }
+                if rereadResets { provider.forgetResetReads() }
+                if localOnly { provider.setLocalOnlyNextRefresh() }
                 return await provider.refresh()
             }
                 ?? .failure(RefreshFailure("Refresh timed out after \(Int(providerRefreshTimeout))s", kind: .refused))
@@ -294,6 +304,7 @@ final class WidgetDataStore {
 
     func store(_ snapshot: ProviderSnapshot, for providerID: String) {
         backoffs[providerID] = nil
+        refreshGenerations[providerID, default: 0] += 1
         snapshots[providerID] = snapshot
         cache.save(snapshots)
     }

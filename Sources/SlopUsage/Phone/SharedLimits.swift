@@ -5,6 +5,16 @@ import Crypto
 #endif
 import Foundation
 
+/// Optional body for `POST /v1/limits` to refresh one account immediately, including its resets.
+struct LimitsRefreshRequest: Codable, Equatable, Sendable {
+    /// Shared shelf item ID, or account card ID / identity for accounts not on the shelf.
+    var item: String?
+    /// True after a device claimed a limit reset, so reset counts are reread immediately.
+    var afterReset: Bool = false
+    /// True when a peer asks this machine to refresh its own local account without delegating to main or other peers.
+    var localOnly: Bool?
+}
+
 /// What a Mac tells the user's iPhone about its accounts: their last readings and where each belongs.
 /// It carries account names, and never a sign-in or a key.
 struct SharedLimits: Codable, Equatable, Sendable {
@@ -13,6 +23,10 @@ struct SharedLimits: Codable, Equatable, Sendable {
     var version = Self.currentVersion
     /// A read of the accounts is under way, so newer limits follow in a moment.
     var isRefreshing = false
+    /// True when the server supports Z.ai claimable resets and targeted post-reset refreshes (`POST /v1/limits` body).
+    var supportsResetSync: Bool?
+    /// False when a tool machine serves local Antigravity accounts without holding the main-machine sharing key.
+    var hasMainKey: Bool?
     var accounts: LossyArray<SharedAccount>
     /// Daily usage the providers reported to the Mac, for Stats.
     var apiHistory: LossyArray<PersistedAPIDay>
@@ -32,6 +46,10 @@ struct SharedAccount: Codable, Equatable, Sendable, Identifiable {
     var item: String?
     /// Why the account needs the user, in the Mac's language.
     var problem: String?
+    /// Monotonic counter bumped each time this account stores a new snapshot on the serving machine.
+    var refreshGeneration: Int?
+    /// Monotonic counter bumped each time a live reset-list read (Claude grants, Codex credits, Z.ai resets) succeeded.
+    var resetsGeneration: Int?
     var snapshot: ProviderSnapshot?
 
     var provider: Provider {

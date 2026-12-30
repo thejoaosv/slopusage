@@ -14,6 +14,7 @@ struct SlopUsageTool {
         --json               Print everything the Stats tab shows, as JSON.
       serve [options]        Share this machine's usage over Tailscale until stopped.
         --allow <login>      Answer this Tailscale login. Only a tagged machine needs it.
+      antigravity <action>   Manage Antigravity CLI accounts on this machine (list, login, remove <id>).
       version                Print the version.
 
     """
@@ -25,6 +26,7 @@ struct SlopUsageTool {
         case "serve": await serve(allowedLogin: takeValue("--allow", from: &arguments), rest: arguments)
         case "status": await status(rest: arguments)
         case "stats": await stats(arguments)
+        case "antigravity": await antigravity(arguments)
         case "version", "--version": print(ToolVersion.current)
         case "help", "--help", "-h": print(usage, terminator: "")
         default: fail("there is no command \"\(command)\".\n\n\(usage)")
@@ -46,8 +48,9 @@ struct SlopUsageTool {
         let role = MainMachineRole(shelf: shelf)
         MachineServer(
             source: source, version: ToolVersion.current, allowedLogin: allowedLogin,
-            limits: { refreshing in onMainActor { role.limits(refreshing: refreshing) } },
-            shelf: shelf, takeOver: { body in onMainActor { role.takeOver(body) } }
+            limits: { refreshing, body in onMainActor { role.limits(refreshing: refreshing, body: body) } },
+            shelf: shelf, takeOver: { body in onMainActor { role.takeOver(body) } },
+            antigravity: { body in onMainActor { role.handleAntigravity(body) } }
         ) {
             guard Updater.isSupported else { return false }
             Task.detached(priority: .utility) { await Updater.check(allowedLogin: allowedLogin) }
@@ -85,6 +88,139 @@ struct SlopUsageTool {
             fail("this machine has a Tailscale tag, so it has no owner to share with. Run \"slopusage serve --allow <your Tailscale login>\".")
         default: fail("the sharing service isn't running on this machine. Run the installer again.")
         }
+    }
+
+    @MainActor
+    private static func antigravity(_ given: [String]) async {
+        var arguments = given
+        let subcommand = arguments.isEmpty ? "list" : arguments.removeFirst()
+        let url = StatsStoragePaths.antigravityAccountsURL()
+        let cli = AntigravityCLI()
+        switch subcommand {
+        case "list":
+            rejectExtra(arguments)
+            let saved: [Account]
+            do {
+                saved = try AntigravityAccountFile.load(from: url)
+            } catch {
+                fail("could not read saved Antigravity accounts: \(error.localizedDescription)")
+            }
+            if saved.isEmpty {
+                print("No Antigravity accounts on this machine.")
+            } else {
+                for account in saved {
+                    print("\(account.cardID)  \(account.label)")
+                }
+            }
+        case "login":
+            rejectExtra(arguments)
+            if let daemonHost = await runningDaemonHost() {
+                let (codes, input) = AsyncStream.makeStream(of: String.self)
+                do {
+                    let result = try await RemoteAntigravityLogin(host: daemonHost, machineName: "this machine").login(prompt: { prompt in
+                        guard case .browser(let authURL, _) = prompt else { return }
+                        print("Open this link in a browser to sign in with Google:\n\n  \(authURL.absoluteString)\n")
+                        print("Paste the code or redirect URL and press Enter:")
+                        if let line = readLine() { input.yield(line) }
+                        input.finish()
+                    }, pastedCode: codes)
+                    print("Added Antigravity account \(result.label).")
+                } catch {
+                    fail(error.localizedDescription)
+                }
+                return
+            }
+            let (codes, input) = AsyncStream.makeStream(of: String.self)
+            do {
+                let result = try await AntigravityLogin(cli: cli).login(prompt: { prompt in
+                    guard case .browser(let authURL, _) = prompt else { return }
+                    print("Open this link in a browser to sign in with Google:\n\n  \(authURL.absoluteString)\n")
+                    print("Paste the code or redirect URL and press Enter:")
+                    if let line = readLine() {
+                        input.yield(line)
+                    }
+                    input.finish()
+                }, pastedCode: codes)
+                guard case .antigravity(let profile) = result.credential else { fail("unexpected Antigravity credential.") }
+                do {
+                    _ = try await AntigravityUsageMapper.map(cli.usage(profile: profile.id))
+                    let added: Account = try AntigravityAccountFile.withLock(url: url) {
+                        var current = try AntigravityAccountFile.load(from: url)
+                        let previous = current
+                        if let email = profile.email?.lowercased(),
+                           current.contains(where: { $0.antigravityProfile?.email?.lowercased() == email }) {
+                            throw CLIFailure("Antigravity account \(result.label) is already added.")
+                        }
+                        var account = Account(kind: .antigravity, label: result.label)
+                        account.antigravityProfile = profile
+                        current.append(account)
+                        try AntigravityAccountFile.save(current, to: url)
+                        do {
+                            try cli.accept(profile.id)
+                        } catch {
+                            try? AntigravityAccountFile.save(previous, to: url)
+                            throw error
+                        }
+                        return account
+                    }
+                    print("Added Antigravity account \(added.label) (\(added.cardID)).")
+                } catch {
+                    try? cli.remove(profile: profile.id)
+                    throw error
+                }
+            } catch {
+                fail(error.localizedDescription)
+            }
+        case "remove":
+            guard let id = arguments.first, arguments.count == 1 else { fail("usage: slopusage antigravity remove <account-id>") }
+            if let daemonHost = await runningDaemonHost() {
+                let saved = (try? AntigravityAccountFile.load(from: url)) ?? []
+                let targetID = saved.first(where: { $0.cardID == id || $0.label.caseInsensitiveCompare(id) == .orderedSame })?.cardID ?? id
+                if await RemoteAntigravityLogin.remove(accountID: targetID, on: daemonHost) {
+                    print("Removed \(targetID).")
+                    return
+                }
+                fail("could not remove \(targetID) through the running slopusage service. Stop slopusage serve and try again.")
+            }
+            do {
+                let removed: Account = try AntigravityAccountFile.withLock(url: url) {
+                    var current = try AntigravityAccountFile.load(from: url)
+                    let previous = current
+                    guard let index = current.firstIndex(where: { $0.cardID == id || $0.label.caseInsensitiveCompare(id) == .orderedSame }) else {
+                        throw CLIFailure("no Antigravity account matching \"\(id)\".")
+                    }
+                    let target = current.remove(at: index)
+                    try AntigravityAccountFile.save(current, to: url)
+                    if let profile = target.antigravityProfile {
+                        do {
+                            try cli.remove(profile: profile.id)
+                        } catch {
+                            try? AntigravityAccountFile.save(previous, to: url)
+                            throw error
+                        }
+                    }
+                    return target
+                }
+                print("Removed \(removed.label) (\(removed.cardID)).")
+            } catch {
+                fail(error.localizedDescription)
+            }
+        default:
+            fail("unknown antigravity command \"\(subcommand)\". Use list, login or remove.")
+        }
+    }
+
+    private struct CLIFailure: LocalizedError {
+        let errorDescription: String?
+        init(_ message: String) { errorDescription = message }
+    }
+
+    private static func runningDaemonHost() async -> String? {
+        guard let network = Tailscale.status(),
+              let request = MachineDirectory.request(host: network.address, path: MachineServer.updatePath, timeout: 1),
+              let answer = await MachineDirectory.download(request),
+              answer.status == 200 || answer.status == 403 else { return nil }
+        return network.address
     }
 
     private static func stats(_ given: [String]) async {

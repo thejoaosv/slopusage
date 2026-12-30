@@ -57,8 +57,8 @@ enum DashboardMenus {
             status.map { [DashboardMenuItem(title: $0)] } ?? [],
             [
                 DashboardMenuItem(title: String(localized: "Refresh"), command: .refresh([account.id])),
-                // Its name comes from the Mac.
-                account.provider.isFromMac ? nil : DashboardMenuItem(title: String(localized: "Rename"), command: .rename(account.id)),
+                // Its name comes from the machine that holds the sign-in.
+                account.provider.isFromMac || account.provider.isRemoteAntigravity ? nil : DashboardMenuItem(title: String(localized: "Rename"), command: .rename(account.id)),
                 DashboardMenuItem(title: String(localized: "Edit Account…"), command: .editAccount(account.id)),
             ].compactMap(\.self),
             [DashboardMenuItem(title: String(localized: "Share Screenshot"), command: .shareScreenshot([account.id]))],

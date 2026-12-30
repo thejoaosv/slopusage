@@ -22,7 +22,10 @@ struct Provider: Identifiable, Hashable {
     var isEnabled = true
     /// On an iPhone, an account the user's Mac signs in to.
     var isFromMac = false
-    var needsAntigravitySignIn: Bool { kind == .antigravity && antigravityProfileID == nil && !isFromMac }
+    /// Machines that check this Antigravity account for a device without a local sign-in.
+    var remoteMachineNames: [String] = []
+    var isRemoteAntigravity: Bool { kind == .antigravity && !remoteMachineNames.isEmpty }
+    var needsAntigravitySignIn: Bool { kind == .antigravity && antigravityProfileID == nil && !isFromMac && !isRemoteAntigravity }
     /// A short, distinct mark for each account when the provider has more than one.
     var badge: String? = nil
 

@@ -54,9 +54,11 @@ final class MachineSharing {
     /// The machines the user doesn't want in Stats, by `Machine.id`.
     private(set) var leftOut: Set<String>
     /// The limits an iPhone gets, or nil when it gets none. Reads them again first when told to.
-    @ObservationIgnored var limits: (_ refreshing: Bool) -> Data? = { _ in nil }
+    @ObservationIgnored var limits: (_ refreshing: Bool, _ body: Data) -> Data? = { _, _ in nil }
     /// Answers a device that asks to share sign-ins, or nil while this Mac shares none.
     @ObservationIgnored var join: (_ body: Data, _ machine: String) -> (status: String, body: Data)? = { _, _ in nil }
+    /// Handles remote Antigravity CLI sign-in and removal requests on this Mac.
+    @ObservationIgnored var antigravity: (_ body: Data) -> (status: String, body: Data)? = { _ in nil }
     /// The machine that gathers the usage of the others, if the user has one.
     @ObservationIgnored var mainHost: () -> String? = { nil }
     @ObservationIgnored let shelf: SignInShelf
