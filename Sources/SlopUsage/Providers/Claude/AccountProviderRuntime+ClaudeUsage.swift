@@ -18,6 +18,9 @@ extension AccountProviderRuntime {
         let session = claudeSession(for: credential)
         let forced = claude.forcedReadsPending
         claude.forcedReadsPending = false
+        let rereadResets = resetRereadPending
+        resetRereadPending = false
+        if rereadResets { session.resetGrants.askedAt = nil }
         if let wait = session.wait(at: now()) { throw ProviderError.rateLimited(retryAfter: wait) }
         let client = ClaudeUsageClient(http: http)
         let (tokens, response) = try await authorizedRead(credential, grant: ClaudeLogin.refresh) { tokens in
@@ -28,7 +31,9 @@ extension AccountProviderRuntime {
         var lines = try ClaudeUsageMapper.mapUsageResponse(response)
         let grantsAge = forced ? RefreshSetting.forcedResetGrantsMinimumAge : RefreshSetting.secondaryReadInterval
         if session.resetGrants.isOlder(than: grantsAge, at: now()) {
-            try? await readClaudeResetGrants(session, accessToken: tokens.accessToken)
+            if (try? await readClaudeResetGrants(session, accessToken: tokens.accessToken)) != nil {
+                resetsRefreshGeneration += 1
+            }
         }
         if session.wait(at: now()) == nil,
            forced || (account.hub != nil && session.planRead.value == nil && session.planRead.isDue(at: now())) {

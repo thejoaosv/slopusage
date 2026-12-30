@@ -16,7 +16,37 @@ struct AccountDetailView: View {
     var body: some View {
         if let provider = layout.provider(id: providerID) {
             VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
-                if provider.isFromMac {
+                if provider.isRemoteAntigravity {
+                    let problem = dataStore.problem(for: providerID)
+                    if let problem { ProblemCard(message: problem) }
+                    if problem != nil { signInRow("Sign In Again…") }
+                    metricsCard
+                    infoRow(
+                        icon: provider.icon,
+                        String(localized: "Signed in on \(provider.remoteMachineNames.formatted(.list(type: .and)))")
+                    )
+                    VStack(spacing: 0) {
+                        RemovalRow(
+                            title: "Remove Account…",
+                            question: String(localized: "Remove \(provider.fullName)?"),
+                            confirmation: "Remove Account",
+                            message: "Its Antigravity sign-in is deleted from \(provider.remoteMachineNames.formatted(.list(type: .and))). You can add the account again at any time."
+                        ) {
+                            Task {
+                                let failed = await container.remoteAntigravity.remove(recordID: providerID)
+                                if failed.isEmpty {
+                                    popover.customizeProviderID = nil
+                                } else {
+                                    removalError = String(localized: "Couldn’t remove the sign-in from \(failed.formatted(.list(type: .and))). Try again when it’s online.")
+                                }
+                            }
+                        }
+                    }
+                    .cardSurface()
+                    if let removalError {
+                        ErrorText(removalError)
+                    }
+                } else if provider.isFromMac {
                     if let problem = dataStore.problem(for: providerID) { ProblemCard(message: problem) }
                     metricsCard
                     infoRow(icon: provider.icon, String(localized: "Signed in on your Mac"))
@@ -48,7 +78,7 @@ struct AccountDetailView: View {
                             title: "Remove Account…",
                             question: String(localized: "Remove \(provider.fullName)?"),
                             confirmation: "Remove Account",
-                            message: container.signIns.isOn
+                            message: (account?.canShareSignIn ?? true) && container.signIns.isOn
                                 ? "Its sign-in is deleted from all your devices that share sign-ins. You can add the account again at any time."
                                 : "Its sign-in is deleted from this device. You can add the account again at any time.",
                             remove: removeAccount

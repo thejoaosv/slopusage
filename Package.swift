@@ -36,10 +36,10 @@ let limitSources = [
     ],
     "Phone": ["SharedAccounts", "SharedLimits"],
     "Services": [
-        "AccountCredentialVault", "CLIRefresh", "HTTPClient", "HubKeyVault", "OAuthLoginSupport", "ProxyConfig", "RenewableLogins",
+        "AccountCredentialVault", "CLIRefresh", "HTTPClient", "HubKeyVault", "OAuthLoginSupport", "ProviderLogin", "ProxyConfig", "RenewableLogins",
         "ResetClaimService"
     ],
-    "Sharing": ["MainMachine", "SharedSignIn", "SignInJoining", "SignInSharing"],
+    "Sharing": ["AntigravitySignInProtocol", "AntigravitySignInServer", "MainMachine", "SharedSignIn", "SignInJoining", "SignInSharing"],
     "Stats": ["PersistedProviderHistoryStore"],
     "Stores": [
         "AccountStore", "LayoutStoreModels", "LogLevelSetting", "ProviderRefreshDeadline", "ProviderSnapshotCache", "RefreshBackoff",
@@ -50,7 +50,7 @@ let limitSources = [
 ].flatMap { folder, files in files.map { "SlopUsage/\(folder)/\($0).swift" } }.sorted()
 
 let limitTests = [
-    "TestDoubles", "AmpProviderTests", "CapyUsageClientTests", "ClaudeFixtures", "ClaudePlanTests",
+    "TestDoubles", "AmpProviderTests", "AntigravityCLITests", "AntigravityUsageMapperTests", "CapyUsageClientTests", "ClaudeFixtures", "ClaudePlanTests",
     "CodexUsageClientAndMapperTests", "CodexUsageHistoryTests", "CodexWindowClassificationTests",
     "CopilotUsageMapperTests", "CursorFixtures", "CursorTeamPoolTests", "CursorUsageHistoryTests",
     "DevinUsageMapperTests", "GrokUsageMapperTests", "MuseProviderTests", "OAuthRefreshPersistenceTests", "OllamaUsageHistoryTests",
@@ -72,7 +72,7 @@ var toolPackage: Package { Package(
             name: "SlopUsageTool",
             dependencies: [sqlite, crypto],
             path: "Sources",
-            exclude: ["Antigravity/AntigravityCLI", "Antigravity/AntigravityLogin", "Antigravity/AntigravityProfiles", "Devin/DevinLogin", "ProviderCatalog", "Vercel/VercelLogin"]
+            exclude: ["Devin/DevinLogin", "ProviderCatalog", "Vercel/VercelLogin"]
                 .map { "SlopUsage/Providers/\($0).swift" },
             sources: ["SlopUsage/Stats/Core", "SlopUsage/Providers", "SlopUsageTool"] + limitSources,
             linkerSettings: [.linkedLibrary("Ws2_32", .when(platforms: [.windows]))]

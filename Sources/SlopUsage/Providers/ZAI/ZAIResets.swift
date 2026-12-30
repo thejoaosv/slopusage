@@ -1,7 +1,7 @@
 import Foundation
 
 /// A banked Z.ai reset refills one window: the five-hour Session or the Weekly.
-enum ZAIResetWindow: String, CaseIterable, Sendable {
+enum ZAIResetWindow: String, CaseIterable, Codable, Sendable {
     case fiveHour = "FIVE_HOUR"
     case week = "WEEK"
 
@@ -28,7 +28,7 @@ enum ZAIResetWindow: String, CaseIterable, Sendable {
 }
 
 /// One available reset record. A claim names its record exactly: two resets can share an expiry.
-struct ZAIReset: Hashable, Sendable {
+struct ZAIReset: Hashable, Codable, Sendable {
     let window: ZAIResetWindow
     let recordID: Int
     let expiresAt: Date

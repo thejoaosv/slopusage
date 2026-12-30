@@ -4,9 +4,12 @@ import Foundation
 protocol ProviderRuntime: AnyObject {
     var provider: Provider { get }
     var widgetDescriptors: [WidgetDescriptor] { get }
+    var resetsRefreshGeneration: Int { get }
 
     func refresh() async -> Result<ProviderSnapshot, RefreshFailure>
     func forgetHourlyReads()
+    func forgetResetReads()
+    func setLocalOnlyNextRefresh()
     func restore(_ snapshot: ProviderSnapshot)
     func refreshHourlyReads(of snapshot: ProviderSnapshot) async -> ProviderSnapshot?
     /// Nil for an account whose provider has no resets to claim.
@@ -17,7 +20,10 @@ protocol ProviderRuntime: AnyObject {
 
 extension ProviderRuntime {
     var widgetDescriptors: [WidgetDescriptor] { provider.widgetDescriptors }
+    var resetsRefreshGeneration: Int { 0 }
     func forgetHourlyReads() {}
+    func forgetResetReads() {}
+    func setLocalOnlyNextRefresh() {}
     func restore(_ snapshot: ProviderSnapshot) {}
     func refreshHourlyReads(of snapshot: ProviderSnapshot) async -> ProviderSnapshot? { nil }
     func resetClaimService(

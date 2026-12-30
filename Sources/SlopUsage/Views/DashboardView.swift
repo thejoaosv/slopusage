@@ -44,11 +44,20 @@ struct DashboardView: View {
             .coordinateSpace(name: ReorderSpace.name)
             .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
             .sheet(isPresented: $popover.isAddingAccount, onDismiss: { popover.signingInAgainProviderID = nil }) {
+                let remoteSource = popover.signingInAgainProviderID.flatMap(container.remoteAntigravity.primarySource(for:))
                 AddAccountSheet(flow: AddAccountFlow(
                     store: container.accounts,
                     connectHub: { url, key in try await container.hubs.connect(url: url, key: key) },
                     replaceCredential: { credential, id in try await container.signInAgain(credential, for: id) },
-                    signingInAgainTo: popover.signingInAgainProviderID.flatMap(container.accounts.account(cardID:))
+                    remoteAntigravityHost: container.signIns.main.flatMap { $0.host == container.signIns.own ? nil : ($0.host, $0.name) },
+                    signingInAgainTo: popover.signingInAgainProviderID.flatMap(container.accounts.account(cardID:)),
+                    signingInAgainRemote: remoteSource.map { ($0.host, $0.machineName, $0.remoteAccountID) },
+                    onRemoteAntigravityFinished: {
+                        await container.remoteAntigravity.discover(forced: true)
+                        container.syncAccounts()
+                        await container.refreshLimits()
+                    },
+                    fetch: container.signIns.fetch
                 ))
             }
             .background(

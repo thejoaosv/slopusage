@@ -14,7 +14,8 @@ enum ProviderCatalog {
         hubLoginMissing: @escaping @Sendable (UUID) async -> Void = { _ in },
         claudeSessions: ClaudeSessions = ClaudeSessions(),
         signIns: SignInSharing? = nil,
-        mainReading: (@MainActor (Account, Bool) async -> ProviderSnapshot?)? = nil,
+        mainReading: (@MainActor (Account, Bool, Bool) async -> ProviderSnapshot?)? = nil,
+        fallbackReading: (@MainActor (Account, Bool) async -> ProviderSnapshot?)? = nil,
         onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)? = nil,
         reusing existing: [AccountProviderRuntime] = []
     ) -> [AccountProviderRuntime] {
@@ -34,11 +35,14 @@ enum ProviderCatalog {
                 created.onHistoryRead = onHistoryRead
                 created.signIns = signIns
                 created.mainReading = mainReading
+                created.fallbackReading = fallbackReading
                 return created
             }
             runtime.account = account
             runtime.onHistoryRead = onHistoryRead
             runtime.signIns = signIns
+            runtime.mainReading = mainReading
+            runtime.fallbackReading = fallbackReading
             return runtime
         }
     }

@@ -1,4 +1,6 @@
+#if !SLOPUSAGE_TOOL
 import SwiftUI
+#endif
 import XCTest
 @testable import SlopUsage
 
@@ -45,6 +47,7 @@ final class AntigravityUsageMapperTests: XCTestCase {
         XCTAssertEqual(descriptors.map(\.sample.startsOnFirstUse), [true, false, false, true, false])
     }
 
+    #if !SLOPUSAGE_TOOL
     @MainActor
     func testWeeklyWindowIsReadableInTheDashboardColumn() throws {
         let descriptors = Account(kind: .antigravity, label: "Work").provider.widgetDescriptors
@@ -56,6 +59,7 @@ final class AntigravityUsageMapperTests: XCTestCase {
         let text = try recognizedLines(in: XCTUnwrap(renderer.cgImage)).joined(separator: " ")
         XCTAssertTrue(text.contains("Weekly"), text)
     }
+    #endif
 
     func testIgnoresUnknownAndDisabledPayloadsButValidatesEnabledOnes() throws {
         let valid = #"{"id":"gemini-5h","window":"5h","remaining_fraction":1,"reset_time":"2028-02-29T03:02:03.123456+02:00"}"#

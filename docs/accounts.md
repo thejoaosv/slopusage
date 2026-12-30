@@ -17,7 +17,7 @@ on the dashboard.
 | Sign-in | What to do |
 |---|---|
 | Browser | Sign in in the browser that opens. If it shows a code, paste it and click **Continue**. |
-| [Antigravity](providers.md#antigravity) CLI | Install `agy` 1.5.22 or later, sign in with Google, and paste the code into SlopUsage. |
+| [Antigravity](providers.md#antigravity) CLI | Install `agy` 1.5.22 or later on the machine checking it (your Mac or [main machine](machines.md#choose-a-main-machine)), sign in with Google, and paste the code into SlopUsage. |
 | Device code | Copy the code, click **Open Browser**, and enter it if the page doesn't fill it in. |
 | API key | Create a key on the linked page, paste it, and click **Add Account**. |
 | Organization billing | Enter the organization and a token from an owner or billing manager, and click **Add Account**. |

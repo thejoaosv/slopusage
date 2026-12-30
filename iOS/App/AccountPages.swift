@@ -146,7 +146,11 @@ struct AccountPage: View {
                     origin(of: provider)
                 }
                 limits
-                if let account, provider.hubHost == nil { signIn(to: account, provider) }
+                if let account, provider.hubHost == nil {
+                    signIn(to: account, provider)
+                } else if provider.isRemoteAntigravity {
+                    remoteAntigravityRemoval(of: provider)
+                }
             }
             .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle(provider.displayName)
@@ -161,8 +165,10 @@ struct AccountPage: View {
     private func problem(of provider: Provider, _ account: Account?) -> some View {
         let problem = provider.isEnabled ? dataStore.problem(for: providerID) : nil
         // Vercel signs in both ways, so wait until it is known which one this account uses.
-        let canSignIn = provider.isEnabled && provider.hubHost == nil && account?.authMethod == .oauth
-            && (account?.kind != .vercel || usesKey == false) && (problem != nil || usesKey == true)
+        let canSignIn = provider.isEnabled && provider.hubHost == nil && (
+            (account?.authMethod == .oauth && (account?.kind != .vercel || usesKey == false) && (problem != nil || usesKey == true))
+            || (provider.isRemoteAntigravity && problem != nil)
+        )
         if problem != nil || canSignIn {
             Section {
                 if let problem {
@@ -201,13 +207,38 @@ struct AccountPage: View {
 
     @ViewBuilder
     private func origin(of provider: Provider) -> some View {
-        if provider.isFromMac {
+        if provider.isRemoteAntigravity {
+            Text("Signed in on \(provider.remoteMachineNames.formatted(.list(type: .and)))")
+        } else if provider.isFromMac {
             Text("Signed in on your Mac")
         } else if let host = provider.hubHost {
             Text("Managed by \(host)")
         } else if let domain = provider.domain {
             Text("Signed in at \(domain)")
         }
+    }
+
+    private func remoteAntigravityRemoval(of provider: Provider) -> some View {
+        Section {
+            RemovalRow(
+                title: "Remove Account…",
+                question: String(localized: "Remove \(provider.fullName)?"),
+                confirmation: "Remove Account",
+                message: "Its Antigravity sign-in is deleted from \(provider.remoteMachineNames.formatted(.list(type: .and))). You can add the account again at any time."
+            ) {
+                Task {
+                    let failed = await container.remoteAntigravity.remove(recordID: providerID)
+                    if failed.isEmpty {
+                        popover.customizeProviderID = nil
+                    } else {
+                        removalError = String(localized: "Couldn’t remove the sign-in from \(failed.formatted(.list(type: .and))). Try again when it’s online.")
+                    }
+                }
+            }
+        } footer: {
+            if let removalError { ErrorText(removalError) }
+        }
+        .listRowInsets(EdgeInsets())
     }
 
     private func signIn(to account: Account, _ provider: Provider) -> some View {
@@ -219,7 +250,7 @@ struct AccountPage: View {
                 title: "Remove Account…",
                 question: String(localized: "Remove \(provider.fullName)?"),
                 confirmation: "Remove Account",
-                message: container.signIns.isOn
+                message: account.canShareSignIn && container.signIns.isOn
                     ? "Its sign-in is deleted from all your devices that share sign-ins. You can add the account again at any time."
                     : "Its sign-in is deleted from this device. You can add the account again at any time."
             ) {

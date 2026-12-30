@@ -26,9 +26,10 @@ both shows once, so removing it removes it from both. See
 - **Stats.** Every machine counts with what it last shared, as on the Mac. If the iPhone never reached it, your Mac
   passes on what it saved. If the connected Mac is off, any
   other machine that is on tells the iPhone about the rest.
-- **Accounts the iPhone can't sign in to.** Antigravity signs in with Google's command line tool, which needs a
-  computer. It, and the logins of a [CLIProxyAPI hub](cliproxyapi.md) you connected on the Mac, stay as that
-  Mac last read them. Under the title, the dashboard says when it last answered.
+- **Accounts the iPhone can't run locally.** Antigravity signs in with Google's command line tool on a computer:
+  you can add Antigravity from the iPhone onto your [main machine](machines.md#choose-a-main-machine) (or
+  connected Mac), and the iPhone asks the main machine first, falling back to any other signed-in machine and then
+  to the last saved numbers. Logins of a [CLIProxyAPI hub](cliproxyapi.md) connected on a Mac stay with that Mac.
 
 **Disconnect** in **Settings → Machines** removes the accounts that came from your other devices and keeps those
 you signed in to on the iPhone.

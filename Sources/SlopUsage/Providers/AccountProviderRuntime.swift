@@ -11,6 +11,8 @@ final class AccountProviderRuntime: ProviderRuntime {
     var planBodyRead = SecondaryRead<Data>()
     var codexResetCreditsRead = SecondaryRead<HTTPResponse>()
     var zaiResetsRead = SecondaryRead<[ZAIReset]>()
+    /// Z.ai resets restored from cache or from the main machine's snapshot until this device reads them itself.
+    var zaiRestoredResets: [ZAIReset]?
     var cursorMembershipRead = SecondaryRead<String>()
     /// Whether the account's Cursor, X and Grok plans are merged, as of the last plan read Cursor answered.
     var cursorPlansMerged = false
@@ -18,10 +20,17 @@ final class AccountProviderRuntime: ProviderRuntime {
     let codexCreditsLedger = UsageLedger()
     var onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)?
     /// What the main machine read of the account, when the user has one and it is on.
-    var mainReading: (@MainActor (_ account: Account, _ forced: Bool) async -> ProviderSnapshot?)?
+    var mainReading: (@MainActor (_ account: Account, _ forced: Bool, _ afterReset: Bool) async -> ProviderSnapshot?)?
+    /// Another signed-in machine's reading of a machine-local account (Antigravity) when both main and local fail.
+    var fallbackReading: (@MainActor (_ account: Account, _ forced: Bool) async -> ProviderSnapshot?)?
     /// Whether the last reading was the main machine's.
     private(set) var isReadByMain = false
     private var isForced = false
+    private var pendingPostClaimRefresh = false
+    var resetRereadPending = false
+    private var localOnlyNextRefresh = false
+    /// Incremented whenever a live reset-list read succeeds, so post-reset sync rejects snapshots whose reset read failed.
+    var resetsRefreshGeneration = 0
     /// When this device last read the account itself. An older reading of the main machine's is out of date.
     private var readAt = Date.distantPast
     /// Whose days a provider's usage is counted in.
@@ -71,11 +80,30 @@ final class AccountProviderRuntime: ProviderRuntime {
         planBodyRead.forget()
         codexResetCreditsRead.forget()
         zaiResetsRead.forget()
+        zaiRestoredResets = nil
         cursorMembershipRead.forget()
         usageLedger.forgetLastRead()
         codexCreditsLedger.forgetLastRead()
         claude.forcedReadsPending = true
         isForced = true
+    }
+
+    /// Forces the next refresh on this machine to reread reset availability, bypassing Claude's forced cooldown.
+    func forgetResetReads() {
+        resetRereadPending = true
+        claude.session?.resetGrants.askedAt = nil
+        codexResetCreditsRead.forget()
+        zaiResetsRead = SecondaryRead()
+        zaiRestoredResets = nil
+    }
+
+    func setLocalOnlyNextRefresh() {
+        localOnlyNextRefresh = true
+    }
+
+    /// Marks the next refresh as following a reset claim so the main machine is asked to recheck right away.
+    func markResetClaimed() {
+        pendingPostClaimRefresh = true
     }
 
     /// The account's resets, one item each, and the claim that spends the chosen one. `expiries` are the
@@ -115,8 +143,6 @@ final class AccountProviderRuntime: ProviderRuntime {
     /// Logs what the provider answered a claim with.
     func logged(_ outcome: ResetClaimOutcome, answering response: HTTPResponse) -> ResetClaimOutcome {
         let tag = LogTag.plugin(account.kind.rawValue)
-        // The main machine looks for used resets once an hour, so its readings can be behind until then.
-        readAt = now() + RefreshSetting.secondaryReadInterval
         if outcome == .success {
             AppLog.info(tag, "\(account.cardID) reset claim: claimed (HTTP \(response.statusCode))")
         } else {
@@ -130,6 +156,9 @@ final class AccountProviderRuntime: ProviderRuntime {
         case .claude:
             claude.restored = snapshot
             claude.session = nil
+        case .zai:
+            zaiResetsRead = SecondaryRead()
+            zaiRestoredResets = snapshot.zaiResets
         case .muse: museLastKnown = snapshot.lines
         default: break
         }
@@ -138,8 +167,13 @@ final class AccountProviderRuntime: ProviderRuntime {
     func refresh() async -> Result<ProviderSnapshot, RefreshFailure> {
         let forced = isForced
         isForced = false
-        if let snapshot = await mainReading?(account, forced), snapshot.refreshedAt > readAt {
+        let afterReset = pendingPostClaimRefresh
+        pendingPostClaimRefresh = false
+        let localOnly = localOnlyNextRefresh
+        localOnlyNextRefresh = false
+        if !localOnly, let snapshot = await mainReading?(account, forced, afterReset), afterReset || snapshot.refreshedAt > readAt {
             isReadByMain = true
+            if afterReset { readAt = .distantPast }
             restore(snapshot)
             return .success(snapshot)
         }
@@ -149,6 +183,9 @@ final class AccountProviderRuntime: ProviderRuntime {
             readAt = max(readAt, now())
             return .success(snapshot)
         } catch {
+            if !localOnly, account.kind == .antigravity, let fallback = await fallbackReading?(account, forced) {
+                return .success(fallback)
+            }
             return .failure(RefreshFailure(error: error))
         }
     }
@@ -515,11 +552,13 @@ final class AccountProviderRuntime: ProviderRuntime {
 
     @discardableResult
     func readSnapshot(using credential: AccountCredential) async throws -> ProviderSnapshot {
+        defer { resetRereadPending = false }
         let usage = try await refresh(credential)
         var snapshot = ProviderSnapshot(provider: provider, plan: usage.plan, lines: usage.lines, notice: usage.notice)
         if case .antigravity(let profile) = credential { snapshot.antigravityProfileID = profile.id }
         snapshot.lineTitles = usage.lineTitles.isEmpty ? nil : usage.lineTitles
         if account.kind == .claude { snapshot.resetGrants = claudeResetGrants(claude.session) }
+        if account.kind == .zai { snapshot.zaiResets = unexpiredZAIResets }
         HistoryRow.append(to: &snapshot, for: widgetDescriptors, in: usage.history)
         if !isCheckingNewSignIn, let history = usage.history {
             onHistoryRead?(account.kind, account.cardID, history)

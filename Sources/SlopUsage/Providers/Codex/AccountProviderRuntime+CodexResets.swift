@@ -6,7 +6,12 @@ extension AccountProviderRuntime {
         guard codexResetCreditsRead.isDue(at: now()) else { return codexResetCreditsRead.value }
         do {
             let response = try await CodexUsageClient(http: http).fetchResetCredits(accessToken: accessToken, accountID: accountID)
-            codexResetCreditsRead.record(response.isSuccess ? response : nil, at: now())
+            if response.isSuccess {
+                codexResetCreditsRead.record(response, at: now())
+                resetsRefreshGeneration += 1
+            } else {
+                codexResetCreditsRead.record(nil, at: now())
+            }
         } catch {
             AppLog.warn(
                 LogTag.plugin("codex"),

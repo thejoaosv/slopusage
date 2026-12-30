@@ -11,14 +11,19 @@ enum AddAccountChoice: Hashable {
     case cliproxyHub
 
     static var all: [AddAccountChoice] {
-        #if os(iOS)
-        // Antigravity signs in through its own command, which only runs on a computer.
-        let kinds = ProviderKind.allCases.filter { $0 != .antigravity }
-        #else
-        let kinds = ProviderKind.allCases
-        #endif
+        all(includeAntigravity: true)
+    }
+
+    static func all(includeAntigravity: Bool) -> [AddAccountChoice] {
+        let kinds = includeAntigravity ? ProviderKind.allCases : ProviderKind.allCases.filter { $0 != .antigravity }
         return kinds.map(AddAccountChoice.provider) + [.cliproxyHub]
     }
+}
+
+/// Where an Antigravity CLI sign-in runs: on this Mac or remotely on the main machine (or a linked Mac).
+enum AntigravityTarget: Hashable, Sendable {
+    case thisMac
+    case remote(host: String, name: String)
 }
 
 #if os(macOS)
@@ -49,21 +54,26 @@ final class AddAccountFlow {
     private(set) var method: ProviderAuthMethod?
     /// Where a Copilot sign-in goes, once its Domain step is done or the account being signed in again saved it.
     private(set) var gitHubDomain: GitHubDomain?
+    private(set) var antigravityTarget: AntigravityTarget?
     private(set) var prompt: LoginPrompt?
     private(set) var isWorking = false
     private(set) var errorMessage: String?
     private(set) var isFinished = false
 
+    let remoteAntigravityHost: (host: String, name: String)?
     private let store: AccountStore
     private let openURL: @MainActor (URL) -> Void
     private let login: (ProviderKind, ProviderAuthMethod, String, GitHubDomain) -> any ProviderLogin
     private let connectHub: @MainActor (String, String) async throws -> Void
     private let replaceCredential: @MainActor (AccountCredential, String) async throws -> Void
+    private let onRemoteAntigravityFinished: @MainActor () async -> Void
+    private let fetch: MachineDirectory.Fetch
     private let accountSignedInAgain: Account?
+    private let remoteSignedInAgain: (host: String, name: String, accountID: String)?
     private var task: Task<Void, Never>?
     private var codeInput: AsyncStream<String>.Continuation?
 
-    var isSigningInAgain: Bool { accountSignedInAgain != nil }
+    var isSigningInAgain: Bool { accountSignedInAgain != nil || remoteSignedInAgain != nil }
 
     init(
         store: AccountStore,
@@ -71,20 +81,59 @@ final class AddAccountFlow {
         login: @escaping (ProviderKind, ProviderAuthMethod, String, GitHubDomain) -> any ProviderLogin = ProviderLoginCatalog.login(for:method:organization:domain:),
         connectHub: @escaping @MainActor (String, String) async throws -> Void = { _, _ in },
         replaceCredential: @escaping @MainActor (AccountCredential, String) async throws -> Void = { _, _ in },
-        signingInAgainTo account: Account? = nil
+        remoteAntigravityHost: (host: String, name: String)? = nil,
+        signingInAgainTo account: Account? = nil,
+        signingInAgainRemote remote: (host: String, name: String, accountID: String)? = nil,
+        onRemoteAntigravityFinished: @escaping @MainActor () async -> Void = {},
+        fetch: @escaping MachineDirectory.Fetch = MachineDirectory.download
     ) {
         self.store = store
         self.openURL = openURL
         self.login = login
         self.connectHub = connectHub
         self.replaceCredential = replaceCredential
+        self.remoteAntigravityHost = remoteAntigravityHost
+        self.onRemoteAntigravityFinished = onRemoteAntigravityFinished
+        self.fetch = fetch
         accountSignedInAgain = account
+        remoteSignedInAgain = remote
         if let account {
             selection = .provider(account.kind)
             provider = account.kind
             method = account.authMethod
             gitHubDomain = GitHubDomain(saved: account.domain)
+            if account.kind == .antigravity { antigravityTarget = .thisMac }
+        } else if let remote {
+            selection = .provider(.antigravity)
+            provider = .antigravity
+            method = .oauth
+            antigravityTarget = .remote(host: remote.host, name: remote.name)
         }
+    }
+
+    var availableChoices: [AddAccountChoice] {
+        #if os(iOS)
+        AddAccountChoice.all(includeAntigravity: remoteAntigravityHost != nil)
+        #else
+        AddAccountChoice.all(includeAntigravity: true)
+        #endif
+    }
+
+    var isChoosingAntigravityTarget: Bool {
+        #if os(macOS)
+        provider == .antigravity && method == .oauth && antigravityTarget == nil && remoteAntigravityHost != nil
+        #else
+        false
+        #endif
+    }
+
+    var antigravityTargets: [AntigravityTarget] {
+        var targets: [AntigravityTarget] = []
+        if let remote = remoteAntigravityHost { targets.append(.remote(host: remote.host, name: remote.name)) }
+        #if os(macOS)
+        targets.append(.thisMac)
+        #endif
+        return targets
     }
 
     var canAddKey: Bool {
@@ -106,7 +155,26 @@ final class AddAccountFlow {
 
     func choose(_ method: ProviderAuthMethod) {
         self.method = method
+        if provider == .antigravity {
+            #if os(iOS)
+            if let remote = remoteAntigravityHost {
+                antigravityTarget = .remote(host: remote.host, name: remote.name)
+                signIn()
+            }
+            #else
+            if remoteAntigravityHost == nil {
+                antigravityTarget = .thisMac
+                signIn()
+            }
+            #endif
+            return
+        }
         if method == .oauth, !isEnteringDomain { signIn() }
+    }
+
+    func chooseAntigravityTarget(_ target: AntigravityTarget) {
+        antigravityTarget = target
+        signIn()
     }
 
     func continueToSignIn() {
@@ -199,6 +267,7 @@ final class AddAccountFlow {
         hubURL = ""
         method = nil
         gitHubDomain = nil
+        antigravityTarget = nil
         prompt = nil
         errorMessage = nil
         isWorking = false
@@ -223,7 +292,20 @@ final class AddAccountFlow {
         isWorking = true
         let organization = method == .organizationToken ? self.organization.trimmed : nil
         let gitHubDomain = gitHubDomain
-        let providerLogin = login(kind, method, organization ?? "", gitHubDomain ?? .github)
+        let providerLogin: any ProviderLogin
+        let isRemoteAntigravity: Bool
+        if kind == .antigravity, case .remote(let host, let name) = antigravityTarget {
+            providerLogin = RemoteAntigravityLogin(
+                host: host, machineName: name,
+                replaceAccountID: remoteSignedInAgain?.accountID,
+                customLabel: accountName.trimmed.isEmpty ? nil : accountName.trimmed,
+                fetch: fetch
+            )
+            isRemoteAntigravity = true
+        } else {
+            providerLogin = login(kind, method, organization ?? "", gitHubDomain ?? .github)
+            isRemoteAntigravity = false
+        }
         task = Task {
             do {
                 var login = providerLogin
@@ -235,6 +317,13 @@ final class AddAccountFlow {
                     prompt: { prompt in await self.show(prompt) },
                     pastedCode: input
                 )
+                if isRemoteAntigravity {
+                    guard !Task.isCancelled else { return }
+                    await onRemoteAntigravityFinished()
+                    guard !Task.isCancelled else { return }
+                    finish()
+                    return
+                }
                 defer { store.finishSignIn(result.credential, cli: (login as? AntigravityLogin)?.cli) }
                 guard !Task.isCancelled else { return }
                 if let accountSignedInAgain {

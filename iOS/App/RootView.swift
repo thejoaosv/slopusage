@@ -90,11 +90,20 @@ private struct AddAccountPresenter: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented, onDismiss: { popover.signingInAgainProviderID = nil }) {
+            let remoteSource = popover.signingInAgainProviderID.flatMap(container.remoteAntigravity.primarySource(for:))
             AddAccountSheet(flow: AddAccountFlow(
                 store: container.accounts,
                 connectHub: { url, key in try await container.hubs.connect(url: url, key: key) },
                 replaceCredential: { credential, id in try await container.signInAgain(credential, for: id) },
-                signingInAgainTo: popover.signingInAgainProviderID.flatMap(container.accounts.account(cardID:))
+                remoteAntigravityHost: container.remoteAntigravity.preferredRemoteHost,
+                signingInAgainTo: popover.signingInAgainProviderID.flatMap(container.accounts.account(cardID:)),
+                signingInAgainRemote: remoteSource.map { ($0.host, $0.machineName, $0.remoteAccountID) },
+                onRemoteAntigravityFinished: {
+                    await container.remoteAntigravity.discover(forced: true)
+                    container.syncAccounts()
+                    await container.refreshLimits()
+                },
+                fetch: container.signIns.fetch
             ))
         }
     }

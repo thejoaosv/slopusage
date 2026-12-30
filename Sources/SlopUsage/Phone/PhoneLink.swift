@@ -139,6 +139,15 @@ final class PhoneLink {
         defaults.set(ids.sorted(), forKey: Self.duplicatesKey)
     }
 
+    /// Removes accounts that were just deleted remotely on the linked Mac so cached limits don't resurrect them.
+    func dropAccounts(ids: Set<String>) {
+        guard var current = limits, !ids.isEmpty else { return }
+        let before = current.accounts.elements.count
+        current.accounts.elements.removeAll { ids.contains($0.id) }
+        guard current.accounts.elements.count != before else { return }
+        keep(current)
+    }
+
     /// Asks for the limits, and with `forced` has the Mac read them again first. Every account's refresh calls
     /// this, so calls at the same time share one answer.
     func refresh(forced: Bool = false) async {
@@ -196,21 +205,37 @@ final class PhoneLink {
     /// A computer's limits. Told to read its accounts again, it answers at once and reads them after, so this
     /// follows it until they are in.
     nonisolated static func follow(
-        _ host: String, refreshing: Bool, pollInterval: Duration = .seconds(1.5), timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch
+        _ host: String, refreshing: Bool, body: Data? = nil, pollInterval: Duration = .seconds(1.5), timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch
     ) async -> Answer {
-        var answer = await read(host, refreshing: refreshing, timeout: timeout, fetch: fetch)
-        let deadline = ContinuousClock.now + .seconds(30)
-        while refreshing, answer.limits?.isRefreshing == true, ContinuousClock.now < deadline {
-            guard (try? await Task.sleep(for: pollInterval)) != nil else { break }
-            let next = await read(host, refreshing: false, timeout: timeout, fetch: fetch)
-            guard next.limits != nil else { break }
-            answer = next
-        }
-        return answer
+        await followDetailed(host, refreshing: refreshing, body: body, pollInterval: pollInterval, timeout: timeout, fetch: fetch).final
     }
 
-    private nonisolated static func read(_ host: String, refreshing: Bool, timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch) async -> Answer {
-        guard let request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing, timeout: timeout),
+    /// Like `follow`, but also returns the initial response and whether polling ended cleanly with `isRefreshing == false`.
+    nonisolated static func followDetailed(
+        _ host: String, refreshing: Bool, body: Data? = nil, pollInterval: Duration = .seconds(1.5), timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch
+    ) async -> (initial: SharedLimits?, final: Answer, completed: Bool) {
+        var answer = await read(host, refreshing: refreshing, body: body, timeout: timeout, fetch: fetch)
+        let initial = answer.limits
+        let deadline = ContinuousClock.now + .seconds(30)
+        var pollFailed = false
+        while refreshing, answer.limits?.isRefreshing == true, ContinuousClock.now < deadline {
+            guard (try? await Task.sleep(for: pollInterval)) != nil else {
+                pollFailed = true
+                break
+            }
+            let next = await read(host, refreshing: false, timeout: timeout, fetch: fetch)
+            guard next.limits != nil else {
+                pollFailed = true
+                break
+            }
+            answer = next
+        }
+        let completed = !pollFailed && answer.state == .connected && answer.limits?.isRefreshing == false
+        return (initial, answer, completed)
+    }
+
+    private nonisolated static func read(_ host: String, refreshing: Bool, body: Data? = nil, timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch) async -> Answer {
+        guard let request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing, body: refreshing ? body : nil, timeout: timeout),
               let answer = await fetch(request) else { return (.unreachable, nil) }
         switch answer.status {
         case 200:

@@ -67,6 +67,8 @@ final class MachineServer: @unchecked Sendable {
     static let joinPath = "/v1/join"
     /// POST gives a machine that runs the tool the key and makes it the main one.
     static let mainPath = "/v1/main"
+    /// POST runs or removes an Antigravity CLI sign-in on this machine.
+    static let antigravityPath = "/v1/antigravity"
     /// POST tells that the iPhone that asks disconnected.
     static let leavePath = "/v1/leave"
     /// Lists the other machines this one saved usage of. With an ID after it, gives that one's.
@@ -80,13 +82,15 @@ final class MachineServer: @unchecked Sendable {
     /// Starts an update to the newest release, or returns false when this copy can't update itself.
     private let update: @Sendable () -> Bool
     /// The limits to share, or nil when there are none to share. Reads them again first when told to.
-    private let limits: @Sendable (_ refreshing: Bool) -> Data?
+    private let limits: @Sendable (_ refreshing: Bool, _ body: Data) -> Data?
     private let shelf: SignInShelf
     /// Answers a device that asks to share sign-ins, given its request and what Tailscale calls it. Nil when
     /// this machine shares none of its own.
     private let join: @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)?
     /// Makes this the main machine. False for a request that isn't one, and nil where the user can't.
     private let takeOver: @Sendable (_ body: Data) -> Bool?
+    /// Starts, polls, completes, cancels, or removes an Antigravity CLI sign-in on this machine.
+    private let antigravity: @Sendable (_ body: Data) -> (status: String, body: Data)?
     /// Hears of every iPhone that asks for something, and of one that disconnects.
     private let phone: @Sendable (_ name: String, _ isLeaving: Bool) -> Void
     private let network: @Sendable () -> Tailscale.Status?
@@ -102,10 +106,11 @@ final class MachineServer: @unchecked Sendable {
         source: SharedUsageSource, version: String, allowedLogin: String? = nil,
         network: @escaping @Sendable () -> Tailscale.Status? = Tailscale.status,
         saved: @escaping @Sendable () -> [Machine] = { MachineDirectory.read() },
-        limits: @escaping @Sendable (_ refreshing: Bool) -> Data? = { _ in nil },
+        limits: @escaping @Sendable (_ refreshing: Bool, _ body: Data) -> Data? = { _, _ in nil },
         shelf: SignInShelf = SignInShelf(),
         join: @escaping @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)? = { _, _ in nil },
         takeOver: @escaping @Sendable (_ body: Data) -> Bool? = { _ in nil },
+        antigravity: @escaping @Sendable (_ body: Data) -> (status: String, body: Data)? = { _ in nil },
         phone: @escaping @Sendable (_ name: String, _ isLeaving: Bool) -> Void = { _, _ in },
         update: @escaping @Sendable () -> Bool
     ) {
@@ -116,6 +121,7 @@ final class MachineServer: @unchecked Sendable {
         self.shelf = shelf
         self.join = join
         self.takeOver = takeOver
+        self.antigravity = antigravity
         self.phone = phone
         self.network = network
         self.saved = saved
@@ -191,11 +197,13 @@ final class MachineServer: @unchecked Sendable {
         // The caller's choice ends at whether to update: what is installed is always the newest release.
         case (Self.updatePath, true): return response(update() ? "202 Accepted" : "501 Not Implemented")
         case (Self.updatePath, false): return response("200 OK")
-        case (Self.limitsPath, _): return limits(isPost).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
+        case (Self.limitsPath, _): return limits(isPost, body).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
         case (Self.shelfPath, true): return shelf.answer(body).map { response("200 OK", body: $0) } ?? response("400 Bad Request")
         case (Self.joinPath, true): return join(body, machine).map { response($0.status, body: $0.body) } ?? response("501 Not Implemented")
         case (Self.mainPath, true):
             return response(takeOver(body).map { $0 ? "200 OK" : "400 Bad Request" } ?? "501 Not Implemented")
+        case (Self.antigravityPath, true):
+            return antigravity(body).map { response($0.status, body: $0.body) } ?? response("501 Not Implemented")
         case (Self.leavePath, true):
             phone(machine, true)
             return response("200 OK")

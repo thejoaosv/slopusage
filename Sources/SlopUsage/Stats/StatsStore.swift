@@ -115,11 +115,13 @@ final class StatsStore {
                     let scans = settings.bool(forKey: Self.localScanningEnabledKey, default: true)
                     source.publish(scans ? await scanner.scanAll().records : [])
                 }
-            }, version: AppInfo.version, limits: { [weak sharing] refreshing in
+            }, version: AppInfo.version, limits: { [weak sharing] refreshing, body in
                 // The server answers on its own thread.
-                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.limits(refreshing) } }
+                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.limits(refreshing, body) } }
             }, shelf: sharing.shelf, join: { [weak sharing] body, machine in
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.join(body, machine) } }
+            }, antigravity: { [weak sharing] body in
+                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.antigravity(body) } }
             }, phone: { [weak sharing] name, isLeaving in
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.heard(from: name, isLeaving: isLeaving) } }
             }) { [weak sharing] in

@@ -1,3 +1,12 @@
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#elseif os(Windows)
+import WinSDK
+#endif
 import Foundation
 
 extension AntigravityCLI {
@@ -9,14 +18,24 @@ extension AntigravityCLI {
         let fm = FileManager.default
         for directory in [root.deletingLastPathComponent(), root] {
             if create {
+                #if os(Windows)
+                try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+                #else
                 try fm.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                #endif
             }
             let attributes = try fm.attributesOfItem(atPath: directory.path)
-            guard attributes[.type] as? FileAttributeType == .typeDirectory,
-                  attributes[.ownerAccountID] as? UInt32 == getuid(),
+            guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+                throw ProviderError.signInExpired(.antigravity)
+            }
+            #if os(Windows)
+            try checkWindowsEntry(directory, expectDirectory: true)
+            #else
+            guard attributes[.ownerAccountID] as? UInt32 == getuid(),
                   let mode = attributes[.posixPermissions] as? Int, mode & 0o022 == 0 else {
                 throw ProviderError.signInExpired(.antigravity)
             }
+            #endif
         }
     }
 
@@ -24,11 +43,17 @@ extension AntigravityCLI {
         try checkRoot()
         let fm = FileManager.default
         let attributes = try fm.attributesOfItem(atPath: directory.path)
-        guard attributes[.type] as? FileAttributeType == .typeDirectory,
-              attributes[.posixPermissions] as? Int == 0o700,
+        guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+            throw ProviderError.signInExpired(.antigravity)
+        }
+        #if os(Windows)
+        try checkWindowsEntry(directory, expectDirectory: true)
+        #else
+        guard attributes[.posixPermissions] as? Int == 0o700,
               attributes[.ownerAccountID] as? UInt32 == getuid() else {
             throw ProviderError.signInExpired(.antigravity)
         }
+        #endif
         var pendingLog: String?
         var directories = [(directory, "")]
         while let (parent, prefix) = directories.popLast() {
@@ -36,8 +61,17 @@ extension AntigravityCLI {
                 let path = prefix + entry.lastPathComponent
                 let info = try fm.attributesOfItem(atPath: entry.path)
                 switch info[.type] as? FileAttributeType {
-                case .typeDirectory: directories.append((entry, path + "/"))
-                case .typeRegular where info[.referenceCount] as? Int == 1:
+                case .typeDirectory:
+                    #if os(Windows)
+                    try checkWindowsEntry(entry, expectDirectory: true)
+                    #endif
+                    directories.append((entry, path + "/"))
+                case .typeRegular:
+                    #if os(Windows)
+                    try checkWindowsEntry(entry, expectDirectory: false)
+                    #else
+                    guard info[.referenceCount] as? Int == 1 else { throw ProviderError.signInExpired(.antigravity) }
+                    #endif
                     if path == pendingLog { pendingLog = nil }
                 case .typeSymbolicLink where path == ".gemini/antigravity-cli/cli.log":
                     // agy links cli.log to its current log. Verify the file on descent without following the link.
@@ -52,6 +86,32 @@ extension AntigravityCLI {
         }
         guard pendingLog == nil else { throw ProviderError.signInExpired(.antigravity) }
     }
+
+    #if os(Windows)
+    /// Rejects NTFS reparse points (directory junctions and symlinks) and multi-link files (hard links).
+    private func checkWindowsEntry(_ url: URL, expectDirectory: Bool) throws {
+        let path = url.withUnsafeFileSystemRepresentation { $0.map { String(cString: $0) } } ?? url.path
+        try path.withCString(encodedAs: UTF16.self) { wide in
+            let attrs = GetFileAttributesW(wide)
+            guard attrs != INVALID_FILE_ATTRIBUTES,
+                  (attrs & DWORD(FILE_ATTRIBUTE_REPARSE_POINT)) == 0,
+                  ((attrs & DWORD(FILE_ATTRIBUTE_DIRECTORY)) != 0) == expectDirectory else {
+                throw ProviderError.signInExpired(.antigravity)
+            }
+            guard !expectDirectory else { return }
+            let share = DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
+            let handle = CreateFileW(wide, 0, share, nil, DWORD(OPEN_EXISTING), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+            guard let handle, handle != INVALID_HANDLE_VALUE else {
+                throw ProviderError.signInExpired(.antigravity)
+            }
+            defer { CloseHandle(handle) }
+            var info = BY_HANDLE_FILE_INFORMATION()
+            guard GetFileInformationByHandle(handle, &info), info.nNumberOfLinks == 1 else {
+                throw ProviderError.signInExpired(.antigravity)
+            }
+        }
+    }
+    #endif
 
     /// agy starts a new log on every run and never deletes old ones, so keep only the one `cli.log`
     /// points to. Call after `checkHome`, which rules out links and shared files in the folder.
@@ -83,9 +143,7 @@ extension AntigravityCLI {
 
     @MainActor
     func recoverInterruptedSignIns(defaults: UserDefaults) {
-        let fm = FileManager.default
         do {
-            try checkRoot()
             let stored = defaults.object(forKey: AccountStore.storageKey) ?? Data("[]".utf8)
             guard let data = stored as? Data, let entries = try JSONSerialization.jsonObject(with: data) as? [Any] else {
                 throw ProviderError.invalidResponse
@@ -94,6 +152,16 @@ extension AntigravityCLI {
                 let profile = (entry as? [String: Any])?["antigravityProfile"] as? [String: Any]
                 return (profile?["id"] as? String).flatMap(UUID.init)
             })
+            recoverInterruptedSignIns(keeping: ids)
+        } catch {
+            AppLog.error(LogTag.auth("antigravity"), "could not recover interrupted sign-ins")
+        }
+    }
+
+    func recoverInterruptedSignIns(keeping ids: Set<UUID>) {
+        let fm = FileManager.default
+        do {
+            try checkRoot()
             for name in try fm.contentsOfDirectory(atPath: root.path) {
                 guard let id = UUID(uuidString: name), name == id.uuidString,
                       (try? fm.attributesOfItem(atPath: home(id).path)[.type] as? FileAttributeType) == .typeDirectory,

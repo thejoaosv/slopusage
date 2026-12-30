@@ -7,19 +7,22 @@ extension AccountProviderRuntime {
         guard zaiResetsRead.isDue(at: now()) else { return unexpiredZAIResets }
         do {
             zaiResetsRead.record(try await readZAIResets(apiKey: apiKey), at: now())
+            zaiRestoredResets = nil
+            resetsRefreshGeneration += 1
         } catch {
             AppLog.warn(
                 LogTag.plugin("zai"),
                 "\(account.cardID) reset list fetch failed; retrying in an hour: \(error.logDescription)"
             )
             zaiResetsRead.record(nil, at: now())
+            zaiRestoredResets = nil
         }
         return unexpiredZAIResets
     }
 
     /// The last list read, less the resets that have expired since.
     var unexpiredZAIResets: [ZAIReset]? {
-        zaiResetsRead.value?.filter { $0.expiresAt > now() }
+        (zaiResetsRead.value ?? zaiRestoredResets)?.filter { $0.expiresAt > now() }
     }
 
     /// Spends exactly the record the user confirmed, and only while it is still its window's earliest.
@@ -31,11 +34,15 @@ extension AccountProviderRuntime {
         guard try await readZAIResets(apiKey: apiKey).first(where: { $0.window == reset.window }) == reset else {
             AppLog.warn(LogTag.plugin("zai"), "\(account.cardID) reset claim: the confirmed reset is no longer its window's earliest")
             zaiResetsRead.forget()
+            zaiRestoredResets = nil
             return .noCredit
         }
         let response = try await ZAIUsageClient(http: http).useReset(reset, requestID: requestID, apiKey: apiKey)
         let outcome = logged(ZAIResetsMapper.claimOutcome(from: response), answering: response)
-        if outcome == .success { zaiResetsRead.forget() }
+        if outcome == .success {
+            zaiResetsRead.forget()
+            zaiRestoredResets = nil
+        }
         return outcome
     }
 
