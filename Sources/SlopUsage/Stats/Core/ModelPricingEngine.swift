@@ -633,6 +633,10 @@ enum StatsStoragePaths {
         baseDirectory().appendingPathComponent("mac-limits-v1.json")
     }
 
+    static func signInShelfURL() -> URL {
+        baseDirectory().appendingPathComponent("sign-in-shelf-v1.json")
+    }
+
     static func apiHistoryURL() -> URL {
         baseDirectory().appendingPathComponent("api-history-v1.json")
     }

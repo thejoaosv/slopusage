@@ -11,6 +11,9 @@ struct MachinesView: View {
     var body: some View {
         PopoverScrollView {
             VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
+                #if os(macOS)
+                JoinRequestsCard(signIns: container.signIns)
+                #endif
                 MachineUpdateCard(updates: updates)
                 #if os(macOS)
                 VStack(alignment: .leading, spacing: 6) {
@@ -18,8 +21,9 @@ struct MachinesView: View {
                         .cardSurface()
                     note("Adds up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names.")
                 }
+                SignInSharingCard(signIns: container.signIns, sharing: sharing, isDisabled: updates.isRunning)
                 #else
-                PhoneLinkCard()
+                PhoneLinkCard(signIns: container.signIns)
                 #endif
                 VStack(alignment: .leading, spacing: 6) {
                     VStack(spacing: 0) {
@@ -31,9 +35,6 @@ struct MachinesView: View {
                     .cardSurface()
                     if sharing.isEnabled { setupNote }
                 }
-                #if os(macOS)
-                PhoneAppCard(sharing: sharing, isDisabled: updates.isRunning)
-                #endif
             }
             .animation(Motion.spring, value: sharing.machines.map(\.id))
             .padding(.horizontal, PanelMetrics.margin)
@@ -53,7 +54,11 @@ struct MachinesView: View {
 
     #if os(macOS)
     private var combineToggle: some View {
-        Toggle(isOn: Binding(get: { sharing.isEnabled }, set: { sharing.setEnabled($0) })) {
+        Toggle(isOn: Binding(get: { sharing.isEnabled }, set: { isOn in
+            // Without it no other device reaches this Mac.
+            if !isOn { container.signIns.turnOff() }
+            sharing.setEnabled(isOn)
+        })) {
             Text("Combine Stats")
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

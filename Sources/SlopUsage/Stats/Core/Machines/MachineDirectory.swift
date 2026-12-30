@@ -159,11 +159,12 @@ actor MachineDirectory {
         return machine
     }
 
-    static func request(host: String, path: String, posts: Bool = false) -> URLRequest? {
+    static func request(host: String, path: String, posts: Bool = false, body: Data? = nil, timeout: TimeInterval = timeout) -> URLRequest? {
         URL(string: "http://\(host):\(MachineServer.port)\(path)").map {
             var request = URLRequest(url: $0, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-            if posts {
+            if posts || body != nil {
                 request.httpMethod = "POST"
+                request.httpBody = body
                 request.setValue("1", forHTTPHeaderField: MachineServer.updateHeader)
             }
             return request

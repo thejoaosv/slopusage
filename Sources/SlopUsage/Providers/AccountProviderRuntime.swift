@@ -17,6 +17,8 @@ final class AccountProviderRuntime: ProviderRuntime {
     let usageLedger = UsageLedger()
     let codexCreditsLedger = UsageLedger()
     var onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)?
+    /// Renews together with the user's other devices when they share this sign-in.
+    weak var signIns: SignInSharing?
     var claude: ClaudeAccountState
     var codexMatchedCreditIDs: [String: String] = [:]
     var museLastKnown: [MetricLine] = []
@@ -247,14 +249,29 @@ final class AccountProviderRuntime: ProviderRuntime {
         if let renewal { return try await renewal.value }
         guard let refreshToken = tokens.refreshToken else { return tokens }
         let renewal = Task {
-            defer { self.renewal = nil }
+            let letGo = signIns?.holdAwake()
+            defer {
+                self.renewal = nil
+                letGo?()
+            }
+            await signIns?.willRenew(account)
             if case .oauth(let stored)? = try? await loadCredential(), stored.accessToken != tokens.accessToken { return stored }
             var tokens = tokens
-            let granted = try await grant(refreshToken, http, now())
+            let granted: OAuthGrant
+            do {
+                granted = try await grant(refreshToken, http, now())
+            } catch ProviderError.signInExpired(let kind) {
+                // Another device that was out of reach may have renewed it first, and be in reach now.
+                await signIns?.sync()
+                if case .oauth(let stored)? = try? await loadCredential(), stored.accessToken != tokens.accessToken { return stored }
+                throw ProviderError.signInExpired(kind)
+            }
             tokens.accessToken = granted.accessToken
             if let refresh = granted.refreshToken { tokens.refreshToken = refresh }
             tokens.expiresAt = granted.expiresAt
             await saveRenewal(tokens)
+            // Before the app can go to sleep: the others hold a sign-in that no longer renews.
+            await signIns?.sync()
             return tokens
         }
         self.renewal = renewal

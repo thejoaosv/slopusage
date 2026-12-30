@@ -9,7 +9,8 @@ final class DemoMac {
 
     private init() {
         container = DemoSession.makeContainer(defaults: UserDefaults(suiteName: DevelopmentDataMode.demoBundleID)!)
-        container.stats.sharing.setSharesLimits(true)
+        container.stats.sharing.setEnabled(true)
+        container.signIns.turnOn()
     }
 
     static func makeSession() -> PhoneSession {
@@ -18,11 +19,12 @@ final class DemoMac {
         defaults.set(host, forKey: PhoneLink.hostKey)
         return PhoneSession(
             accounts: AccountStore(defaults: defaults, vault: InMemoryCredentialVault(), hubKeys: InMemoryHubKeyVault()),
-            defaults: defaults, http: DemoHTTPClient()
+            defaults: defaults, http: DemoHTTPClient(), keys: .memory()
         ) { await mac.answer($0) }
     }
 
-    private func answer(_ request: URLRequest) -> MachineDirectory.Answer? {
+    private func answer(_ request: URLRequest) async -> MachineDirectory.Answer? {
+        while !container.signIns.isOn { await Task.yield() }
         let isMac = request.url?.host() == Self.host
         let body: Data? = switch request.url?.path() {
         case MachineServer.limitsPath where isMac: container.sharedLimits(refreshing: false)

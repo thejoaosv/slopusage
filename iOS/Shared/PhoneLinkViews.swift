@@ -39,6 +39,7 @@ struct PhoneLinkStatus: View {
 
 /// Machines' first card: the Mac this iPhone is linked to.
 struct PhoneLinkCard: View {
+    let signIns: SignInSharing
     @Environment(PhoneLink.self) private var link
     @Environment(PopoverState.self) private var popover
 
@@ -75,7 +76,9 @@ struct PhoneLinkCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: link.name)
                 Group {
-                    if let problem = link.problem {
+                    if signIns.state == .waiting {
+                        Text("Approve this iPhone in Settings → Machines on \(link.name)")
+                    } else if let problem = link.problem ?? signIns.problem {
                         Text(verbatim: problem).foregroundStyle(link.problemStyle)
                     } else if let fetchedAt = link.fetchedAt {
                         Text("Updated \(fetchedAt, format: .relative(presentation: .named))").foregroundStyle(.secondary)
@@ -83,7 +86,7 @@ struct PhoneLinkCard: View {
                 }
                 .font(.panel(size: 11))
             }
-            .lineLimit(1)
+            .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Disconnect", role: .destructive) { link.disconnect() }
                 .controlSize(.small)
@@ -94,7 +97,7 @@ struct PhoneLinkCard: View {
 
     private var note: LocalizedStringKey {
         link.state == .withoutLimits
-            ? "To see its limits here too, turn on Share with iPhone on that Mac, in Settings → Machines."
-            : "The Mac’s accounts and the stats of all your computers show here, over Tailscale."
+            ? "To see its limits here too, turn on Share Sign-Ins on that Mac, in Settings → Machines."
+            : "Your accounts and the stats of all your computers show here, over Tailscale. Limits work with your computers off."
     }
 }

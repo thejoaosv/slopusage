@@ -5,30 +5,30 @@ needs iOS 26 or later. It isn't on the App Store: [build it from source](#build-
 
 ## Connect your Mac
 
-The iPhone gets your Mac's limits and the stats of all your [machines](machines.md) over
-[Tailscale](https://tailscale.com).
+Your iPhone and your Mac share their accounts, sign-ins included, and the iPhone gets the stats of all your
+[machines](machines.md), over [Tailscale](https://tailscale.com).
 
 1. Install Tailscale on the iPhone and sign in with the account your Mac uses.
-2. On the Mac, open **Settings → Machines** and turn on **Share with iPhone**. This also turns on
-   Combine Stats.
-3. Scan the code with the iPhone's camera, or type the address under it.
+2. On the Mac, open **Settings → Machines**, turn on **Share Sign-Ins** and choose **Add iPhone…**.
+3. Scan the code with the iPhone's camera. You can also type the address under it, and then click **Allow**
+   on the Mac.
 
 Your Mac's order and hidden rows come along the first time. After that the iPhone keeps its own.
 
+An account you add, rename or remove on one device changes on all of them. See
+[Share your sign-ins](machines.md#share-your-sign-ins).
+
 ## When a machine is off
 
+- **Limits.** They work with every computer off. The iPhone asks each provider itself.
 - **Stats.** Every machine counts with what it last shared, as on the Mac. If the connected Mac is off, any
   other machine that is on tells the iPhone about the rest.
-- **Limits from your Mac.** They stay as the Mac last read them. The bottom of the dashboard says when it last
-  answered.
-- **Limits of accounts on the iPhone.** They never need a Mac. The iPhone asks the provider itself.
+- **Accounts the iPhone can't sign in to.** Antigravity signs in with Google's command line tool, which needs a
+  computer. It, and the logins of a [CLIProxyAPI hub](cliproxyapi.md) you connected on the Mac, stay as that
+  Mac last read them. The bottom of the dashboard says when it last answered.
 
-To make an account from your Mac work on its own, open it in **Settings → Accounts** and choose
-**Sign In on This iPhone**. It then shows once, as the iPhone's own. Antigravity can't: its sign-in runs
-Google's command line tool, which needs a computer.
-
-Sign-ins are never copied from the Mac. Many providers replace the sign-in each time it renews, so two devices
-sharing one would keep signing each other out.
+**Disconnect** in **Settings → Machines** removes the accounts that came from your other devices and keeps those
+you signed in to on the iPhone.
 
 ## Widgets
 
@@ -59,5 +59,5 @@ To run it on your own iPhone, set your team as `DEVELOPMENT_TEAM` in `iOS/projec
 
 The app compiles the Mac app's own code in `Sources/SlopUsage`, except its AppKit parts. `iOS/project.yml` lists
 what is left out, `iOS/Shared` has the iPhone's versions of those parts, and `iOS/App` and `iOS/Widgets`
-have the rest. `PhoneSession` puts it together: `PhoneLink` asks the Mac, and each of its accounts gets a
-`RemoteAccountRuntime`.
+have the rest. `PhoneSession` puts it together: `SignInSharing` brings the accounts, `PhoneLink` asks the Mac for the
+rest, and each account the iPhone can't sign in to gets a `RemoteAccountRuntime`.

@@ -8,8 +8,8 @@ struct RootView: View {
     @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
     @State private var reorderLift: ReorderLift?
     @State private var scrollPosition = ScrollPosition(edge: .top)
-    /// The address a scanned code named, to confirm before anything connects.
-    @State private var scannedHost: String?
+    /// The link in a scanned code, to confirm before anything connects.
+    @State private var scannedLink: String?
 
     /// Wide enough for the rows, and no wider on an iPad.
     static let maxWidth: CGFloat = 560
@@ -38,24 +38,24 @@ struct RootView: View {
             .sheet(isPresented: Binding(get: { isInSettings }, set: { if !$0 { popover.screen = .dashboard } })) {
                 SettingsSheet()
                     .addAccountSheet(isPresented: $popover.isAddingAccount)
-                    .connectSheet(isPresented: $popover.isConnecting, scannedHost: scannedHost)
+                    .connectSheet(isPresented: $popover.isConnecting, scannedLink: scannedLink)
                     .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
                     .preferredColorScheme(appearance.colorScheme)
             }
             .addAccountSheet(isPresented: over($popover.isAddingAccount))
-            .connectSheet(isPresented: over($popover.isConnecting), scannedHost: scannedHost)
+            .connectSheet(isPresented: over($popover.isConnecting), scannedLink: scannedLink)
             .fullScreenCover(isPresented: Binding(get: { popover.wrappedYear != nil }, set: { if !$0 { popover.wrappedYear = nil } })) {
                 if let year = popover.wrappedYear { WrappedScreen(year: year) { popover.wrappedYear = nil } }
             }
             .preferredColorScheme(appearance.colorScheme)
             .onOpenURL { url in
                 if url.host() == "stats" { return popover.showDashboard(on: .stats) }
-                guard let host = PhoneLink.host(in: url.absoluteString) else { return }
-                scannedHost = host
+                guard PhoneLink.host(in: url.absoluteString) != nil else { return }
+                scannedLink = url.absoluteString
                 popover.isConnecting = true
             }
             .onChange(of: popover.isConnecting) { _, isConnecting in
-                if !isConnecting { scannedHost = nil }
+                if !isConnecting { scannedLink = nil }
             }
     }
 
@@ -80,8 +80,8 @@ extension View {
         modifier(AddAccountPresenter(isPresented: isPresented))
     }
 
-    fileprivate func connectSheet(isPresented: Binding<Bool>, scannedHost: String?) -> some View {
-        sheet(isPresented: isPresented) { ConnectView(address: scannedHost ?? "") }
+    fileprivate func connectSheet(isPresented: Binding<Bool>, scannedLink: String?) -> some View {
+        sheet(isPresented: isPresented) { ConnectView(scannedLink: scannedLink) }
     }
 }
 
@@ -97,7 +97,7 @@ private struct AddAccountPresenter: ViewModifier {
                 connectHub: { url, key in try await container.hubs.connect(url: url, key: key) },
                 replaceCredential: { credential, id in try await container.signInAgain(credential, for: id) },
                 signingInAgainTo: popover.signingInAgainProviderID.flatMap(container.accounts.account(cardID:))
-            ), kind: popover.signingInAgainProviderID.flatMap(container.layout.provider(id:)).flatMap { $0.isFromMac ? $0.kind : nil })
+            ))
         }
     }
 }

@@ -14,7 +14,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
 - **[All Your Machines](docs/machines.md)**: Stats can add up your Macs, Linux machines and Windows PCs over Tailscale, set up with one command each and updated with one click
-- **[iPhone App](docs/iphone.md)**: your limits and stats on the go, with Home Screen and Lock Screen widgets, over Tailscale. Build it from source for now
+- **[iPhone App](docs/iphone.md)**: your limits and stats on the go, with Home Screen and Lock Screen widgets. Sign in once and [share it with your Macs](docs/machines.md#share-your-sign-ins) over Tailscale. Build it from source for now
 - **[Wrapped](docs/wrapped.md)**: your year with AI as a short story, with a card to share. On the dashboard in December and January
 - **Combined Data Sources**:
   - Incremental local log & database scanning (toggleable in **Settings → Privacy**) for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **OpenCode**, **Antigravity** (app, CLI, and T3 Code), **Pi**, **Muse**, and **Grok**

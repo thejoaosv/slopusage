@@ -39,6 +39,9 @@ on the `tauri-legacy` branch. `main` ships via `.github/workflows/release.yml` (
 - `AccountStore` persists account metadata. `CredentialVault` stores credentials in the app's own
   Keychain service. For Antigravity, the official `agy` CLI manages sign-in in a separate private
   profile per account. Keep only the profile identifier and account metadata in SlopUsage.
+- `SignInSharing` copies sign-ins between the user's own devices when they turn it on. A sign-in leaves a
+  device only sealed, and only after the user allowed the other device. Renew a sign-in only through
+  `AccountProviderRuntime`, which asks `SignInSharing` first: most providers take a refresh token once.
 - Users initiate all provider sign-ins from the popover's Accounts screen. Never discover credentials
   or accounts from other tools, and never read their files, Keychain items, SQLite databases, or
   environment variables.

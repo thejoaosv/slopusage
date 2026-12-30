@@ -51,7 +51,7 @@ fi
 # The compiler rewrites a file's strings only when it recompiles that file, so the folder keeps them
 # between runs. Use the app's own files that still exist; dependencies and tests emit strings too.
 sources=()
-for file in "$STRINGSDATA"/*.stringsdata "$ROOT_DIR"/.build/ios/Build/Intermediates.noindex/SlopUsage.build/*/*/Objects-normal/*/*.stringsdata; do
+for file in "$STRINGSDATA"/*.stringsdata "$ROOT_DIR"/.build/ios/Build/Intermediates.noindex/SlopUsage.build/Debug-iphonesimulator/*/Objects-normal/*/*.stringsdata; do
   source="$(jq -r .source "$file")"
   case "$source" in
     "$ROOT_DIR"/Sources/SlopUsage/* | "$ROOT_DIR"/Sources/SlopUsageApp/* | "$ROOT_DIR"/iOS/*) [ -f "$source" ] && sources+=("$file") ;;

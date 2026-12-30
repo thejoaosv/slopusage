@@ -9,6 +9,8 @@ enum Tailscale {
         let host: String
         let os: String
         let isOnline: Bool
+        /// It has a tag, so it may belong to someone else on the network.
+        var isTagged: Bool?
     }
 
     struct Status: Sendable {
@@ -25,6 +27,8 @@ enum Tailscale {
     struct Owner: Sendable {
         let userID: Int64
         let login: String
+        /// What Tailscale calls the machine.
+        var machine = ""
     }
 
     /// Nil when Tailscale isn't installed, signed in and connected.
@@ -64,7 +68,7 @@ enum Tailscale {
             else { return nil }
             let label = host.split(separator: ".").first.map(String.init) ?? host
             return Peer(id: node.ID, name: node.HostName.flatMap { $0.isEmpty || $0 == "localhost" ? nil : $0 } ?? label,
-                        host: host, os: os, isOnline: isOwn || node.Online == true)
+                        host: host, os: os, isOnline: isOwn || node.Online == true, isTagged: node.Tags?.isEmpty == false ? true : nil)
         }
         let peers = (response.Peer ?? [:]).values.compactMap { node -> Peer? in
             let tags = node.Tags ?? []
@@ -81,10 +85,16 @@ enum Tailscale {
                 let ID: Int64
                 let LoginName: String
             }
+            struct Node: Decodable {
+                let Name: String?
+                let ComputedName: String?
+            }
             let UserProfile: Profile
+            let Node: Node?
         }
         return (try? JSONDecoder().decode(Response.self, from: data)).map {
-            Owner(userID: $0.UserProfile.ID, login: $0.UserProfile.LoginName)
+            let name = $0.Node?.ComputedName ?? $0.Node?.Name?.split(separator: ".").first.map(String.init)
+            return Owner(userID: $0.UserProfile.ID, login: $0.UserProfile.LoginName, machine: name ?? "")
         }
     }
 

@@ -29,6 +29,7 @@ It uses Swift 6 with strict concurrency, and SwiftUI inside an AppKit status ite
 | `LayoutStore` | Order, hidden readings, menu bar selections and settings, and undo history. |
 | `PopoverState` | The popover's screen and sheets. |
 | `WidgetDataStore` | Each account's runtime and latest snapshot, refresh errors, and display settings. |
+| `SignInSharing` | Keeps accounts and sign-ins the same on the user's Macs and iPhones, and has only one of them renew a sign-in at a time. |
 | `StatsStore` | The Stats tab's usage, and `MachineSharing`, which exchanges it with the user's other machines. Also makes the `WrappedReport` that `Views/Wrapped` plays. |
 | `MachineUpdates` | Updating SlopUsage on the user's machines: the others at the same time, then this Mac. |
 | `AccountRenameStore` | Which account name is being edited. |

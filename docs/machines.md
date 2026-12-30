@@ -58,10 +58,35 @@ Mac included, and opens **Machines** to show how it goes.
   within six hours. Update a Mac from its own SlopUsage.
 - Any of your machines can start an update, but only to the newest official release. Nobody else's can.
 
-## On your iPhone
+## Share your sign-ins
 
-**Share with iPhone** lets [SlopUsage for iPhone](iphone.md) read this Mac's limits and find your other
-machines. It is off by default.
+With **Share Sign-Ins** you sign in to an account once, on any of your Macs or your [iPhone](iphone.md), and
+every one of them checks its limits itself, even with the others off. It is off by default.
+
+1. On your first Mac, open **Settings → Machines** and turn on **Share Sign-Ins**. This also turns on Combine
+   Stats.
+2. On another Mac, turn it on too, then click **Allow** on the first one, in **Settings → Machines**.
+3. For an iPhone, choose **Add iPhone…** and scan the code.
+
+After that:
+
+- An account you add, rename, sign in to again or remove on one device changes on all of them. Turning an
+  account off, its place and its hidden rows stay with the device.
+- An account two devices already had becomes one.
+- Linux machines and Windows PCs pass the changes on when the others are off. They can't read them.
+- Antigravity accounts and [CLIProxyAPI](cliproxyapi.md) logins aren't shared.
+
+Turning it off removes the accounts that came from your other devices and keeps those you signed in to there.
+An account you leave on both sides then renews on each by itself, and the provider may ask you to sign in to it
+again.
+
+If two Macs each started sharing on their own, turn it off on one, and on again while the other is on.
+
+### If you lose a device
+
+Remove it from Tailscale, so it gets nothing new. It still has the sign-ins it had, so sign it out on each
+provider's site and sign in again. For a new key, turn **Share Sign-Ins** off on every device before you turn it on
+again.
 
 ## What is shared
 
@@ -76,8 +101,9 @@ encrypts the connection. Nothing goes through a SlopUsage server, because there 
 Usage that a provider reports for a whole account, such as Cursor's, already includes every machine,
 so it isn't shared with other machines. It shows with All Machines and This Mac.
 
-With **Share with iPhone** on, the Mac also shares its accounts' names, plans, last readings, and that provider-reported usage,
-with your order and hidden rows. It never shares a sign-in or a key.
+With **Share Sign-Ins** on, your machines also hold a copy of your accounts' names and sign-ins, sealed with
+AES-256. Only the devices you allowed have the key, in their Keychain. A Mac also tells your iPhone its
+accounts' names, plans and last readings, and that provider-reported usage, with your order and hidden rows.
 
 ## Machine states
 
@@ -137,3 +163,24 @@ An app for another system can use the tool instead of reading logs itself:
   `SlopUsage-Version`. Change `MachineUsage.currentVersion` when an old reader would misread the rows.
 - `GET /v1/update` answers with only that version. `POST /v1/update` with the header `SlopUsage-Update: 1`
   starts an update to the newest release: 202 when it starts, 501 when that copy can't update itself.
+
+### Sharing sign-ins
+
+An app for another system can take part. `Sources/SlopUsage/Sharing` is the Mac's and iPhone's side, and
+`Machines/SignInShelf.swift` the part every machine runs. Both requests need the header `SlopUsage-Update: 1`.
+
+- **Key.** 32 random bytes. `POST /v1/join` with `{"token": <64 hex digits>, "code": <from the QR code, or left
+  out>}` answers 200 with `{"key": <base64>}`, 202 while the user has to allow it, 409 when they didn't, and 501
+  from a machine that shares nothing. Ask again with the same token every few seconds. Ask only machines of the
+  user's own, not tagged ones. If nobody shares, make a key.
+- **Shelf.** `POST /v1/shelf` with `{"group", "have": {id: version}, "items": {id: {"version", "box"}}, "claim"}`
+  takes the newer items and answers `{"items": <newer ones>, "missing": <ids to send>, "isGranted"}`. The highest
+  version wins. `group` is the hexadecimal HMAC-SHA256 of `slopusage-group` with the key.
+- **Item.** The ID is the HMAC of `<provider>|<organization, identity or account ID>`, so an account has one on every
+  device. `box` is AES-256-GCM (12-byte nonce, ciphertext, 16-byte tag, in base64) over the JSON of
+  `SharedSignIn`, with `<id>|<version>` as additional data and dates in milliseconds since 1970. `label` and
+  `signIn` each carry the time they changed, and the newer of each wins. `signIn` is null once the account is removed.
+- **Renewing.** Most providers take a refresh token once. Before renewing, exchange with every machine in reach,
+  use a newer sign-in if there is one, and send `"claim": {"id", "holder"}` to the machine whose host name sorts
+  first. When `isGranted` is false, another device is renewing: wait a moment and start over. After renewing,
+  exchange again at once.

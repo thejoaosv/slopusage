@@ -10,6 +10,8 @@ final class AccountStore {
     private(set) var accounts: [Account]
     private(set) var hubs: [CLIProxyHub]
     @ObservationIgnored var didChange: (() -> Void)?
+    /// Called after the user removed an account.
+    @ObservationIgnored var didRemove: ((Account) -> Void)?
     @ObservationIgnored private var hiddenEntries: [Any]
     private let defaults: UserDefaults
     let credentialVault: any CredentialVault
@@ -94,8 +96,8 @@ final class AccountStore {
     }
 
     @discardableResult
-    func add(kind: ProviderKind, label: String, organization: String? = nil, domain: String? = nil, credential: AccountCredential) throws -> Account {
-        var account = newAccount(kind: kind, label: label, organization: organization, domain: domain)
+    func add(kind: ProviderKind, label: String, organization: String? = nil, domain: String? = nil, credential: AccountCredential, id: UUID? = nil) throws -> Account {
+        var account = newAccount(kind: kind, label: label, organization: organization, domain: domain, id: id)
         if case .antigravity(let profile) = credential {
             account.antigravityProfile = profile
         } else {
@@ -134,8 +136,9 @@ final class AccountStore {
             AppLog.error(LogTag.auth("accounts"), "could not remove account credential: \(error.logDescription)")
             throw error
         }
-        accounts.remove(at: accountIndex)
+        let removed = accounts.remove(at: accountIndex)
         persist()
+        didRemove?(removed)
         didChange?()
     }
 
@@ -306,13 +309,15 @@ final class AccountStore {
     /// A card id keeps only the first 8 hex digits of the account's id, and two cards with one id crash
     /// the dashboard, so an id whose card id is taken is drawn again.
     private func newAccount(
-        kind: ProviderKind, label: String, organization: String? = nil, domain: String? = nil, hub: HubLink? = nil
+        kind: ProviderKind, label: String, organization: String? = nil, domain: String? = nil, hub: HubLink? = nil, id: UUID? = nil
     ) -> Account {
+        var wanted = id
         while true {
             let account = Account(
-                id: makeID(), kind: kind, label: Self.name(label, for: kind), organization: organization, domain: domain, hub: hub
+                id: wanted ?? makeID(), kind: kind, label: Self.name(label, for: kind), organization: organization, domain: domain, hub: hub
             )
             if self.account(cardID: account.cardID) == nil { return account }
+            wanted = nil
         }
     }
 

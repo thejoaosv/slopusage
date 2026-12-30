@@ -122,7 +122,7 @@ final class MachineSharingTests: XCTestCase {
     // MARK: Server
 
     private func answer(_ server: MachineServer, _ head: String, isAllowed: Bool = true) -> String {
-        String(decoding: server.respond(to: head, isAllowed: { isAllowed }), as: UTF8.self)
+        String(decoding: server.respond(to: head, caller: { isAllowed ? "laptop" : nil }), as: UTF8.self)
     }
 
     func testServerAnswersOnlyAllowedCallersAndSkipsUnchangedUsage() throws {
@@ -193,11 +193,12 @@ final class MachineSharingTests: XCTestCase {
         let listener = try XCTUnwrap(TCPSocket.listen(address: "127.0.0.1", port: port))
         let ended = expectation(description: "The server loop ends")
         let records = [record("a")]
-        let server = MachineServer(source: SharedUsageSource { $0.publish(records) }, version: "0.12.0") { false }
+        let server = MachineServer(source: SharedUsageSource { $0.publish(records) }, version: "0.12.0", join: { body, machine in ("202 Accepted", Data("\(machine) \(body.count)".utf8)) }) { false }
         Thread {
             while let (connection, peer) = listener.accept() {
                 XCTAssertTrue(peer.hasPrefix("127.0.0.1:"))
-                connection.send(server.respond(to: String(decoding: connection.receive(upTo: 4_096), as: UTF8.self), isAllowed: { true }))
+                let request = MachineServer.readRequest(from: connection)
+                connection.send(server.respond(to: request.head, body: request.body, caller: { "laptop" }))
                 connection.close()
             }
             ended.fulfill()
@@ -211,6 +212,17 @@ final class MachineSharingTests: XCTestCase {
         request.setValue(first?.tag, forHTTPHeaderField: "If-None-Match")
         let second = await MachineDirectory.download(request)
         XCTAssertEqual(second?.status, 304)
+
+        // A body comes whole, however many pieces it takes.
+        var post = URLRequest(url: try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)\(MachineServer.joinPath)")))
+        post.httpMethod = "POST"
+        post.httpBody = Data(count: 300_000)
+        let refused = await MachineDirectory.download(post)
+        XCTAssertEqual(refused?.status, 400, "a web page can't send the header")
+        post.setValue("1", forHTTPHeaderField: MachineServer.updateHeader)
+        let joined = await MachineDirectory.download(post)
+        XCTAssertEqual(joined?.status, 202)
+        XCTAssertEqual(joined?.body, Data("laptop 300000".utf8))
 
         listener.close()
         await fulfillment(of: [ended], timeout: 5)

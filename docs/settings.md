@@ -5,7 +5,7 @@ Open Settings from the panel's gear menu or press **⌘,**. It lists:
 - **Accounts:** add, remove, rename and reorder [accounts](providers.md). The gear menu and **Return** open it
   directly too.
 - **Machines:** [combine the stats](machines.md) of your computers, update SlopUsage on all of them, and
-  [connect your iPhone](iphone.md).
+  [share your sign-ins](machines.md#share-your-sign-ins) with your other Macs and your [iPhone](iphone.md).
 - **General:** startup, the shortcut, and [Updates](#updates).
 - **Display:** [Appearance](#appearance), [Usage](#usage-display), and [Unify Accounts](#unify-accounts).
 - **Menu Bar:** [which readings show](#menu-bar).

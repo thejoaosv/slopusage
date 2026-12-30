@@ -22,11 +22,15 @@ final class PhoneTests: XCTestCase {
         let defaults = isolatedDefaults()
         // No server and no network: the tests carry its answers over themselves.
         let directory = MachineDirectory(fileURL: temporaryFile(), network: { nil }, fetch: { _ in nil })
+        let accounts = AccountStore(defaults: defaults, vault: InMemoryCredentialVault(), hubKeys: InMemoryHubKeyVault())
+        let shelf = SignInShelf(fileURL: temporaryFile())
         let mac = AppContainer(
-            accounts: AccountStore(defaults: defaults, vault: InMemoryCredentialVault(), hubKeys: InMemoryHubKeyVault()), defaults: defaults,
-            http: claudeUsage, sharing: MachineSharing(defaults: defaults, directory: directory) { _ in nil }
+            accounts: accounts, defaults: defaults,
+            http: claudeUsage, sharing: MachineSharing(defaults: defaults, directory: directory, shelf: shelf) { _ in nil },
+            signIns: SignInSharing(accounts: accounts, shelf: shelf, defaults: defaults, keys: .memory(), network: { [host] in .init(own: host) }, fetch: { _ in nil })
         )
-        mac.stats.sharing.setSharesLimits(true)
+        mac.signIns.turnOn()
+        try await waitUntil { mac.signIns.isOn }
         let ids = try identities.map { try mac.accounts.add(kind: .claude, label: $0, credential: login($0)).cardID }
         for id in ids { mac.dataStore.store(snapshot(id, used: 30), for: id) }
         await mac.identities.update(for: mac.accounts.accounts, vault: mac.accounts.credentialVault)
@@ -49,13 +53,13 @@ final class PhoneTests: XCTestCase {
 
         let shared = try XCTUnwrap(mac.sharedLimits(refreshing: false))
         let text = String(decoding: shared, as: UTF8.self)
-        XCTAssertFalse(text.contains("secret-a"), "a sign-in must never leave the Mac")
+        XCTAssertFalse(text.contains("secret-a"), "readings carry no sign-in")
         XCTAssertFalse(text.contains("grant-1"))
         let limits = try JSONDecoder().decode(SharedLimits.self, from: shared)
         XCTAssertEqual(limits.accounts.elements.map(\.id), ids)
         XCTAssertEqual(limits.accounts.elements[0].snapshot?.lines, reading.lines)
 
-        mac.stats.sharing.setSharesLimits(false)
+        mac.signIns.turnOff()
         XCTAssertNil(mac.sharedLimits(refreshing: false))
         XCTAssertNil(makeContainer().sharedLimits(refreshing: false), "nothing is shared until the user turns it on")
     }
@@ -73,7 +77,12 @@ final class PhoneTests: XCTestCase {
         for text in ["mac.tail1.ts.net", " MAC.tail1.ts.net. ", "slopusage://connect?host=mac.tail1.ts.net"] {
             XCTAssertEqual(PhoneLink.host(in: text), host, text)
         }
-        XCTAssertEqual(PhoneLink.host(in: PhoneLink.link(to: host).absoluteString), host)
+        let code = String(repeating: "0a", count: 32)
+        let link = PhoneLink.link(to: host, code: code).absoluteString
+        XCTAssertEqual(PhoneLink.host(in: link), host)
+        XCTAssertEqual(PhoneLink.code(in: link), code)
+        XCTAssertNil(PhoneLink.code(in: "slopusage://connect?host=\(host)&code=1"))
+        XCTAssertNil(PhoneLink.code(in: host))
         for text in ["", "mac", "tail1.ts.net", "example.com", "mac.tail1.ts.net.example.com", "mac.tail1.ts.net/path", "a@mac.tail1.ts.net",
                      "https://mac.tail1.ts.net", "slopusage://stats", "slopusage://connect?host=example.com", "mac..tail1.ts.net"] {
             XCTAssertNil(PhoneLink.host(in: text), text)
@@ -161,7 +170,8 @@ final class PhoneTests: XCTestCase {
     ) -> PhoneSession {
         PhoneSession(
             accounts: AccountStore(defaults: defaults, vault: vault, hubKeys: InMemoryHubKeyVault()), defaults: defaults, http: claudeUsage,
-            link: PhoneLink(defaults: defaults, fileURL: limitsURL ?? temporaryFile(), fetch: fetch), machinesURL: machinesURL ?? temporaryFile(), fetch: fetch
+            link: PhoneLink(defaults: defaults, fileURL: limitsURL ?? temporaryFile(), fetch: fetch), machinesURL: machinesURL ?? temporaryFile(),
+            shelf: SignInShelf(fileURL: temporaryFile()), keys: .memory(), fetch: fetch
         )
     }
 
@@ -178,6 +188,38 @@ final class PhoneTests: XCTestCase {
 
         try phone.container.accounts.remove(XCTUnwrap(phone.container.accounts.account(cardID: own)).id)
         try await waitUntil { Set(phone.container.layout.orderedProviders().map(\.id)) == Set(ids) }
+    }
+
+    func testAScannedCodeBringsTheMacsAccountsWhichThenNeedNoMac() async throws {
+        let (mac, ids) = try await makeMac("a")
+        let google = try mac.accounts.add(kind: .antigravity, label: "Google", credential: .antigravity(AntigravityProfile(id: UUID(), email: nil))).cardID
+        let isOff = TestSwitch(false)
+        let phone = makePhone(isolatedDefaults()) { request in
+            guard !isOff.value else { return nil }
+            return await MainActor.run {
+                switch request.url?.path() {
+                case MachineServer.limitsPath: answer(mac.sharedLimits(refreshing: false))
+                case MachineServer.shelfPath: request.httpBody.flatMap(mac.stats.sharing.shelf.answer).map { .init(status: 200, body: $0) }
+                case MachineServer.joinPath: mac.signIns.answerJoin(request.httpBody ?? Data(), from: "iphone").map { .init(status: Int($0.status.prefix(3))!, body: $0.body) }
+                default: nil
+                }
+            }
+        }
+        mac.signIns.makeCode()
+        _ = await phone.link.connect(to: host, code: mac.signIns.code?.text)
+        try await waitUntil { phone.container.accounts.accounts.map(\.cardID) == ids }
+        XCTAssertEqual(mac.signIns.requests, [], "the code is the approval")
+        XCTAssertEqual(Set(phone.container.layout.orderedProviders().map(\.id)), Set(ids + [google]), "each account once, and the Mac's reading of what it can't share")
+
+        isOff.value = true
+        phone.container.dataStore.snapshots[ids[0]] = nil
+        await phone.container.refreshLimits()
+        XCTAssertNotNil(phone.container.dataStore.snapshots[ids[0]])
+        XCTAssertNil(phone.container.dataStore.problem(for: ids[0]))
+
+        phone.link.disconnect()
+        XCTAssertEqual(phone.container.accounts.accounts, [])
+        XCTAssertEqual(mac.accounts.accounts.count, 2)
     }
 
     func testTheIPhonesOwnLimitsNeedNoMac() async throws {

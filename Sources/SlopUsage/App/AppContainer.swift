@@ -15,6 +15,7 @@ final class AppContainer {
     let popover = PopoverState()
     let hideFromScreenShare: HideFromScreenShareSetting
     let hubs: CLIProxyHubSync
+    let signIns: SignInSharing
     private(set) var isRefreshingNow = false
     @ObservationIgnored private(set) var isReadingAccounts = false
     @ObservationIgnored private let makeRuntimes: RuntimeFactory
@@ -35,6 +36,7 @@ final class AppContainer {
         defaults: UserDefaults = .standard,
         http: any HTTPClient = URLSessionHTTPClient(),
         sharing: MachineSharing? = nil,
+        signIns: SignInSharing? = nil,
         runtimeFactory: RuntimeFactory? = nil,
         moreRuntimes: @escaping @MainActor ([any ProviderRuntime]) -> [any ProviderRuntime] = { _ in [] }
     ) {
@@ -57,11 +59,18 @@ final class AppContainer {
             guard let response = try? await http.get(ReleaseVersion.latestURL), response.isSuccess else { return nil }
             return ReleaseVersion.parse(response.body)
         }
+        let signIns = signIns ?? SignInSharing(accounts: accounts, shelf: stats.sharing.shelf, defaults: defaults, network: {
+            let status = await Task.detached { Tailscale.status() }.value
+            let others = status?.peers.filter(\.isOnline) ?? []
+            return SignInSharing.Network(own: status?.own?.host, others: others.map(\.host), trusted: others.filter { $0.isTagged != true }.map(\.host))
+        })
+        self.signIns = signIns
         let ownRuntimes: RuntimeFactory = runtimeFactory ?? { currentAccounts, existing in
             ProviderCatalog.make(
                 accounts: currentAccounts, vault: accounts.credentialVault, hubKeys: accounts.hubKeys, http: http, hubGate: hubGate,
                 hubLoginMissing: { await hubs.relist($0) },
                 claudeSessions: claudeSessions,
+                signIns: signIns,
                 onHistoryRead: { [weak stats] kind, accountID, history in
                     stats?.recordProviderHistory(providerKind: kind, accountID: accountID, history: history)
                 },
@@ -79,6 +88,19 @@ final class AppContainer {
         self.renaming = AccountRenameStore(accounts: accounts)
         accounts.didChange = { [weak self] in self?.syncAccounts() }
         stats.sharing.limits = { [weak self] in self?.sharedLimits(refreshing: $0) }
+        stats.sharing.join = { [weak signIns] in signIns?.answerJoin($0, from: $1) }
+        signIns.didAdopt = { [weak dataStore] id in
+            guard let dataStore, dataStore.problem(for: id) != nil else { return }
+            Task { await dataStore.refresh(providerID: id, force: true) }
+        }
+        signIns.didAsk = { request in
+            Task {
+                _ = await AppNotifications.shared.post(
+                    idPrefix: "join", title: String(localized: "Share your sign-ins with \(request.machine)?"), subtitle: "",
+                    body: String(localized: "Open Settings → Machines in SlopUsage to approve it.")
+                )
+            }
+        }
     }
 
     deinit {
@@ -155,7 +177,9 @@ final class AppContainer {
             replacement.onHistoryRead = { [weak stats] kind, accountID, history in
                 stats?.recordProviderHistory(providerKind: kind, accountID: accountID, history: history)
             }
+            replacement.signIns = signIns
             dataStore.replaceProvider(replacement, snapshot: snapshot)
+            Task { await signIns.sync() }
         } catch {
             runtime.resumeRenewals()
             throw error
@@ -190,10 +214,17 @@ final class AppContainer {
         isReadingAccounts = true
         defer { isReadingAccounts = false }
         // Beside the accounts, which need no Mac and don't wait for one that is off.
-        let asking = Task { await willRefresh(true) }
+        let asking = Task { await askOthers(forced: true) }
         await hubs.syncDue(maxAge: 0)
         await dataStore.refreshAll(force: true)
         await asking.value
+    }
+
+    /// Gets what the user's other devices know, and tells them what this one does.
+    func askOthers(forced: Bool) async {
+        async let sharing: Void = signIns.sync()
+        await willRefresh(forced)
+        await sharing
     }
 
     /// Opens Machines, which shows how each update goes. While one runs, that is all it does.
@@ -207,7 +238,7 @@ final class AppContainer {
         // The loop holds what it reads, never the container, so releasing the container ends it.
         refreshTask = Task { [weak self, hubs, dataStore, stats] in
             while !Task.isCancelled {
-                Task { await self?.willRefresh(false) }
+                Task { await self?.askOthers(forced: false) }
                 await hubs.syncDue()
                 await dataStore.refreshAll()
                 stats.refreshIfNeeded()
@@ -244,5 +275,6 @@ final class AppContainer {
         for runtime in providers where previous[runtime.provider.id] !== runtime || !wasEnabled.contains(runtime.provider.id) {
             Task { await dataStore.refresh(providerID: runtime.provider.id, force: true) }
         }
+        Task { await signIns.sync() }
     }
 }

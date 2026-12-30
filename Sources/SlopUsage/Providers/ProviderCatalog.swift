@@ -13,6 +13,7 @@ enum ProviderCatalog {
         hubGate: CLIProxyHubGate = CLIProxyHubGate(),
         hubLoginMissing: @escaping @Sendable (UUID) async -> Void = { _ in },
         claudeSessions: ClaudeSessions = ClaudeSessions(),
+        signIns: SignInSharing? = nil,
         onHistoryRead: (@MainActor (ProviderKind, String, UsageHistory) -> Void)? = nil,
         reusing existing: [AccountProviderRuntime] = []
     ) -> [AccountProviderRuntime] {
@@ -30,10 +31,12 @@ enum ProviderCatalog {
                 }
                 let created = AccountProviderRuntime(account: account, vault: vault, http: client, claudeSessions: claudeSessions)
                 created.onHistoryRead = onHistoryRead
+                created.signIns = signIns
                 return created
             }
             runtime.account = account
             runtime.onHistoryRead = onHistoryRead
+            runtime.signIns = signIns
             return runtime
         }
     }

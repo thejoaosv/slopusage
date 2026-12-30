@@ -35,7 +35,7 @@ struct SlopUsageMobileApp: App {
             case .active:
                 session.container.popover.popoverShown = true
                 session.container.startRefreshing()
-                Task { await session.link.refresh() }
+                Task { await session.container.askOthers(forced: false) }
             case .background:
                 session.container.popover.popoverShown = false
                 session.updateWidgets()
@@ -75,7 +75,7 @@ extension PhoneSession {
     func refreshInBackground() async {
         let stats = Task { await container.stats.refresh(force: true) }
         // iOS gives this half a minute, and a machine that is off takes ten seconds of it.
-        let asking = Task { await container.willRefresh(true) }
+        let asking = Task { await container.askOthers(forced: true) }
         await container.dataStore.refreshAll()
         await container.sendAlerts()
         updateWidgets()

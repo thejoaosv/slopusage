@@ -20,11 +20,6 @@ struct AccountDetailView: View {
                     if let problem = dataStore.problem(for: providerID) { ProblemCard(message: problem) }
                     metricsCard
                     infoRow(icon: provider.icon, String(localized: "Signed in on your Mac"))
-                    #if os(iOS)
-                    if AddAccountChoice.all.contains(.provider(provider.kind)) {
-                        signInRow("Sign In on This iPhone…")
-                    }
-                    #endif
                 } else if let host = provider.hubHost {
                     metricsCard
                     enabledRow
@@ -53,7 +48,9 @@ struct AccountDetailView: View {
                             title: "Remove Account…",
                             question: String(localized: "Remove \(provider.fullName)?"),
                             confirmation: "Remove Account",
-                            message: "Its sign-in is deleted from this device. You can add the account again at any time.",
+                            message: container.signIns.isOn
+                                ? "Its sign-in is deleted from all your devices that share sign-ins. You can add the account again at any time."
+                                : "Its sign-in is deleted from this device. You can add the account again at any time.",
                             remove: removeAccount
                         )
                     }

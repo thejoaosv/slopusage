@@ -61,6 +61,10 @@ final class MachineServer: @unchecked Sendable {
     static let machinesPath = "/v1/machines"
     /// GET gives the limits of the accounts on this Mac, and POST reads them again first.
     static let limitsPath = "/v1/limits"
+    /// POST swaps sealed sign-ins with this machine's `SignInShelf`.
+    static let shelfPath = "/v1/shelf"
+    /// POST asks this Mac for the key that opens them.
+    static let joinPath = "/v1/join"
     static let versionHeader = "SlopUsage-Version"
     /// Sent with every POST. A web page can't send it to another site, so it can't start anything here.
     static let updateHeader = "SlopUsage-Update"
@@ -71,6 +75,10 @@ final class MachineServer: @unchecked Sendable {
     private let update: @Sendable () -> Bool
     /// The limits to share, or nil when there are none to share. Reads them again first when told to.
     private let limits: @Sendable (_ refreshing: Bool) -> Data?
+    private let shelf: SignInShelf
+    /// Answers a device that asks to share sign-ins, given its request and what Tailscale calls it. Nil when
+    /// this machine shares none of its own.
+    private let join: @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)?
     private let network: @Sendable () -> Tailscale.Status?
     /// A login to answer as well, for a tagged machine, which has no owner to compare with.
     private let allowedLogin: String?
@@ -82,12 +90,16 @@ final class MachineServer: @unchecked Sendable {
         source: SharedUsageSource, version: String, allowedLogin: String? = nil,
         network: @escaping @Sendable () -> Tailscale.Status? = Tailscale.status,
         limits: @escaping @Sendable (_ refreshing: Bool) -> Data? = { _ in nil },
+        shelf: SignInShelf = SignInShelf(),
+        join: @escaping @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)? = { _, _ in nil },
         update: @escaping @Sendable () -> Bool
     ) {
         self.source = source
         self.version = version
         self.update = update
         self.limits = limits
+        self.shelf = shelf
+        self.join = join
         self.network = network
         self.allowedLogin = allowedLogin
     }
@@ -125,9 +137,10 @@ final class MachineServer: @unchecked Sendable {
             // shortcut: one caller at a time, enough for a person's machines. It also stays on this address, so
             // moving this machine to another Tailscale account needs a restart of SlopUsage.
             while let (connection, peer) = socket.accept() {
-                connection.send(respond(to: Self.readHead(from: connection), isAllowed: {
-                    Self.allows(Tailscale.owner(of: peer), on: status, allowedLogin: self.allowedLogin)
-                }))
+                let request = Self.readRequest(from: connection)
+                connection.send(respond(to: request.head, body: request.body) {
+                    Tailscale.owner(of: peer).flatMap { Self.allows($0, on: status, allowedLogin: self.allowedLogin) ? $0.machine : nil }
+                })
                 connection.close()
             }
             lock.withLock {
@@ -144,26 +157,32 @@ final class MachineServer: @unchecked Sendable {
         return !status.isTagged && caller.userID == status.userID
     }
 
-    func respond(to head: String, isAllowed: () -> Bool) -> Data {
+    /// `caller` names the machine that asks, or is nil for one that gets no answer.
+    func respond(to head: String, body: Data = Data(), caller: () -> String?) -> Data {
         let lines = head.components(separatedBy: "\r\n")
+        let request = lines[0].split(separator: " ")
+        // A path is read only with its own method, so nothing changes by opening a link.
+        let isPost = request.first == "POST" && Self.header(Self.updateHeader, in: lines) != nil
+        guard isPost || request.first == "GET", request.count > 1, Self.isAddressedHere(lines) else { return Self.response("400 Bad Request") }
+        guard let machine = caller() else { return Self.response("403 Forbidden") }
+        switch (String(request[1]), isPost) {
         // The caller's choice ends at whether to update: what is installed is always the newest release.
-        let canPost = Self.header(Self.updateHeader, in: lines) != nil
-        let isUpdate = canPost && lines[0].hasPrefix("POST \(Self.updatePath) ")
-        let refreshesLimits = canPost && lines[0].hasPrefix("POST \(Self.limitsPath) ")
-        guard isUpdate || refreshesLimits || lines[0].hasPrefix("GET "), Self.isAddressedHere(lines) else { return Self.response("400 Bad Request") }
-        guard isAllowed() else { return Self.response("403 Forbidden") }
-        if isUpdate { return response(update() ? "202 Accepted" : "501 Not Implemented") }
-        if lines[0].hasPrefix("GET \(Self.updatePath) ") { return response("200 OK") }
-        if refreshesLimits || lines[0].hasPrefix("GET \(Self.limitsPath) ") {
-            return limits(refreshesLimits).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
-        }
-        if lines[0].hasPrefix("GET \(Self.machinesPath) ") {
+        case (Self.updatePath, true): return response(update() ? "202 Accepted" : "501 Not Implemented")
+        case (Self.updatePath, false): return response("200 OK")
+        case (Self.limitsPath, _): return limits(isPost).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
+        case (Self.shelfPath, true): return shelf.answer(body).map { response("200 OK", body: $0) } ?? response("400 Bad Request")
+        case (Self.joinPath, true): return join(body, machine).map { response($0.status, body: $0.body) } ?? response("501 Not Implemented")
+        case (Self.machinesPath, false):
             guard let status = network(), let body = try? JSONEncoder().encode((status.own.map { [$0] } ?? []) + status.peers) else {
                 return response("503 Service Unavailable")
             }
             return response("200 OK", body: body)
+        case (Self.path, false): return usage(for: lines)
+        default: return response(isPost ? "400 Bad Request" : "404 Not Found")
         }
-        guard lines[0].hasPrefix("GET \(Self.path) ") else { return response("404 Not Found") }
+    }
+
+    private func usage(for lines: [String]) -> Data {
         guard let usage = source.latest(patience: 5) else { return response("503 Service Unavailable") }
         if Self.header("If-None-Match", in: lines) == usage.tag { return response("304 Not Modified", tag: usage.tag) }
         return response("200 OK", tag: usage.tag, body: usage.body)
@@ -182,15 +201,30 @@ final class MachineServer: @unchecked Sendable {
         return host.hasSuffix(".ts.net") || host.split(separator: ".").compactMap { UInt8($0) }.count == 4
     }
 
-    private static func readHead(from connection: TCPSocket) -> String {
-        var head = Data()
-        while head.count < 16_384, head.range(of: Data("\r\n\r\n".utf8)) == nil {
+    private static let largestBody = 8 << 20
+
+    static func readRequest(from connection: TCPSocket) -> (head: String, body: Data) {
+        var data = Data()
+        while data.range(of: headEnd) == nil {
+            guard data.count < 16_384 else { return ("", Data()) }
             let chunk = connection.receive(upTo: 4_096)
             guard !chunk.isEmpty else { break }
-            head += chunk
+            data += chunk
         }
-        return String(decoding: head, as: UTF8.self)
+        let end = data.range(of: headEnd)
+        let head = String(decoding: data[..<(end?.lowerBound ?? data.endIndex)], as: UTF8.self)
+        var body = Data(data[(end?.upperBound ?? data.endIndex)...])
+        guard let size = header("Content-Length", in: head.components(separatedBy: "\r\n")).flatMap(Int.init), size > 0 else { return (head, Data()) }
+        guard size <= largestBody else { return ("", Data()) }
+        while body.count < size {
+            let chunk = connection.receive(upTo: min(65_536, size - body.count))
+            guard !chunk.isEmpty else { break }
+            body += chunk
+        }
+        return (head, body)
     }
+
+    private static let headEnd = Data("\r\n\r\n".utf8)
 
     /// An answer to one of the user's own machines, which may know the version.
     private func response(_ status: String, tag: String? = nil, body: Data = Data()) -> Data {

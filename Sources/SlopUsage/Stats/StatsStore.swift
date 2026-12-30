@@ -118,6 +118,8 @@ final class StatsStore {
             }, version: AppInfo.version, limits: { [weak sharing] refreshing in
                 // The server answers on its own thread.
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.limits(refreshing) } }
+            }, shelf: sharing.shelf, join: { [weak sharing] body, machine in
+                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.join(body, machine) } }
             }) { [weak sharing] in
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.installUpdate() ?? false } }
             }

@@ -67,16 +67,7 @@ struct SettingsSheet: View {
         switch page {
         case .accounts:
             ReorderPage { lift, frames in
-                VStack(alignment: .leading, spacing: 10) {
-                    if container.layout.orderedProviders().contains(where: \.isFromMac) {
-                        Text("To keep an account’s limits current while your Mac is off, open it and sign in on this iPhone.")
-                            .font(.panel(size: 11))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 12)
-                    }
-                    AccountListView(reorderLift: lift, frameStore: frames)
-                }
+                AccountListView(reorderLift: lift, frameStore: frames)
             }
                 .navigationTitle("Accounts")
                 .toolbar {

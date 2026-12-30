@@ -27,6 +27,10 @@ final class DemoSession {
         let session = DemoSession(accounts: store)
         let container = AppContainer(
             accounts: store, defaults: defaults, http: DemoHTTPClient(),
+            signIns: SignInSharing(
+                accounts: store, shelf: SignInShelf(fileURL: .temporaryDirectory.appending(path: "demo-shelf.json")), defaults: defaults,
+                keys: .memory(), network: { SignInSharing.Network(own: "macbook-pro.demo.ts.net") }, fetch: { _ in nil }
+            ),
             runtimeFactory: { DemoProviderRuntime.make(accounts: $0, existing: $1, read: session.snapshot(for:)) }
         )
         container.demo = session

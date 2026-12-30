@@ -736,6 +736,16 @@
         }
       }
     },
+    "Add iPhone…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 iPhone…"
+          }
+        }
+      }
+    },
     "Add New Account" : {
       "localizations" : {
         "zh-Hans" : {
@@ -876,6 +886,16 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
     "Amp device sign-in was denied." : {
       "localizations" : {
         "zh-Hans" : {
@@ -945,6 +965,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外观"
+          }
+        }
+      }
+    },
+    "Approve this iPhone in Settings → Machines on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 %@ 的“设置”→“设备”中允许这台 iPhone"
+          }
+        }
+      }
+    },
+    "Approve this Mac in Settings → Machines on your other device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在你另一台设备的“设置”→“设备”中允许这台 Mac。"
           }
         }
       }
@@ -1902,6 +1942,16 @@
         }
       }
     },
+    "Don’t Allow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允许"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2528,6 +2578,16 @@
         }
       }
     },
+    "Its sign-in is deleted from all your devices that share sign-ins. You can add the account again at any time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其登录信息会从所有共享登录的设备中删除。你可以随时重新添加该账户。"
+          }
+        }
+      }
+    },
     "Its sign-in is deleted from this device. You can add the account again at any time." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2784,6 +2844,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回顾你与 AI 的一年"
+          }
+        }
+      }
+    },
+    "Looking for your other devices…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找你的其他设备…"
           }
         }
       }
@@ -3418,12 +3488,12 @@
         }
       }
     },
-    "On your Mac, open Settings → Machines in SlopUsage and turn on Share with iPhone." : {
+    "On your Mac, open Settings → Machines in SlopUsage and turn on Share Sign-Ins, then choose Add iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Mac 上打开 SlopUsage 的“设置”→“设备”，并开启“与 iPhone 共享”。"
+            "value" : "在 Mac 上打开 SlopUsage 的“设置”→“设备”，开启“共享登录”，然后选择“添加 iPhone”。"
           }
         }
       }
@@ -3474,6 +3544,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开浏览器"
+          }
+        }
+      }
+    },
+    "Open Settings → Machines in SlopUsage to approve it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 SlopUsage 的“设置”→“设备”以允许。"
           }
         }
       }
@@ -4468,12 +4548,22 @@
         }
       }
     },
-    "Share with iPhone" : {
+    "Share Sign-Ins" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与 iPhone 共享"
+            "value" : "共享登录"
+          }
+        }
+      }
+    },
+    "Share your sign-ins with %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要与 %@ 共享登录吗？"
           }
         }
       }
@@ -4578,16 +4668,6 @@
         }
       }
     },
-    "Shows your limits and stats in SlopUsage for iPhone, over Tailscale. Your sign-ins stay on this Mac." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 Tailscale 在 iPhone 版 SlopUsage 中显示你的限额和统计。登录信息只保留在此 Mac 上。"
-          }
-        }
-      }
-    },
     "Shows your organization’s Copilot credits and spend. Use a personal access token from an organization owner or billing manager: fine-grained, with Organization permissions → Administration → Read-only." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4628,12 +4708,12 @@
         }
       }
     },
-    "Sign In on This iPhone…" : {
+    "Sign in once, and your limits work on all your Macs and your iPhone, even with the others off. Sign-ins go encrypted from device to device, over Tailscale." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这台 iPhone 上登录…"
+            "value" : "只需登录一次，即使其他设备已关闭，你的所有 Mac 和 iPhone 也能查看限额。登录信息经加密后通过 Tailscale 在设备间直接传送。"
           }
         }
       }
@@ -4908,12 +4988,12 @@
         }
       }
     },
-    "SlopUsage didn’t answer at %@. Check that Tailscale is connected on both and that Share with iPhone is on." : {
+    "SlopUsage didn’t answer at %@. Check that Tailscale is connected on both and that Share Sign-Ins is on." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 上的 SlopUsage 没有响应。请检查两台设备的 Tailscale 是否均已连接，以及“与 iPhone 共享”是否已开启。"
+            "value" : "%@ 上的 SlopUsage 没有响应。请检查两台设备的 Tailscale 是否均已连接，以及“共享登录”是否已开启。"
           }
         }
       }
@@ -5334,16 +5414,6 @@
         }
       }
     },
-    "The Mac’s accounts and the stats of all your computers show here, over Tailscale." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac 上的账户和你所有电脑的统计会通过 Tailscale 显示在这里。"
-          }
-        }
-      }
-    },
     "The management key for the CLIProxyAPI hub at %@ is missing. Replace it in Accounts." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5664,22 +5734,12 @@
         }
       }
     },
-    "To keep an account’s limits current while your Mac is off, open it and sign in on this iPhone." : {
+    "To see its limits here too, turn on Share Sign-Ins on that Mac, in Settings → Machines." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要在 Mac 关机时仍更新某个账户的限额，请打开该账户并在这台 iPhone 上登录。"
-          }
-        }
-      }
-    },
-    "To see its limits here too, turn on Share with iPhone on that Mac, in Settings → Machines." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要在这里同时查看其限额，请在那台 Mac 的“设置”→“设备”中开启“与 iPhone 共享”。"
+            "value" : "要在这里同时查看其限额，请在那台 Mac 的“设置”→“设备”中开启“共享登录”。"
           }
         }
       }
@@ -6204,6 +6264,16 @@
         }
       }
     },
+    "Wants to share your sign-ins" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想要共享你的登录"
+          }
+        }
+      }
+    },
     "Warning" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6464,6 +6534,16 @@
         }
       }
     },
+    "Your accounts and the stats of all your computers show here, over Tailscale. Limits work with your computers off." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账户和所有电脑的统计会通过 Tailscale 显示在这里。即使电脑已关闭，限额仍可使用。"
+          }
+        }
+      }
+    },
     "Your AI Limits at a Glance" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6500,6 +6580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的 Mac 尚未读取此账户。"
+          }
+        }
+      }
+    },
+    "Your other device didn’t approve this one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的另一台设备未允许这台设备。"
           }
         }
       }

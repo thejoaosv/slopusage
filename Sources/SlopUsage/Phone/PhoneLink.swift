@@ -37,6 +37,8 @@ final class PhoneLink {
     @ObservationIgnored private let fetch: MachineDirectory.Fetch
     @ObservationIgnored private let pollInterval: Duration
     @ObservationIgnored private let now: () -> Date
+    /// What the Mac's code let this iPhone share sign-ins with, until it is used.
+    @ObservationIgnored private var code: String?
     @ObservationIgnored private var running: (task: Task<Void, Never>, isForced: Bool)?
     @ObservationIgnored private var askedAt = Date.distantPast
     @ObservationIgnored private var forcedAt = Date.distantPast
@@ -82,15 +84,28 @@ final class PhoneLink {
         return name
     }
 
-    static func link(to host: String) -> URL { URL(string: "slopusage://connect?host=\(host)")! }
+    /// The one-time code in a link a Mac shows.
+    static func code(in text: String) -> String? {
+        guard host(in: text) != nil else { return nil }
+        let code = URLComponents(string: text)?.queryItems?.first { $0.name == "code" }?.value
+        return code.flatMap { $0.count == 64 && $0.allSatisfy(\.isHexDigit) ? $0 : nil }
+    }
+
+    static func link(to host: String, code: String) -> URL { URL(string: "slopusage://connect?host=\(host)&code=\(code)")! }
+
+    func takeCode() -> String? {
+        defer { code = nil }
+        return code
+    }
 
     /// Links to `host` once it answers. A machine that can't be used changes nothing.
-    func connect(to host: String) async -> State {
+    func connect(to host: String, code: String? = nil) async -> State {
         let answer = await read(host, refreshing: false)
         guard [.connected, .withoutLimits].contains(answer.state) else { return answer.state }
         running?.task.cancel()
         running = nil
         self.host = host
+        self.code = code
         defaults.set(host, forKey: Self.hostKey)
         apply(answer)
         if answer.limits == nil { keep(nil) }
@@ -101,6 +116,7 @@ final class PhoneLink {
     func disconnect() {
         running?.task.cancel()
         running = nil
+        code = nil
         host = nil
         state = .idle
         setDuplicates([])

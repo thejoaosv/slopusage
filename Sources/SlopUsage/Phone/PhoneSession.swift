@@ -13,6 +13,8 @@ final class PhoneSession {
         http: any HTTPClient = URLSessionHTTPClient(),
         link: PhoneLink? = nil,
         machinesURL: URL = StatsStoragePaths.machinesURL(),
+        shelf: SignInShelf = SignInShelf(),
+        keys: SharingKeyStore = .keychain,
         fetch: @escaping MachineDirectory.Fetch = MachineDirectory.download
     ) {
         let link = link ?? PhoneLink(defaults: defaults, fetch: fetch)
@@ -23,9 +25,15 @@ final class PhoneSession {
             let known = (try? Data(contentsOf: machinesURL)).flatMap { try? JSONDecoder().decode([Machine].self, from: $0) } ?? []
             return await PhoneLink.network(hosts: [host] + known.compactMap(\.host).filter { $0 != host }, known: known, fetch: fetch)
         }, fetch: fetch)
+        let sharing = MachineSharing(defaults: defaults, directory: directory, shelf: shelf) { _ in nil }
         container = AppContainer(
-            accounts: accounts, defaults: defaults, http: http,
-            sharing: MachineSharing(defaults: defaults, directory: directory) { _ in nil },
+            accounts: accounts, defaults: defaults, http: http, sharing: sharing,
+            signIns: SignInSharing(accounts: accounts, shelf: shelf, defaults: defaults, keys: keys, network: { [weak link, weak sharing] in
+                await MainActor.run {
+                    let machines = (sharing?.machines ?? []).filter { $0.version != nil }.compactMap(\.host)
+                    return SignInSharing.Network(others: (link?.host.map { [$0] } ?? []) + machines)
+                }
+            }, fetch: fetch),
             moreRuntimes: { [weak link] existing in link.map { RemoteAccountRuntime.make(from: $0, reusing: existing) } ?? [] }
         )
         container.willRefresh = { [weak link] in await link?.refresh(forced: $0) }
@@ -47,10 +55,23 @@ final class PhoneSession {
             }
         }
         container.stats.sharing.setEnabled(link.host != nil)
+        shareSignIns()
         Task {
             guard await container.identities.update(for: container.accounts.accounts, vault: container.accounts.credentialVault) else { return }
             update()
         }
+    }
+
+    /// An iPhone shares sign-ins with the Mac it is linked to, once that Mac lets it.
+    private func shareSignIns() {
+        let signIns = container.signIns
+        guard let host = link.host else {
+            if signIns.state != .off { signIns.turnOff() }
+            return
+        }
+        let code = link.takeCode()
+        guard link.state == .connected, code != nil || (signIns.state == .off && signIns.problem == nil) else { return }
+        signIns.join(host, code: code)
     }
 
     /// An account signed in on both shows once, as the iPhone's own, and its usage counts once, from the Mac.
@@ -59,8 +80,10 @@ final class PhoneSession {
         for account in container.accounts.accounts {
             if let identity = container.identities[account] { own[identity] = account.cardID }
         }
-        let shared = (link.limits?.accounts.elements ?? []).filter { $0.identity.map { own[$0] != nil } == true }
+        // A shared account has the same ID on both.
+        let ids = Set(container.accounts.accounts.map(\.cardID))
+        let shared = (link.limits?.accounts.elements ?? []).filter { ids.contains($0.id) || $0.identity.map { own[$0] != nil } == true }
         link.setDuplicates(Set(shared.map(\.id)))
-        container.stats.setMacAPIHistory(link.limits?.apiHistory.elements ?? [], covering: Set(shared.compactMap { own[$0.identity!] }))
+        container.stats.setMacAPIHistory(link.limits?.apiHistory.elements ?? [], covering: Set(shared.compactMap { ids.contains($0.id) ? $0.id : own[$0.identity!] }))
     }
 }

@@ -91,7 +91,7 @@ final class AccountIdentities {
 extension AppContainer {
     /// The limits for the user's iPhone, or nil while they aren't shared with it.
     func sharedLimits(refreshing: Bool) -> Data? {
-        guard stats.sharing.sharesLimits else { return nil }
+        guard signIns.isOn else { return nil }
         if refreshing { Task { await refreshLimits() } }
         Task { await identities.update(for: accounts.accounts, vault: accounts.credentialVault) }
         let limits = SharedLimits(

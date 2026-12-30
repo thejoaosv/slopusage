@@ -2,13 +2,10 @@ import SwiftUI
 
 struct AddAccountSheet: View {
     @State private var flow: AddAccountFlow
-    /// The provider to add an account of, past the list of them.
-    private let kind: ProviderKind?
     @Environment(\.dismiss) private var dismiss
 
-    init(flow: AddAccountFlow, kind: ProviderKind? = nil) {
+    init(flow: AddAccountFlow) {
         _flow = State(initialValue: flow)
-        self.kind = kind
     }
 
     var body: some View {
@@ -44,7 +41,6 @@ struct AddAccountSheet: View {
             #if os(macOS)
             if NSApp.activationPolicy() != .prohibited { NSApp.activate(ignoringOtherApps: true) }
             #endif
-            if let kind { flow.choose(kind) }
             flow.startSigningInAgain()
         }
         .onDisappear { flow.cancel() }
@@ -307,8 +303,10 @@ private struct APIKeyStep: View {
             Section {
                 SecureField("API Key", text: $flow.apiKey, prompt: Text("Required"))
                     .onSubmit { flow.addKey() }
+                    .fieldLabel("API Key")
                 TextField("Name", text: $flow.accountName, prompt: Text(provider.displayName))
                     .onSubmit { flow.addKey() }
+                    .fieldLabel("Name")
             } footer: {
                 if let errorMessage = flow.errorMessage {
                     ErrorText(errorMessage)
@@ -340,6 +338,7 @@ private struct GitHubDomainStep: View {
             Section {
                 TextField("Domain", text: $flow.domain, prompt: Text("github.com"))
                     .onSubmit { flow.continueToSignIn() }
+                    .fieldLabel("Domain")
             } footer: {
                 Group {
                     if let errorMessage = flow.errorMessage {
@@ -376,8 +375,10 @@ private struct OrganizationTokenStep: View {
             Section {
                 TextField("Organization", text: $flow.organization, prompt: Text("Required"))
                     .onSubmit { flow.addKey() }
+                    .fieldLabel("Organization")
                 SecureField("Token", text: $flow.apiKey, prompt: Text("Required"))
                     .onSubmit { flow.addKey() }
+                    .fieldLabel("Token")
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Shows your organization’s Copilot credits and spend. Use a personal access token from an organization owner or billing manager: fine-grained, with Organization permissions → Administration → Read-only.")
