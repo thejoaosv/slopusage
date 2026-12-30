@@ -24,20 +24,44 @@ extension AntigravityCLI {
                 try fm.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 #endif
             }
-            let attributes = try fm.attributesOfItem(atPath: directory.path)
+            var attributes = try fm.attributesOfItem(atPath: directory.path)
             guard attributes[.type] as? FileAttributeType == .typeDirectory else {
                 throw ProviderError.signInExpired(.antigravity)
             }
             #if os(Windows)
             try checkWindowsEntry(directory, expectDirectory: true)
             #else
-            guard attributes[.ownerAccountID] as? UInt32 == getuid(),
-                  let mode = attributes[.posixPermissions] as? Int, mode & 0o022 == 0 else {
+            guard Self.ownerID(in: attributes) == getuid(),
+                  var mode = attributes[.posixPermissions] as? Int else {
+                throw ProviderError.signInExpired(.antigravity)
+            }
+            // Linux distros with user-private groups (umask 0002) create parent folders with 0775.
+            // Tighten group-writable (never world-writable) directories owned by us to 0700 when creating profiles.
+            if create, mode & 0o002 == 0, mode & 0o020 != 0 {
+                try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+                attributes = try fm.attributesOfItem(atPath: directory.path)
+                guard attributes[.type] as? FileAttributeType == .typeDirectory,
+                      Self.ownerID(in: attributes) == getuid(),
+                      let updatedMode = attributes[.posixPermissions] as? Int else {
+                    throw ProviderError.signInExpired(.antigravity)
+                }
+                mode = updatedMode
+            }
+            guard mode & 0o022 == 0 else {
                 throw ProviderError.signInExpired(.antigravity)
             }
             #endif
         }
     }
+
+    #if !os(Windows)
+    private static func ownerID(in attributes: [FileAttributeKey: Any]) -> uid_t? {
+        if let uid = attributes[.ownerAccountID] as? uid_t { return uid }
+        if let n = attributes[.ownerAccountID] as? NSNumber { return uid_t(n.uint32Value) }
+        if let i = attributes[.ownerAccountID] as? Int { return uid_t(exactly: i) }
+        return nil
+    }
+    #endif
 
     func checkHome(_ directory: URL) throws {
         try checkRoot()
@@ -50,7 +74,7 @@ extension AntigravityCLI {
         try checkWindowsEntry(directory, expectDirectory: true)
         #else
         guard attributes[.posixPermissions] as? Int == 0o700,
-              attributes[.ownerAccountID] as? UInt32 == getuid() else {
+              Self.ownerID(in: attributes) == getuid() else {
             throw ProviderError.signInExpired(.antigravity)
         }
         #endif
@@ -160,6 +184,7 @@ extension AntigravityCLI {
 
     func recoverInterruptedSignIns(keeping ids: Set<Foundation.UUID>) {
         let fm = FileManager.default
+        guard fm.fileExists(atPath: root.path) else { return }
         do {
             try checkRoot()
             for name in try fm.contentsOfDirectory(atPath: root.path) {

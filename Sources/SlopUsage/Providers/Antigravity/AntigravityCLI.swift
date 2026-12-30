@@ -71,7 +71,7 @@ struct AntigravityCLI: Sendable {
             )
             #endif
         } catch {
-            AppLog.error(LogTag.auth("antigravity"), "could not create the private sign-in folder")
+            AppLog.error(LogTag.auth("antigravity"), "could not create the private sign-in folder: \(error.logDescription)")
             throw ProviderError.unavailable("SlopUsage couldn’t create a private Antigravity sign-in folder.")
         }
     }
