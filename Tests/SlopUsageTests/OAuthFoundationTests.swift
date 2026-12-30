@@ -92,6 +92,19 @@ final class OAuthFoundationTests: XCTestCase {
         XCTAssertEqual(acceptedCode, "accepted")
     }
 
+    func testLoopbackCallbackKeepsItsAddressAfterThePortReopens() async throws {
+        let server = try await LoopbackCallbackServer.start(state: "expected")
+        let callback = Task { try await server.waitForCode() }
+        server.listenAgain()
+        let url = URL(string: server.redirectURI.replacingOccurrences(of: "localhost", with: "127.0.0.1") + "?code=accepted&state=expected")!
+        for _ in 0..<20 {
+            if (try? await URLSession.shared.data(from: url)) != nil { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let code = try await callback.value
+        XCTAssertEqual(code, "accepted")
+    }
+
     func testLoopbackCallbackWaitsForTheWholeHeaderBeforeItAnswers() async throws {
         let request = "GET /callback?code=demo&state=expected HTTP/1.1\r\nHost: localhost\r\n\r\n"
         let cuts = [request.range(of: "&state")!.lowerBound, request.range(of: "ected HTTP")!.lowerBound, request.index(before: request.endIndex)]

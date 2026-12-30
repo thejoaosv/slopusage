@@ -8,6 +8,8 @@ enum SignInBrowser {
 
     static func open(_ url: URL) {
         let browser = SFSafariViewController(url: url)
+        // Any other style takes the sign-in sheet off screen, and a sheet that disappears cancels its sign-in.
+        browser.modalPresentationStyle = .overFullScreen
         shown = browser
         browser.present()
     }

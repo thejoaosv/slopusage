@@ -85,11 +85,31 @@ extension View {
     /// scrolling, and without the extra vertical margin the form adds around itself when it fills a
     /// window.
     func inlineGroupedForm() -> some View {
+        #if os(iOS)
+        // An iPhone's grouped form is a list, which collapses to nothing at its own size.
+        formStyle(.columns)
+            .textFieldStyle(.roundedBorder)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        #else
         formStyle(.grouped)
             .scrollDisabled(true)
             .scrollContentBackground(.hidden)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, -16)
+        #endif
+    }
+
+    /// Names a form's field. On a Mac the field shows its own title; on an iPhone the prompt takes its place.
+    @ViewBuilder
+    func fieldLabel(_ title: LocalizedStringKey) -> some View {
+        #if os(iOS)
+        LabeledContent(title) { self }
+        #else
+        self
+        #endif
     }
 }
 

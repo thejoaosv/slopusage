@@ -1,8 +1,12 @@
 import Foundation
 import Network
+#if os(iOS)
+import UIKit
+#endif
 
 final class LoopbackCallbackServer: @unchecked Sendable {
-    private let listener: NWListener
+    /// Read and replaced under `lock`.
+    private var listener: NWListener
     private let queue = DispatchQueue(label: "com.thejoaosv.slopusage.oauth-callback")
     private let state: String
     private let path: String
@@ -19,12 +23,7 @@ final class LoopbackCallbackServer: @unchecked Sendable {
 
     /// `redirectHost` names the loopback address in the redirect URI. Some providers accept only one spelling.
     static func start(state: String, port: UInt16? = nil, path: String = "/callback", redirectHost: String = "localhost") async throws -> LoopbackCallbackServer {
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(
-            host: .ipv4(.loopback),
-            port: port.map { NWEndpoint.Port(rawValue: $0)! } ?? .any
-        )
-        let listener = try NWListener(using: parameters)
+        let listener = try makeListener(port: port)
         let server = LoopbackCallbackServer(listener: listener, state: state, path: path)
         listener.newConnectionHandler = { [weak server] in server?.accept($0) }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -47,7 +46,57 @@ final class LoopbackCallbackServer: @unchecked Sendable {
             }
             listener.start(queue: DispatchQueue(label: "com.thejoaosv.slopusage.oauth-listener"))
         }
+        #if os(iOS)
+        server.listenAgainInForeground()
+        #endif
         return server
+    }
+
+    private static func makeListener(port: UInt16?) throws -> NWListener {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(
+            host: .ipv4(.loopback),
+            port: port.map { NWEndpoint.Port(rawValue: $0)! } ?? .any
+        )
+        return try NWListener(using: parameters)
+    }
+
+    #if os(iOS)
+    private func listenAgainInForeground() {
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.willEnterForegroundNotification).map({ _ in }) {
+                guard let self, !self.isFinished else { return }
+                self.listenAgain()
+            }
+        }
+    }
+    #endif
+
+    private var isFinished: Bool { lock.withLock { result != nil } }
+
+    /// Opens the same port again. iOS closes it while the app is in the background, where the user may go to
+    /// fetch a code from their mail.
+    func listenAgain() {
+        let old = lock.withLock { listener }
+        guard let port = URL(string: redirectURI)?.port.flatMap(UInt16.init(exactly:)) else { return }
+        // The port is free only once the old listener is gone.
+        old.stateUpdateHandler = { [weak self, weak old] state in
+            guard let self, case .cancelled = state else { return }
+            old?.stateUpdateHandler = nil
+            do {
+                let new = try Self.makeListener(port: port)
+                new.newConnectionHandler = { [weak self] in self?.accept($0) }
+                let isWanted = lock.withLock {
+                    guard result == nil else { return false }
+                    listener = new
+                    return true
+                }
+                if isWanted { new.start(queue: queue) }
+            } catch {
+                AppLog.error(.auth, "could not reopen the sign-in callback: \(error.logDescription)")
+            }
+        }
+        old.cancel()
     }
 
     /// The code the browser's callback brings; cancelling the wait stops the server.
@@ -70,7 +119,7 @@ final class LoopbackCallbackServer: @unchecked Sendable {
 
     func cancel() {
         finish(.failure(LoginError.cancelled))
-        listener.cancel()
+        lock.withLock { listener }.cancel()
     }
 
     private func accept(_ connection: NWConnection) {
@@ -131,9 +180,9 @@ final class LoopbackCallbackServer: @unchecked Sendable {
         let response = Data(
             "HTTP/1.1 \(status) \(status == 200 ? "OK" : "Error")\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(bodyData.count)\r\nConnection: close\r\n\r\n".utf8
         ) + bodyData
-        connection.send(content: response, completion: .contentProcessed { [listener] _ in
+        connection.send(content: response, completion: .contentProcessed { [self] _ in
             connection.cancel()
-            if result != nil { listener.cancel() }
+            if result != nil { lock.withLock { listener }.cancel() }
         })
     }
 

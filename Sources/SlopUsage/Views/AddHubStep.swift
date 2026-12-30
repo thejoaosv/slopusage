@@ -17,8 +17,10 @@ struct HubConnectStep: View {
             Section {
                 TextField("URL", text: $flow.hubURL, prompt: Text("https://hub.example.com"))
                     .onSubmit { flow.connect() }
+                    .fieldLabel("URL")
                 SecureField("Management Key", text: $flow.apiKey, prompt: Text("Required"))
                     .onSubmit { flow.connect() }
+                    .fieldLabel("Management Key")
             } footer: {
                 Group {
                     if let errorMessage = flow.errorMessage {
