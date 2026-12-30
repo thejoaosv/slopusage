@@ -87,7 +87,7 @@ struct MachineRow: View {
             parts.append(machine.version ?? String(localized: "0.11 or older"))
         }
         if antigravityCount > 0 {
-            parts.append(String(localized: "^[\(antigravityCount) Antigravity](inflect: true)"))
+            parts.append(String(localized: "\(antigravityCount) Antigravity"))
         }
         if isLeftOut { parts.append(String(localized: "Not in Stats")) }
         return parts.joined(separator: " · ")

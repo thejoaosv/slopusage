@@ -202,6 +202,37 @@ final class PhoneLink {
 
     typealias Answer = (state: State, limits: SharedLimits?)
 
+    private final class LimitsETagCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entries: [String: (tag: String, limits: SharedLimits)] = [:]
+
+        func entry(for host: String) -> (tag: String, limits: SharedLimits)? {
+            lock.lock()
+            let hit = entries[host.lowercased()]
+            lock.unlock()
+            return hit
+        }
+
+        func store(host: String, tag: String, limits: SharedLimits) {
+            lock.lock()
+            entries[host.lowercased()] = (tag, limits)
+            lock.unlock()
+        }
+
+        func invalidate(host: String) {
+            lock.lock()
+            entries.removeValue(forKey: host.lowercased())
+            lock.unlock()
+        }
+    }
+
+    private nonisolated static let limitsETagCache = LimitsETagCache()
+    private nonisolated static let limitsDecoder = JSONDecoder()
+
+    nonisolated static func invalidateLimitsETag(for host: String) {
+        limitsETagCache.invalidate(host: host)
+    }
+
     /// A computer's limits. Told to read its accounts again, it answers at once and reads them after, so this
     /// follows it until they are in.
     nonisolated static func follow(
@@ -217,9 +248,15 @@ final class PhoneLink {
         var answer = await read(host, refreshing: refreshing, body: body, timeout: timeout, fetch: fetch)
         let initial = answer.limits
         let deadline = ContinuousClock.now + .seconds(30)
+        // Progressive fast polling: catches quick main-machine refreshes (~150-400ms) right away instead of
+        // waiting a full 1.5s per poll, while preserving tight test intervals via `min(step, pollInterval)`.
+        let fastSteps: [Duration] = [.milliseconds(100), .milliseconds(150), .milliseconds(250), .milliseconds(400), .milliseconds(600), .seconds(1)]
+        var attempt = 0
         var pollFailed = false
         while refreshing, answer.limits?.isRefreshing == true, ContinuousClock.now < deadline {
-            guard (try? await Task.sleep(for: pollInterval)) != nil else {
+            let delay = attempt < fastSteps.count ? min(fastSteps[attempt], pollInterval) : pollInterval
+            attempt += 1
+            guard (try? await Task.sleep(for: delay)) != nil else {
                 pollFailed = true
                 break
             }
@@ -235,14 +272,28 @@ final class PhoneLink {
     }
 
     private nonisolated static func read(_ host: String, refreshing: Bool, body: Data? = nil, timeout: TimeInterval = 10, fetch: MachineDirectory.Fetch) async -> Answer {
-        guard let request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing, body: refreshing ? body : nil, timeout: timeout),
-              let answer = await fetch(request) else { return (.unreachable, nil) }
+        guard var request = MachineDirectory.request(host: host, path: MachineServer.limitsPath, posts: refreshing, body: refreshing ? body : nil, timeout: timeout) else {
+            return (.unreachable, nil)
+        }
+        let cached = refreshing ? nil : limitsETagCache.entry(for: host)
+        if let cached {
+            request.setValue(cached.tag, forHTTPHeaderField: "If-None-Match")
+        }
+        guard let answer = await fetch(request) else { return (.unreachable, nil) }
         switch answer.status {
+        case 304:
+            if let cached { return (.connected, cached.limits) }
+            return (.unreachable, nil)
         case 200:
-            guard let limits = try? JSONDecoder().decode(SharedLimits.self, from: answer.body),
+            guard let limits = try? limitsDecoder.decode(SharedLimits.self, from: answer.body),
                   limits.version == SharedLimits.currentVersion else { return (.incompatible, nil) }
+            if let tag = answer.tag, !tag.isEmpty {
+                limitsETagCache.store(host: host, tag: tag, limits: limits)
+            }
             return (.connected, limits)
-        case 501: return (.withoutLimits, nil)
+        case 501:
+            limitsETagCache.invalidate(host: host)
+            return (.withoutLimits, nil)
         // A version from before iPhones could ask.
         case 400, 404: return (.incompatible, nil)
         case 403: return (.refused, nil)

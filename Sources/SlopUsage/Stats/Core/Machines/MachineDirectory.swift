@@ -69,8 +69,27 @@ actor MachineDirectory {
         return machines
     }
 
+    private static let readCacheLock = NSLock()
+    private nonisolated(unsafe) static var readCache: [String: (fingerprint: StatsFileFingerprint, machines: [Machine])] = [:]
+
     static func read(_ fileURL: URL = StatsStoragePaths.machinesURL()) -> [Machine] {
-        (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode([Machine].self, from: $0) } ?? []
+        let key = fileURL.path
+        let diskFingerprint = StatsFileFingerprint.measure(at: fileURL)
+        if let diskFingerprint {
+            readCacheLock.lock()
+            let hit = readCache[key]
+            readCacheLock.unlock()
+            if let hit, hit.fingerprint == diskFingerprint {
+                return hit.machines
+            }
+        }
+        let decoded = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode([Machine].self, from: $0) } ?? []
+        if let diskFingerprint {
+            readCacheLock.lock()
+            readCache[key] = (diskFingerprint, decoded)
+            readCacheLock.unlock()
+        }
+        return decoded
     }
 
     /// How old the main machine's copy can be to stand in for asking the machine itself.
@@ -85,7 +104,8 @@ actor MachineDirectory {
 
         let known = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let fetch = fetch
-        let gathered = await Self.gathered(by: status.peers.contains { $0.host == main && $0.isOnline } ? main : nil, fetch: fetch)
+        let mainOnline = status.peers.contains { $0.host == main && $0.isOnline } ? main : nil
+        let gathered = await Self.gathered(by: mainOnline, fetch: fetch)
         var machines = await withTaskGroup(of: Machine.self) { group in
             for peer in status.peers {
                 group.addTask {
@@ -96,7 +116,7 @@ actor MachineDirectory {
             }
             return await group.reduce(into: []) { $0.append($1) }
         }
-        machines = await Self.fillIn(machines, fetch: fetch)
+        machines = await Self.fillIn(machines, preGathered: mainOnline.map { ($0, Array(gathered.values)) }, fetch: fetch)
         // A machine that left the network keeps its usage until the user removes it.
         let present = Set(status.peers.map(\.id))
         machines += saved().filter { !present.contains($0.id) && $0.usage != nil }.map {
@@ -137,6 +157,11 @@ actor MachineDirectory {
         do {
             try StatsStoragePaths.ensureParentDirectory(for: fileURL)
             try JSONEncoder().encode(machines).write(to: fileURL, options: .atomic)
+            if let fp = StatsFileFingerprint.measure(at: fileURL) {
+                Self.readCacheLock.lock()
+                Self.readCache[fileURL.path] = (fp, machines)
+                Self.readCacheLock.unlock()
+            }
         } catch {
             AppLog.warn(.cache, "saving other machines' stats failed: \(error.logDescription)")
         }
@@ -216,25 +241,52 @@ actor MachineDirectory {
     }
 
     /// Gives the machines that didn't answer the newest usage any of the others saved of them.
-    private static func fillIn(_ machines: [Machine], fetch: @escaping Fetch) async -> [Machine] {
+    private static func fillIn(
+        _ machines: [Machine],
+        preGathered: (host: String, copies: [Machine])? = nil,
+        fetch: @escaping Fetch
+    ) async -> [Machine] {
         func isSilent(_ machine: Machine) -> Bool { machine.state == .offline || machine.state == .notSetUp }
         guard machines.contains(where: isSilent) else { return machines }
-        let copies = await withTaskGroup(of: [(host: String, copy: Machine)].self) { group in
-            for host in machines.filter({ $0.state == .ready }).compactMap(\.host) {
-                group.addTask {
-                    guard let request = request(host: host, path: MachineServer.savedPath), let answer = await fetch(request), answer.status == 200 else { return [] }
-                    return ((try? JSONDecoder().decode([Machine].self, from: answer.body)) ?? []).map { (host, $0) }
+        let preHost = preGathered?.host
+        var copies: [(host: String, copy: Machine)] = preGathered.map { pre in pre.copies.map { (pre.host, $0) } } ?? []
+        let remainingHosts = machines.filter { $0.state == .ready }.compactMap(\.host).filter { $0 != preHost }
+        if !remainingHosts.isEmpty {
+            let fetchedCopies = await withTaskGroup(of: [(host: String, copy: Machine)].self) { group in
+                for host in remainingHosts {
+                    group.addTask {
+                        guard let request = request(host: host, path: MachineServer.savedPath), let answer = await fetch(request), answer.status == 200 else { return [] }
+                        return ((try? JSONDecoder().decode([Machine].self, from: answer.body)) ?? []).map { (host, $0) }
+                    }
                 }
+                return await group.reduce(into: []) { $0 += $1 }
             }
-            return await group.reduce(into: []) { $0 += $1 }
+            copies += fetchedCopies
         }
-        var filled = machines
-        for index in filled.indices where isSilent(filled[index]) {
-            let machine = filled[index]
+        var targets: [(index: Int, id: String, host: String, updatedAt: Date)] = []
+        for index in machines.indices where isSilent(machines[index]) {
+            let machine = machines[index]
             let known = machine.updatedAt ?? machine.removedAt ?? .distantPast
             let newest = copies.filter { $0.copy.id == machine.id }.max { ($0.copy.updatedAt ?? .distantPast) < ($1.copy.updatedAt ?? .distantPast) }
-            guard let newest, let updatedAt = newest.copy.updatedAt, updatedAt > known,
-                  let copy = await savedCopy(of: machine.id, from: newest.host, fetch: fetch) else { continue }
+            guard let newest, let updatedAt = newest.copy.updatedAt, updatedAt > known else { continue }
+            targets.append((index, machine.id, newest.host, updatedAt))
+        }
+        guard !targets.isEmpty else { return machines }
+        let fetched = await withTaskGroup(of: (Int, Date, Machine?).self) { group in
+            for target in targets {
+                group.addTask {
+                    let copy = await savedCopy(of: target.id, from: target.host, fetch: fetch)
+                    return (target.index, target.updatedAt, copy)
+                }
+            }
+            var out: [(Int, Date, Machine)] = []
+            for await (index, updatedAt, copy) in group {
+                if let copy { out.append((index, updatedAt, copy)) }
+            }
+            return out
+        }
+        var filled = machines
+        for (index, updatedAt, copy) in fetched {
             filled[index].usage = copy.usage
             filled[index].tag = copy.tag
             filled[index].version = copy.version

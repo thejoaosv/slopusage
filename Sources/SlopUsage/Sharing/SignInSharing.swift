@@ -48,6 +48,7 @@ final class SignInSharing {
     static let knownKey = "signInSharingKnown"
     /// The user turned it on, and it waits for Tailscale or for another device's approval.
     static let wantedKey = "signInSharingWanted"
+    static let ownHostKey = "signInSharingOwnHost"
 
     private(set) var state = State.off
     /// Why turning it on failed.
@@ -65,6 +66,8 @@ final class SignInSharing {
 
     /// Where this computer answers. Nil on an iPhone and until it is known.
     private(set) var own: String?
+    /// Last persisted `own` host from a previous launch, so non-main devices don't block first `/v1/limits` behind `sync()`.
+    @ObservationIgnored private(set) var knownOwnHost: String?
     /// False until the first look at the network, which is when `own` is known.
     @ObservationIgnored private(set) var hasLooked = false
 
@@ -111,6 +114,7 @@ final class SignInSharing {
         self.fetch = fetch
         self.now = now
         self.pause = pause
+        knownOwnHost = defaults.string(forKey: Self.ownHostKey)
         known = defaults.data(forKey: Self.knownKey).flatMap { try? JSONDecoder().decode([String: Known].self, from: $0) } ?? [:]
         accounts.didRemove = { [weak self] in self?.shareRemoval(of: $0) }
         shelf.didReceive = { [weak self] in Task { @MainActor in await self?.sync() } }
@@ -301,6 +305,10 @@ final class SignInSharing {
         guard let key else { return false }
         let network = await network()
         own = network.own
+        if let host = network.own, host != knownOwnHost {
+            knownOwnHost = host
+            defaults.set(host, forKey: Self.ownHostKey)
+        }
         hasLooked = true
         let items = shelf.items(in: key.group)
         let request = SignInShelf.Request(group: key.group, have: items.mapValues(\.version))

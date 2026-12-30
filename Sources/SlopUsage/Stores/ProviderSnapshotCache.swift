@@ -6,6 +6,17 @@ struct ProviderSnapshotCache {
     }
 
     private static let storageKey = "slopusage.providerSnapshots.v12"
+    private static let codecLock = NSLock()
+    private static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+    private static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
 
     let userDefaults: UserDefaults
 
@@ -20,10 +31,10 @@ struct ProviderSnapshotCache {
 
     func load() -> [String: ProviderSnapshot] {
         guard let data = userDefaults.data(forKey: Self.storageKey) else { return [:] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
         do {
-            return try decoder.decode(Payload.self, from: data).snapshots
+            Self.codecLock.lock()
+            defer { Self.codecLock.unlock() }
+            return try Self.decoder.decode(Payload.self, from: data).snapshots
         } catch {
             AppLog.warn(.cache, "cache decode failed, dropping stored snapshots: \(error.logDescription)")
             return [:]
@@ -31,10 +42,11 @@ struct ProviderSnapshotCache {
     }
 
     func save(_ snapshots: [String: ProviderSnapshot]) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
         do {
-            userDefaults.set(try encoder.encode(Payload(snapshots: snapshots)), forKey: Self.storageKey)
+            Self.codecLock.lock()
+            let data = try Self.encoder.encode(Payload(snapshots: snapshots))
+            Self.codecLock.unlock()
+            userDefaults.set(data, forKey: Self.storageKey)
         } catch {
             AppLog.warn(.cache, "encode failed, snapshot not persisted: \(error.logDescription)")
         }

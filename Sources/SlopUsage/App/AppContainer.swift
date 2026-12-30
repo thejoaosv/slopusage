@@ -33,6 +33,7 @@ final class AppContainer {
     /// Runs as the accounts are read, with whether the user asked. An iPhone asks its Mac here.
     @ObservationIgnored var willRefresh: (_ forced: Bool) async -> Void = { _ in }
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var cachedEncodedLimits: (limits: SharedLimits, data: Data)?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let claudeSessions: ClaudeSessions
@@ -288,14 +289,14 @@ final class AppContainer {
         await dataStore.refresh(providerIDs: accounts.accounts(onHub: hubID).map(\.cardID), force: true)
     }
 
-    /// The Refresh button: every hub's login list is read first, so a login turned off on its hub is gone
-    /// before the usage read instead of failing in it. A press while one runs does nothing.
+    /// The Refresh button: runs limits refresh and local stats scan concurrently so ⌘R finishes faster.
     func refreshNow() async {
         guard !isRefreshingNow else { return }
         isRefreshingNow = true
         defer { isRefreshingNow = false }
-        await refreshLimits()
-        await stats.refresh(force: true)
+        async let limits: Void = refreshLimits()
+        async let statsScan: Void = stats.refresh(force: true)
+        _ = await (limits, statsScan)
     }
 
     /// The accounts alone, which is what an iPhone asks its Mac for.
@@ -336,11 +337,17 @@ final class AppContainer {
             }
         }
         Task { await identities.update(for: accounts.accounts, vault: accounts.credentialVault) }
-        return SharedLimits(
+        let payload = SharedLimits(
             of: accounts.accounts, in: dataStore, signIns: signIns, identities: identities,
             isRefreshing: refreshing || pendingLimitsRefreshes > 0 || isReadingAccounts,
             apiHistory: stats.apiHistory, layout: layout.state, hasMainKey: signIns.isOn
-        ).encoded()
+        )
+        if let cached = cachedEncodedLimits, cached.limits == payload {
+            return cached.data
+        }
+        guard let encoded = payload.encoded() else { return nil }
+        cachedEncodedLimits = (payload, encoded)
+        return encoded
     }
 
     private func targetedCardID(for identifier: String) -> String? {

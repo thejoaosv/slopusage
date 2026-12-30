@@ -93,42 +93,38 @@ enum AntigravityDatabaseScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
+        let dbExtensions: Set<String> = ["db", "sqlite", "sqlite3"]
+        let excluded: Set<String> = ["conversation_summaries.db"]
         for root in roots {
-            let candidates = TranscriptParseSupport.findFiles(under: root, matchingExtension: "db")
-                + TranscriptParseSupport.findFiles(under: root, matchingExtension: "sqlite")
-                + TranscriptParseSupport.findFiles(under: root, matchingExtension: "sqlite3")
-            for file in candidates {
-                let name = file.lastPathComponent
-                if name == "conversation_summaries.db" { continue }
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, includingWAL: true, parse: readDatabase))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(
+                under: root,
+                matchingExtensions: dbExtensions,
+                excludingFileNames: excluded
+            ))
         }
-
-        return LocalProviderScanOutput(
+        return TranscriptParseSupport.scanFiles(
             provider: .antigravity,
-            scannedFiles: fileCount,
-            records: allRecords,
-            visitedPaths: visited
+            files: files,
+            cache: &cache,
+            includingWAL: true,
+            parse: readDatabase
         )
     }
+
+    private static let rateModelSuffixes = [
+        "-extra-low", "-low", "-medium", "-high", "-tiered", "-control",
+        "-thinking", "-agent", "-orchestrator", "-trial", "-n", "-r"
+    ]
 
     static func rateModel(for model: String) -> String {
         let base: String
         if model.hasPrefix("gemini-"), model.hasSuffix("-b") || model.hasSuffix("-h") {
             base = String(model.dropLast(2))
+        } else if let suffix = rateModelSuffixes.first(where: { model.hasSuffix($0) }) {
+            base = String(model.dropLast(suffix.count))
         } else {
-            base = model.replacingOccurrences(
-                of: #"-(?:extra-low|low|medium|high|tiered|control|thinking|agent|orchestrator|trial|n|r)$"#,
-                with: "",
-                options: .regularExpression
-            )
+            base = model
         }
         switch model {
         case "gemini-3-flash-agent", "gemini-3-flash-agent-a", "gemini-3-flash-agent-b",
@@ -368,28 +364,70 @@ enum AntigravityDatabaseScanner {
         return seconds * 1_000 + nanos / 1_000_000
     }
 
+    private static let nonConcreteFlashNames: Set<String> = [
+        "gemini-3-flash-agent", "gemini-3-flash-agent-a", "gemini-3-flash-agent-b",
+        "gemini-3-flash-a", "gemini-3-flash-b"
+    ]
+
     private static func normalizeModelName(_ name: String) -> String {
         guard !name.isEmpty else { return "" }
-        let normalized = name
-            .lowercased()
-            .replacingOccurrences(of: #"\s*\(([^)]*)\)\s*$"#, with: "-$1", options: .regularExpression)
-            .replacingOccurrences(of: #"\s+"#, with: "-", options: .regularExpression)
+        var lowered = name.lowercased()
+        // Strip trailing parenthetical: `\s*\(([^)]*)\)\s*$` -> `-$1`
+        let trimmedEnd = lowered.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedEnd.hasSuffix(")"), let openParen = trimmedEnd.lastIndex(of: "(") {
+            let inner = trimmedEnd[trimmedEnd.index(after: openParen)..<trimmedEnd.index(before: trimmedEnd.endIndex)]
+            if !inner.contains(")") {
+                let prefix = trimmedEnd[..<openParen].trimmingCharacters(in: .whitespacesAndNewlines)
+                lowered = "\(prefix)-\(inner)"
+            }
+        }
+        // Collapse whitespace runs to "-"
+        var normalized = ""
+        normalized.reserveCapacity(lowered.count)
+        var inSpace = false
+        for ch in lowered {
+            if ch.isWhitespace {
+                if !inSpace {
+                    normalized.append("-")
+                    inSpace = true
+                }
+            } else {
+                normalized.append(ch)
+                inSpace = false
+            }
+        }
         if normalized.hasPrefix("claude-") {
-            return normalized
-                .replacingOccurrences(
-                    of: #"^claude-(\d+(?:\.\d+)?)-(sonnet|opus|haiku)"#,
-                    with: "claude-$2-$1",
-                    options: .regularExpression
-                )
-                .replacingOccurrences(of: ".", with: "-")
+            // Rewrite `claude-(\d+(?:\.\d+)?)-(sonnet|opus|haiku)` -> `claude-$2-$1`
+            let rest = normalized.dropFirst("claude-".count)
+            if let dashIdx = rest.firstIndex(of: "-") {
+                let ver = rest[..<dashIdx]
+                let afterDash = rest[rest.index(after: dashIdx)...]
+                let isVersion = !ver.isEmpty && ver.allSatisfy { $0.isASCII && ($0.isNumber || $0 == ".") }
+                if isVersion {
+                    for family in ["sonnet", "opus", "haiku"] where afterDash.hasPrefix(family) {
+                        let tail = afterDash.dropFirst(family.count)
+                        normalized = "claude-\(family)-\(ver)\(tail)"
+                        break
+                    }
+                }
+            }
+            return normalized.replacingOccurrences(of: ".", with: "-")
         }
         return normalized
     }
 
     private static func isConcreteModel(_ model: String) -> Bool {
-        let pattern = #"^(?:gemini-\d|claude-(?:sonnet|opus|haiku)-\d|gpt-)"#
-        guard model.range(of: pattern, options: .regularExpression) != nil else { return false }
-        return model.range(of: #"^gemini-3-flash-(?:agent(?:-[ab])?|[ab])$"#, options: .regularExpression) == nil
+        guard !nonConcreteFlashNames.contains(model) else { return false }
+        if model.hasPrefix("gpt-") { return true }
+        if model.hasPrefix("gemini-"), let c = model.dropFirst("gemini-".count).first, c.isASCII && c.isNumber {
+            return true
+        }
+        for prefix in ["claude-sonnet-", "claude-opus-", "claude-haiku-"] {
+            if model.hasPrefix(prefix), let c = model.dropFirst(prefix.count).first, c.isASCII && c.isNumber {
+                return true
+            }
+        }
+        return false
     }
 
     // MARK: - Minimal Protobuf Wire Decoder
@@ -399,56 +437,60 @@ enum AntigravityDatabaseScanner {
         var bytes: [Int: [Data]] = [:]
 
         static func decode(_ data: Data, wanted: Set<Int>? = nil) -> ProtoFields? {
-            var result = ProtoFields()
-            var offset = data.startIndex
+            data.withUnsafeBytes { rawBuf -> ProtoFields? in
+                guard let base = rawBuf.bindMemory(to: UInt8.self).baseAddress else { return ProtoFields() }
+                let count = rawBuf.count
+                var result = ProtoFields()
+                var offset = 0
 
-            func readVarint() -> UInt64? {
-                var value: UInt64 = 0
-                var shift: UInt64 = 0
-                while offset < data.endIndex {
-                    let byte = data[offset]
-                    offset = data.index(after: offset)
-                    if shift >= 64 || (shift == 63 && byte > 1) { return nil }
-                    value |= UInt64(byte & 0x7F) << shift
-                    if byte < 0x80 { return value }
-                    shift += 7
-                }
-                return nil
-            }
-
-            while offset < data.endIndex {
-                guard let tag = readVarint() else { return nil }
-                let fieldNumber = Int(tag >> 3)
-                let wireType = Int(tag & 0x7)
-                guard fieldNumber > 0 else { return nil }
-
-                switch wireType {
-                case 0:
-                    guard let value = readVarint() else { return nil }
-                    if wanted == nil || wanted!.contains(fieldNumber) {
-                        result.varints[fieldNumber, default: []].append(value)
+                @inline(__always)
+                func readVarint() -> UInt64? {
+                    var value: UInt64 = 0
+                    var shift: UInt64 = 0
+                    while offset < count {
+                        let byte = base[offset]
+                        offset += 1
+                        if shift >= 64 || (shift == 63 && byte > 1) { return nil }
+                        value |= UInt64(byte & 0x7F) << shift
+                        if byte < 0x80 { return value }
+                        shift += 7
                     }
-                case 1:
-                    guard data.distance(from: offset, to: data.endIndex) >= 8 else { return nil }
-                    offset = data.index(offset, offsetBy: 8)
-                case 5:
-                    guard data.distance(from: offset, to: data.endIndex) >= 4 else { return nil }
-                    offset = data.index(offset, offsetBy: 4)
-                case 2:
-                    guard let rawLen = readVarint(), rawLen <= UInt64(data.distance(from: offset, to: data.endIndex)) else {
-                        return nil
-                    }
-                    let len = Int(rawLen)
-                    let end = data.index(offset, offsetBy: len)
-                    if wanted == nil || wanted!.contains(fieldNumber) {
-                        result.bytes[fieldNumber, default: []].append(Data(data[offset..<end]))
-                    }
-                    offset = end
-                default:
                     return nil
                 }
+
+                while offset < count {
+                    guard let tag = readVarint() else { return nil }
+                    let fieldNumber = Int(tag >> 3)
+                    let wireType = Int(tag & 0x7)
+                    guard fieldNumber > 0 else { return nil }
+
+                    switch wireType {
+                    case 0:
+                        guard let value = readVarint() else { return nil }
+                        if wanted == nil || wanted!.contains(fieldNumber) {
+                            result.varints[fieldNumber, default: []].append(value)
+                        }
+                    case 1:
+                        guard count - offset >= 8 else { return nil }
+                        offset += 8
+                    case 5:
+                        guard count - offset >= 4 else { return nil }
+                        offset += 4
+                    case 2:
+                        guard let rawLen = readVarint(), rawLen <= UInt64(count - offset) else {
+                            return nil
+                        }
+                        let len = Int(rawLen)
+                        if wanted == nil || wanted!.contains(fieldNumber) {
+                            result.bytes[fieldNumber, default: []].append(Data(bytes: base.advanced(by: offset), count: len))
+                        }
+                        offset += len
+                    default:
+                        return nil
+                    }
+                }
+                return result
             }
-            return result
         }
 
         func number(_ field: Int) -> Int {

@@ -6,6 +6,7 @@ import Foundation
 enum ClaudeTranscriptScanner {
     static let syntheticModel = "<synthetic>"
     private static let markers = ["\"usage\""]
+    private static let requiredMarkers = ["\"assistant\""]
 
     static func defaultDirectories(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
@@ -25,38 +26,28 @@ enum ClaudeTranscriptScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
         for root in roots {
-            for file in TranscriptParseSupport.findFiles(under: root, matchingExtension: "jsonl") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: parseFile))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: root, matchingExtensions: ["jsonl"]))
         }
-
-        return LocalProviderScanOutput(
-            provider: .claude,
-            scannedFiles: fileCount,
-            records: allRecords,
-            visitedPaths: visited
-        )
+        return TranscriptParseSupport.scanFiles(provider: .claude, files: files, cache: &cache, parse: parseFile)
     }
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var results: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
-            results.append(contentsOf: parseLine(line))
+        TranscriptParseSupport.forEachLineData(in: fileURL, containingAny: markers, requiringAll: requiredMarkers) { data in
+            results.append(contentsOf: parseLineData(data))
         }
         return results
     }
 
     static func parseLine(_ line: String) -> [StatsRecord] {
-        guard let data = line.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard let data = line.data(using: .utf8) else { return [] }
+        return parseLineData(data)
+    }
+
+    static func parseLineData(_ data: Data) -> [StatsRecord] {
+        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return [] }
         return parseObject(raw)
     }

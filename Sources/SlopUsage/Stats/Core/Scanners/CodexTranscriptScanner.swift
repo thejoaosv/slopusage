@@ -147,39 +147,29 @@ enum CodexTranscriptScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
         for root in roots {
-            for file in TranscriptParseSupport.findFiles(under: root, matchingExtension: "jsonl") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: parseFile))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: root, matchingExtensions: ["jsonl"]))
         }
-
-        return LocalProviderScanOutput(
-            provider: .codex,
-            scannedFiles: fileCount,
-            records: allRecords,
-            visitedPaths: visited
-        )
+        return TranscriptParseSupport.scanFiles(provider: .codex, files: files, cache: &cache, parse: parseFile)
     }
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var state = ScanState()
         var results: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
-            results.append(contentsOf: parseLine(line, state: &state))
+        TranscriptParseSupport.forEachLineData(in: fileURL, containingAny: markers) { data in
+            results.append(contentsOf: parseLineData(data, state: &state))
         }
         return results
     }
 
     static func parseLine(_ line: String, state: inout ScanState) -> [StatsRecord] {
-        guard let data = line.data(using: .utf8),
-              let record = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data = line.data(using: .utf8) else { return [] }
+        return parseLineData(data, state: &state)
+    }
+
+    static func parseLineData(_ data: Data, state: inout ScanState) -> [StatsRecord] {
+        guard let record = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let payload = record["payload"] as? [String: Any]
         else { return [] }
 

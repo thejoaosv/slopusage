@@ -63,14 +63,18 @@ struct MachinesView: View {
 
     private var mainMachine: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text("Main Machine")
-                mainStatusPill
-                Spacer()
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Main Machine")
+                        .lineLimit(1)
+                    mainStatusLabel
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 8)
                 if container.signIns.isChoosingMain { MotionAwareProgressView(controlSize: .small) }
                 MainMachinePicker()
                     .labelsHidden()
-                    .fixedSize()
+                    .frame(maxWidth: 160, alignment: .trailing)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, PanelMetrics.controlRowPadding)
@@ -84,15 +88,17 @@ struct MachinesView: View {
     }
 
     @ViewBuilder
-    private var mainStatusPill: some View {
+    private var mainStatusLabel: some View {
         if let main = container.signIns.main {
             let isOffline = main.host != container.signIns.own && container.mainLimits.isAnswering == false
-            Text(isOffline ? "Offline" : "Active")
-                .font(.panel(size: 10, weight: .semibold))
-                .foregroundStyle(isOffline ? Theme.notice : Theme.positive)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background((isOffline ? Theme.notice : Theme.positive).opacity(0.14), in: Capsule())
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(isOffline ? Theme.notice : Theme.positive)
+                    .frame(width: 6, height: 6)
+                Text(isOffline ? "Offline" : "Active")
+                    .font(.panel(size: 11, weight: .medium))
+                    .foregroundStyle(isOffline ? Theme.notice : Theme.positive)
+            }
         }
     }
 
@@ -100,7 +106,7 @@ struct MachinesView: View {
         let isMain = container.signIns.main != nil && container.signIns.main?.host == container.signIns.own
         let agyCount = container.antigravityAccountCount(on: nil)
         let detail = agyCount > 0
-            ? "SlopUsage \(AppInfo.version) · " + String(localized: "^[\(agyCount) Antigravity](inflect: true)")
+            ? "SlopUsage \(AppInfo.version) · " + String(localized: "\(agyCount) Antigravity")
             : "SlopUsage \(AppInfo.version)"
         return MachineRowLayout(
             symbol: "laptopcomputer",

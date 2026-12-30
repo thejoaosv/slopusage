@@ -263,22 +263,29 @@ final class WidgetDataStore {
     }
 
     func refreshHourlyReads() async {
-        for id in registry.providers.map(\.id) {
-            guard let provider = providersByID[id], provider.provider.isEnabled, inFlight[id] == nil, let snapshot = snapshots[id],
-                  backoffs[id]?.holds(at: now(), forced: false) != true
-            else { continue }
-            let read = await ProviderRefreshDeadline.run(timeout: providerRefreshTimeout) { () -> ProviderSnapshot? in
-                guard provider.provider.isEnabled else { return nil }
-                return await provider.refreshHourlyReads(of: snapshot)
+        let candidateIDs = registry.providers.map(\.id)
+        guard !candidateIDs.isEmpty else { return }
+        let tasks = candidateIDs.map { id in
+            Task { @MainActor in
+                guard let provider = self.providersByID[id], provider.provider.isEnabled, self.inFlight[id] == nil,
+                      let snapshot = self.snapshots[id], self.backoffs[id]?.holds(at: self.now(), forced: false) != true
+                else { return }
+                let read = await ProviderRefreshDeadline.run(timeout: self.providerRefreshTimeout) { () -> ProviderSnapshot? in
+                    guard provider.provider.isEnabled else { return nil }
+                    return await provider.refreshHourlyReads(of: snapshot)
+                }
+                guard let read else {
+                    AppLog.warn(.refresh, "\(id) hourly reads timed out after \(Int(self.providerRefreshTimeout))s")
+                    return
+                }
+                guard let updated = read, self.providersByID[id] === provider, provider.provider.isEnabled,
+                      self.snapshots[id] == snapshot
+                else { return }
+                self.snapshots[id] = updated
+                self.cache.save(self.snapshots)
             }
-            guard let read else {
-                AppLog.warn(.refresh, "\(id) hourly reads timed out after \(Int(providerRefreshTimeout))s")
-                continue
-            }
-            guard let updated = read, providersByID[id] === provider, provider.provider.isEnabled, snapshots[id] == snapshot else { continue }
-            snapshots[id] = updated
-            cache.save(snapshots)
         }
+        for task in tasks { await task.value }
     }
 
     private func recordFailure(_ failure: RefreshFailure, providerID: String) -> RefreshOutcome {

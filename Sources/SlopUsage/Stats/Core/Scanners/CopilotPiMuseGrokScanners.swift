@@ -22,32 +22,28 @@ enum CopilotTranscriptScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
         for root in roots {
-            for file in TranscriptParseSupport.findFiles(under: root, exactFileName: "events.jsonl") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: parseFile))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: root, exactFileName: "events.jsonl"))
         }
-        return LocalProviderScanOutput(provider: .copilot, scannedFiles: fileCount, records: allRecords, visitedPaths: visited)
+        return TranscriptParseSupport.scanFiles(provider: .copilot, files: files, cache: &cache, parse: parseFile)
     }
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
-            if let record = parseLine(line) { records.append(record) }
+        TranscriptParseSupport.forEachLineData(in: fileURL, containingAny: markers) { data in
+            if let record = parseLineData(data) { records.append(record) }
         }
         return records
     }
 
     static func parseLine(_ line: String) -> StatsRecord? {
-        guard let data = line.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data = line.data(using: .utf8) else { return nil }
+        return parseLineData(data)
+    }
+
+    static func parseLineData(_ data: Data) -> StatsRecord? {
+        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               raw["type"] as? String == "session.usage_record",
               let id = TranscriptParseSupport.nonEmptyString(raw["id"]),
               let timestampMs = TranscriptParseSupport.parseTimestampMs(raw["timestamp"]),
@@ -116,33 +112,29 @@ enum PiTranscriptScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
         for root in roots {
-            for file in TranscriptParseSupport.findFiles(under: root, matchingExtension: "jsonl") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: parseFile))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: root, matchingExtensions: ["jsonl"]))
         }
-        return LocalProviderScanOutput(provider: .pi, scannedFiles: fileCount, records: allRecords, visitedPaths: visited)
+        return TranscriptParseSupport.scanFiles(provider: .pi, files: files, cache: &cache, parse: parseFile)
     }
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var sessionId = ""
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
-            if let record = parseLine(line, sessionId: &sessionId) { records.append(record) }
+        TranscriptParseSupport.forEachLineData(in: fileURL, containingAny: markers) { data in
+            if let record = parseLineData(data, sessionId: &sessionId) { records.append(record) }
         }
         return records
     }
 
     static func parseLine(_ line: String, sessionId: inout String) -> StatsRecord? {
-        guard let data = line.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data = line.data(using: .utf8) else { return nil }
+        return parseLineData(data, sessionId: &sessionId)
+    }
+
+    static func parseLineData(_ data: Data, sessionId: inout String) -> StatsRecord? {
+        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let type = raw["type"] as? String
         else { return nil }
 
@@ -237,32 +229,28 @@ enum MuseTranscriptScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
         for root in roots {
-            for file in TranscriptParseSupport.findFiles(under: root, exactFileName: "session.jsonl") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: parseFile))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: root, exactFileName: "session.jsonl"))
         }
-        return LocalProviderScanOutput(provider: .muse, scannedFiles: fileCount, records: allRecords, visitedPaths: visited)
+        return TranscriptParseSupport.scanFiles(provider: .muse, files: files, cache: &cache, parse: parseFile)
     }
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
-            if let record = parseLine(line) { records.append(record) }
+        TranscriptParseSupport.forEachLineData(in: fileURL, containingAny: markers) { data in
+            if let record = parseLineData(data) { records.append(record) }
         }
         return records
     }
 
     static func parseLine(_ line: String) -> StatsRecord? {
-        guard let data = line.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data = line.data(using: .utf8) else { return nil }
+        return parseLineData(data)
+    }
+
+    static func parseLineData(_ data: Data) -> StatsRecord? {
+        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               raw["record_type"] as? String == "event",
               raw["payload_type"] as? String == "runtime.session",
               let id = TranscriptParseSupport.nonEmptyString(raw["id"]),
@@ -345,32 +333,28 @@ enum GrokTranscriptScanner {
         cache: inout StatsScanCache
     ) -> LocalProviderScanOutput {
         let roots = directories ?? defaultDirectories()
-        var allRecords: [StatsRecord] = []
-        var visited = Set<String>()
-        var fileCount = 0
-
+        var files: [TranscriptParseSupport.DiscoveredFile] = []
         for root in roots {
-            for file in TranscriptParseSupport.findFiles(under: root, matchingExtension: "jsonl") {
-                let canonical = file.resolvingSymlinksInPath().path
-                guard visited.insert(canonical).inserted else { continue }
-                fileCount += 1
-                allRecords.append(contentsOf: cache.records(for: file, parse: parseFile))
-            }
+            files.append(contentsOf: TranscriptParseSupport.findFilesWithMetadata(under: root, matchingExtensions: ["jsonl"]))
         }
-        return LocalProviderScanOutput(provider: .grok, scannedFiles: fileCount, records: allRecords, visitedPaths: visited)
+        return TranscriptParseSupport.scanFiles(provider: .grok, files: files, cache: &cache, parse: parseFile)
     }
 
     static func parseFile(_ fileURL: URL) -> [StatsRecord] {
         var records: [StatsRecord] = []
-        TranscriptParseSupport.forEachLine(in: fileURL, containingAny: markers) { line in
-            records.append(contentsOf: parseLine(line))
+        TranscriptParseSupport.forEachLineData(in: fileURL, containingAny: markers) { data in
+            records.append(contentsOf: parseLineData(data))
         }
         return records
     }
 
     static func parseLine(_ line: String) -> [StatsRecord] {
-        guard let data = line.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data = line.data(using: .utf8) else { return [] }
+        return parseLineData(data)
+    }
+
+    static func parseLineData(_ data: Data) -> [StatsRecord] {
+        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let params = raw["params"] as? [String: Any],
               let update = params["update"] as? [String: Any],
               update["sessionUpdate"] as? String == "turn_completed",
