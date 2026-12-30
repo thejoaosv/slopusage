@@ -382,6 +382,28 @@ final class AntigravityCLITests: XCTestCase {
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: home.path))
     }
+
+    func testCreateTightensGroupWritableParentFromUmask0002AndRejectsWorldWritable() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appending(path: "AntigravityUmask-\(UUID())")
+        let parent = base.appending(path: "Stats")
+        let root = parent.appending(path: "antigravity")
+        try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: base) }
+
+        // Simulate Linux umask 0002 creating Stats with 0775.
+        try fm.setAttributes([.posixPermissions: 0o775], ofItemAtPath: parent.path)
+        let cli = AntigravityCLI(root: root)
+        let id = UUID()
+        XCTAssertNoThrow(try cli.create(profile: id))
+        let updatedMode = try fm.attributesOfItem(atPath: parent.path)[.posixPermissions] as? Int
+        XCTAssertEqual(updatedMode, 0o700, "group-writable parent owned by us is tightened to 0700")
+        XCTAssertNoThrow(try cli.checkHome(cli.home(id)))
+
+        // World-writable parent must still be rejected.
+        try fm.setAttributes([.posixPermissions: 0o777], ofItemAtPath: parent.path)
+        XCTAssertThrowsError(try cli.create(profile: UUID()), "world-writable parent must be rejected")
+    }
 }
 #else
 import Foundation

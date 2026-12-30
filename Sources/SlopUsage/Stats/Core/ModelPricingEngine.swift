@@ -657,9 +657,17 @@ enum StatsStoragePaths {
     }
 
     static func ensureParentDirectory(for fileURL: URL) throws {
+        #if os(Windows)
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
+        #else
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
+        #endif
     }
 }
