@@ -184,6 +184,23 @@ final class MachineSharingTests: XCTestCase {
         XCTAssertTrue(answer(silent, request("GET /v1/machines")).hasPrefix("HTTP/1.1 503"))
     }
 
+    func testAnIPhoneThatDisconnectsSaysSo() throws {
+        let left = expectation(description: "The Mac hears of it once")
+        let server = MachineServer(source: SharedUsageSource { _ in }, version: "0.14.0", phone: { name, isLeaving in
+            XCTAssertEqual(name, "laptop")
+            XCTAssertTrue(isLeaving)
+            left.fulfill()
+        }) { false }
+        let head = "POST /v1/leave HTTP/1.1\r\nHost: mac.tail1.ts.net\r\n"
+        XCTAssertTrue(answer(server, head + "SlopUsage-Update: 1\r\n\r\n", isAllowed: false).hasPrefix("HTTP/1.1 403"))
+        XCTAssertTrue(answer(server, head + "\r\n").hasPrefix("HTTP/1.1 400"), "a web page can't send the header")
+        XCTAssertTrue(answer(server, head + "SlopUsage-Update: 1\r\n\r\n").hasPrefix("HTTP/1.1 200"))
+        wait(for: [left], timeout: 1)
+
+        let phone = Tailscale.parseOwner(Data(#"{"Node":{"ComputedName":"iphone","Hostinfo":{"OS":"iOS"}},"UserProfile":{"ID":7,"LoginName":"me@example.com"}}"#.utf8))
+        XCTAssertEqual(phone?.os, "iOS")
+    }
+
     func testAFirstCountThatIsStillRunningGivesNothingYet() {
         XCTAssertNil(SharedUsageSource { _ in }.latest(patience: 0.05))
     }
@@ -269,6 +286,61 @@ final class MachineSharingTests: XCTestCase {
         XCTAssertTrue(removed.isEmpty)
         let reopened = await directory([], nil).saved()
         XCTAssertTrue(reopened.isEmpty)
+    }
+
+    func testAMachineThatIsOffCountsWithWhatAnotherOneSaved() async throws {
+        let usage = MachineUsage(records: [record("a")])
+        func date(_ minutesAgo: Double) -> Date { Date(timeIntervalSinceNow: -minutesAgo * 60) }
+        func server(savedAt date: Date) -> MachineServer {
+            MachineServer(source: SharedUsageSource { $0.publish([]) }, version: "0.14.0", saved: {
+                [Machine(id: "desk", name: "desk", os: "windows", state: .ready, updatedAt: date, tag: "\"t\"", usage: usage, version: "0.13.0"),
+                 Machine(id: "new", name: "new", os: "linux", state: .notSetUp)]
+            }) { false }
+        }
+        let (older, newer) = (date(90), date(60))
+        let servers = ["mac.t.ts.net": server(savedAt: older), "studio.t.ts.net": server(savedAt: newer)]
+        actor Asked {
+            var paths: [String] = []
+            func add(_ path: String) { paths.append(path) }
+        }
+        let asked = Asked()
+        func directory(_ file: URL) -> MachineDirectory {
+            MachineDirectory(fileURL: file, network: {
+                Tailscale.Status(address: "100.64.0.1", userID: 7, isTagged: false, peers: [
+                    .init(id: "mac", name: "mac", host: "mac.t.ts.net", os: "macOS", isOnline: true),
+                    .init(id: "studio", name: "studio", host: "studio.t.ts.net", os: "macOS", isOnline: true),
+                    .init(id: "desk", name: "desk", host: "desk.t.ts.net", os: "windows", isOnline: false),
+                    .init(id: "new", name: "new", host: "new.t.ts.net", os: "linux", isOnline: false)
+                ])
+            }, fetch: { request in
+                let url = request.url!
+                await asked.add(url.host()! + url.path())
+                guard let server = servers[url.host()!] else { return nil }
+                let answer = server.respond(to: "GET \(url.path()) HTTP/1.1\r\nHost: \(url.host()!)\r\n\r\n", caller: { "iphone" })
+                let end = answer.range(of: Data("\r\n\r\n".utf8))!
+                return .init(status: Int(String(decoding: answer[9..<12], as: UTF8.self))!, body: Data(answer[end.upperBound...]))
+            })
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("slopusage-tests-\(UUID().uuidString)/machines.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+
+        let phone = directory(file)
+        let machines = await phone.refresh().machines
+        let desk = try XCTUnwrap(machines.first { $0.id == "desk" })
+        XCTAssertEqual(desk.usage, usage)
+        XCTAssertEqual(desk.state, .offline)
+        XCTAssertEqual(desk.version, "0.13.0")
+        XCTAssertEqual(try XCTUnwrap(desk.updatedAt).timeIntervalSince(newer), 0, accuracy: 0.01, "the newest copy wins")
+        XCTAssertNil(machines.first { $0.id == "new" }?.usage)
+
+        _ = await phone.refresh()
+        let sent = await asked.paths.filter { $0.hasSuffix("/desk") }
+        XCTAssertEqual(sent, ["studio.t.ts.net/v1/saved/desk"], "a copy it has isn't sent again")
+
+        _ = await phone.remove("desk")
+        let again = await directory(file).refresh().machines.first { $0.id == "desk" }
+        XCTAssertNotNil(again)
+        XCTAssertNil(again?.usage, "what the user removed doesn't come back")
     }
 
     func testRefreshSaysWhenTailscaleIsNotConnected() async {

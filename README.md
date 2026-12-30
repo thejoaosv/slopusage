@@ -13,7 +13,7 @@ all-time and windowed coding statistics — inspired by [t3code](https://github.
   - **16-Week Daily Heatmap** (toggleable between Daily Tokens and Daily Spend, with month headers, quartile intensity scaling, hover/click day inspector with per-provider breakdown, active-day averages, and legend)
   - **Most Used Provider & Most Used Model** plus ranked breakdowns toggleable by Cost or Tokens
   - **Shareable Stats Card** (4× Retina PNG copied to clipboard)
-- **[All Your Machines](docs/machines.md)**: Stats can add up your Macs, Linux machines and Windows PCs over Tailscale, set up with one command each and updated with one click
+- **[All Your Machines](docs/machines.md)**: one switch shares your accounts, limits and stats between your Macs, iPhone, Linux machines and Windows PCs over Tailscale. Set up each with one command and update them all with one click
 - **[iPhone App](docs/iphone.md)**: your limits and stats on the go, with Home Screen and Lock Screen widgets. Sign in once and [share it with your Macs](docs/machines.md#share-your-sign-ins) over Tailscale. Build it from source for now
 - **[Wrapped](docs/wrapped.md)**: your year with AI as a short story, with a card to share. On the dashboard in December and January
 - **Combined Data Sources**:
@@ -42,7 +42,7 @@ The beta keeps a separate layout so you can go back.
 
 | Settings | Machines | Alerts |
 |---|---|---|
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.jpg"><img src="assets/settings-light.jpg" alt="Settings, with Accounts and Machines above a page for each kind of setting" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/machines-dark.jpg"><img src="assets/machines-light.jpg" alt="Three machines with their versions, and a button that updates them all" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-alerts-dark.jpg"><img src="assets/settings-alerts-light.jpg" alt="Warning and critical thresholds, and a switch per alert" width="270"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.jpg"><img src="assets/settings-light.jpg" alt="Settings, with Accounts and Machines above a page for each kind of setting" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/machines-dark.jpg"><img src="assets/machines-light.jpg" alt="One switch that shares everything, above the machines, their versions and a connected iPhone" width="270"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-alerts-dark.jpg"><img src="assets/settings-alerts-light.jpg" alt="Warning and critical thresholds, and a switch per alert" width="270"></picture> |
 
 <img src="assets/wrapped.webp" alt="Four slides of Wrapped: tokens per month, providers per month, the busiest hour, and the card to share" width="820">
 

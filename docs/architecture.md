@@ -115,7 +115,10 @@ shares in-flight reads and applies a 60-second cache window without forcing a fu
   hidden rows included, with checkboxes and drag handles. `LayoutStore` saves what is hidden and the order.
 - `DashboardView` switches between the dashboard (`DashboardContentView`), Accounts
   (`AccountsView`, `AccountListView`, `AccountDetailView`, `HubDetailView`), and
-  `SettingsScreen`.
+  `SettingsScreen`. `MachinesView` has the one switch, `SharingCard`, which `AppContainer.setSharing` turns into
+  `MachineSharing` (stats, limits and the server) and `SignInSharing` (accounts and sign-ins).
+- The iPhone's own pages are in `iOS/App`: `RootView` (tabs), `DashboardPage`, `SettingsSheet`, `AccountPages` and
+  `MachinesPage`. They use the system's lists and bars, and share the cards inside the tabs with the Mac.
 
 ## Updates and logging
 

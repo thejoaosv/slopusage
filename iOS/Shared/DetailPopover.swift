@@ -16,11 +16,27 @@ final class HoverPopoverState {
 
 extension View {
     func hoverDetail<Detail: View>(_ hover: HoverPopoverState, @ViewBuilder detail: @escaping () -> Detail) -> some View {
-        popover(isPresented: Binding(get: { hover.isPresented }, set: { if !$0 { hover.dismiss() } }), arrowEdge: .top) {
-            detail()
-                .presentationCompactAdaptation(.popover)
-                .presentationBackground(.regularMaterial)
+        sheet(isPresented: Binding(get: { hover.isPresented }, set: { if !$0 { hover.dismiss() } })) {
+            DetailSheet(content: detail)
         }
+    }
+}
+
+/// A detail in a sheet as tall as it is, which scrolls once that is more than the screen.
+private struct DetailSheet<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = 320
+
+    var body: some View {
+        ScrollView {
+            content()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
     }
 }
 

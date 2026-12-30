@@ -24,7 +24,7 @@ final class DemoMac {
     }
 
     private func answer(_ request: URLRequest) async -> MachineDirectory.Answer? {
-        while !container.signIns.isOn { await Task.yield() }
+        while !container.signIns.isOn || container.dataStore.snapshots.isEmpty { await Task.yield() }
         let isMac = request.url?.host() == Self.host
         let body: Data? = switch request.url?.path() {
         case MachineServer.limitsPath where isMac: container.sharedLimits(refreshing: false)

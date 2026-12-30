@@ -32,7 +32,7 @@ struct StatsHeatmapCard: View {
             StatsHeatmapDetail(grid: grid, inspected: inspectedCell)
             footerLegendRow(grid: grid)
         }
-        .padding(12)
+        .padding(PanelMetrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
     }

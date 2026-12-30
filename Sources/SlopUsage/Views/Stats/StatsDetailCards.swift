@@ -62,7 +62,7 @@ struct StatsProvidersCard: View {
                 }
             }
         }
-        .padding(12)
+        .padding(PanelMetrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
     }
@@ -183,7 +183,7 @@ struct StatsModelsCard: View {
                 }
             }
         }
-        .padding(12)
+        .padding(PanelMetrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
     }

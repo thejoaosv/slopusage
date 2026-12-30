@@ -20,7 +20,7 @@ struct ConnectView: View {
             Form {
                 Section {
                     step(1, "Install Tailscale on this iPhone and sign in with the account your Mac uses.")
-                    step(2, "On your Mac, open Settings → Machines in SlopUsage and turn on Share Sign-Ins, then choose Add iPhone.")
+                    step(2, "On your Mac, open Settings → Machines in SlopUsage and turn on Share Between Machines, then choose Add iPhone.")
                     step(3, "Scan the code it shows with your iPhone’s camera, or type the address under it.")
                 }
                 Section {
@@ -73,7 +73,7 @@ struct ConnectView: View {
             isConnecting = false
             errorMessage = switch state {
             case .connected, .withoutLimits: nil
-            case .unreachable, .idle: String(localized: "SlopUsage didn’t answer at \(host). Check that Tailscale is connected on both and that Share Sign-Ins is on.")
+            case .unreachable, .idle: String(localized: "SlopUsage didn’t answer at \(host). Check that Tailscale is connected on both and that Share Between Machines is on.")
             case .refused: String(localized: "\(host) uses another Tailscale account. Sign in to the same one on this iPhone.")
             case .incompatible: String(localized: "SlopUsage on \(host) needs an update to talk to this iPhone.")
             }

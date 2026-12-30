@@ -10,6 +10,7 @@ final class SignInSharingTests: XCTestCase {
         var shelves: [String: SignInShelf] = [:]
         var sharing: [String: SignInSharing] = [:]
         var off: Set<String> = []
+        var isConnected = true
 
         func send(_ request: URLRequest) -> MachineDirectory.Answer? {
             guard let host = request.url?.host(), !off.contains(host), let shelf = shelves[host], let body = request.httpBody else { return nil }
@@ -63,7 +64,7 @@ final class SignInSharingTests: XCTestCase {
         let sharing = SignInSharing(accounts: accounts, shelf: shelf, defaults: defaults, keys: .memory(), network: {
             await MainActor.run {
                 let others = network.shelves.keys.filter { $0 != host }
-                return .init(own: host, others: others, trusted: others)
+                return .init(own: network.isConnected ? host : nil, others: others, trusted: others)
             }
         }, fetch: { await network.send($0) }, now: now, pause: { _ in try? await Task.sleep(for: .milliseconds(5)) })
         if let host {
@@ -121,6 +122,22 @@ final class SignInSharingTests: XCTestCase {
         XCTAssertNotNil(studio.sharing.problem)
     }
 
+    func testSharingTurnsOnOnceTailscaleIsConnected() async throws {
+        network.isConnected = false
+        let mac = makeDevice("mac.t.ts.net")
+        mac.sharing.resume()
+        XCTAssertEqual(mac.sharing.state, .off, "the user turns it on")
+        mac.sharing.turnOn()
+        try await waitUntil { mac.sharing.state == .off }
+
+        network.isConnected = true
+        mac.sharing.resume()
+        try await waitUntil { mac.sharing.isOn }
+        mac.sharing.turnOff()
+        mac.sharing.resume()
+        XCTAssertEqual(mac.sharing.state, .off)
+    }
+
     func testACodeLetsOneDeviceInOnce() async throws {
         let mac = makeDevice("mac.t.ts.net")
         mac.sharing.turnOn()
@@ -133,7 +150,7 @@ final class SignInSharingTests: XCTestCase {
         }
         XCTAssertEqual(try ask(String(repeating: "0", count: 64)), "202 Accepted", "a wrong code asks the user")
         XCTAssertEqual(try ask(code), "200 OK")
-        XCTAssertNotEqual(mac.sharing.code?.text, code)
+        XCTAssertNil(mac.sharing.code, "the QR code closes once it is used")
         XCTAssertEqual(try ask(code), "202 Accepted")
         XCTAssertNil(makeDevice("other.t.ts.net").sharing.answerJoin(Data(), from: "phone"), "a Mac that shares nothing has no key to give")
     }

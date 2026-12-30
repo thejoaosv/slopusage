@@ -65,6 +65,10 @@ final class MachineServer: @unchecked Sendable {
     static let shelfPath = "/v1/shelf"
     /// POST asks this Mac for the key that opens them.
     static let joinPath = "/v1/join"
+    /// POST tells that the iPhone that asks disconnected.
+    static let leavePath = "/v1/leave"
+    /// Lists the other machines this one saved usage of. With an ID after it, gives that one's.
+    static let savedPath = "/v1/saved"
     static let versionHeader = "SlopUsage-Version"
     /// Sent with every POST. A web page can't send it to another site, so it can't start anything here.
     static let updateHeader = "SlopUsage-Update"
@@ -79,7 +83,11 @@ final class MachineServer: @unchecked Sendable {
     /// Answers a device that asks to share sign-ins, given its request and what Tailscale calls it. Nil when
     /// this machine shares none of its own.
     private let join: @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)?
+    /// Hears of every iPhone that asks for something, and of one that disconnects.
+    private let phone: @Sendable (_ name: String, _ isLeaving: Bool) -> Void
     private let network: @Sendable () -> Tailscale.Status?
+    /// The other machines with the usage they last shared, for a device that can't reach them now.
+    private let saved: @Sendable () -> [Machine]
     /// A login to answer as well, for a tagged machine, which has no owner to compare with.
     private let allowedLogin: String?
     private let lock = NSLock()
@@ -89,9 +97,11 @@ final class MachineServer: @unchecked Sendable {
     init(
         source: SharedUsageSource, version: String, allowedLogin: String? = nil,
         network: @escaping @Sendable () -> Tailscale.Status? = Tailscale.status,
+        saved: @escaping @Sendable () -> [Machine] = { MachineDirectory.read() },
         limits: @escaping @Sendable (_ refreshing: Bool) -> Data? = { _ in nil },
         shelf: SignInShelf = SignInShelf(),
         join: @escaping @Sendable (_ body: Data, _ machine: String) -> (status: String, body: Data)? = { _, _ in nil },
+        phone: @escaping @Sendable (_ name: String, _ isLeaving: Bool) -> Void = { _, _ in },
         update: @escaping @Sendable () -> Bool
     ) {
         self.source = source
@@ -100,7 +110,9 @@ final class MachineServer: @unchecked Sendable {
         self.limits = limits
         self.shelf = shelf
         self.join = join
+        self.phone = phone
         self.network = network
+        self.saved = saved
         self.allowedLogin = allowedLogin
     }
 
@@ -139,7 +151,9 @@ final class MachineServer: @unchecked Sendable {
             while let (connection, peer) = socket.accept() {
                 let request = Self.readRequest(from: connection)
                 connection.send(respond(to: request.head, body: request.body) {
-                    Tailscale.owner(of: peer).flatMap { Self.allows($0, on: status, allowedLogin: self.allowedLogin) ? $0.machine : nil }
+                    guard let owner = Tailscale.owner(of: peer), Self.allows(owner, on: status, allowedLogin: self.allowedLogin) else { return nil }
+                    if owner.os == "iOS" { self.phone(owner.machine, false) }
+                    return owner.machine
                 })
                 connection.close()
             }
@@ -172,12 +186,17 @@ final class MachineServer: @unchecked Sendable {
         case (Self.limitsPath, _): return limits(isPost).map { response("200 OK", body: $0) } ?? response("501 Not Implemented")
         case (Self.shelfPath, true): return shelf.answer(body).map { response("200 OK", body: $0) } ?? response("400 Bad Request")
         case (Self.joinPath, true): return join(body, machine).map { response($0.status, body: $0.body) } ?? response("501 Not Implemented")
+        case (Self.leavePath, true):
+            phone(machine, true)
+            return response("200 OK")
         case (Self.machinesPath, false):
             guard let status = network(), let body = try? JSONEncoder().encode((status.own.map { [$0] } ?? []) + status.peers) else {
                 return response("503 Service Unavailable")
             }
             return response("200 OK", body: body)
         case (Self.path, false): return usage(for: lines)
+        case (let path, false) where path == Self.savedPath || path.hasPrefix(Self.savedPath + "/"):
+            return savedUsage(of: path.dropFirst(Self.savedPath.count + 1))
         default: return response(isPost ? "400 Bad Request" : "404 Not Found")
         }
     }
@@ -186,6 +205,19 @@ final class MachineServer: @unchecked Sendable {
         guard let usage = source.latest(patience: 5) else { return response("503 Service Unavailable") }
         if Self.header("If-None-Match", in: lines) == usage.tag { return response("304 Not Modified", tag: usage.tag) }
         return response("200 OK", tag: usage.tag, body: usage.body)
+    }
+
+    private func savedUsage(of id: Substring) -> Data {
+        let machines = saved().filter { $0.usage != nil }.map {
+            var copy = $0
+            // How this machine reaches it says nothing to another.
+            copy.state = .offline
+            if id.isEmpty { copy.usage = nil }
+            return copy
+        }
+        if id.isEmpty { return response("200 OK", body: (try? JSONEncoder().encode(machines)) ?? Data()) }
+        guard let machine = machines.first(where: { $0.id == id }), let body = try? JSONEncoder().encode(machine) else { return response("404 Not Found") }
+        return response("200 OK", body: body)
     }
 
     private static func header(_ name: String, in lines: [String]) -> String? {

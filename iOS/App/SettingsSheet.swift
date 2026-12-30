@@ -3,7 +3,7 @@ import SwiftUI
 /// Settings, with Accounts and Machines on top as on the Mac. Where it is comes from `PopoverState`, so a
 /// button anywhere can open one of its pages.
 struct SettingsSheet: View {
-    private enum Page: Hashable {
+    enum Page: Hashable {
         case accounts, account(String), hub(UUID), machines, display, alerts
     }
 
@@ -34,7 +34,8 @@ struct SettingsSheet: View {
 
     private var list: some View {
         @Bindable var hideFromScreenShare = container.hideFromScreenShare
-        let machines = container.stats.sharing.isEnabled ? container.stats.sharing.machines.count.formatted() : String(localized: "Off")
+        let sharing = container.stats.sharing
+        let machines = sharing.isEnabled ? (sharing.machines.count + 1).formatted() : String(localized: "Off")
         return Form {
             Section {
                 NavigationLink(value: Page.accounts) {
@@ -55,52 +56,31 @@ struct SettingsSheet: View {
                 }
             }
             Section {
-                LabeledContent("Version", value: AppInfo.version)
+                Link("Report an Issue…", destination: URL(string: "https://github.com/thejoaosv/slopusage/issues/new/choose")!)
                 Link("SlopUsage on GitHub", destination: URL(string: "https://github.com/thejoaosv/slopusage")!)
+            } footer: {
+                Text("SlopUsage \(AppInfo.version)")
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
             }
         }
-        // The icons stay quiet, as in the Mac's list.
-        .foregroundStyle(.primary, .secondary)
     }
 
     @ViewBuilder
     private func destination(_ page: Page) -> some View {
         switch page {
         case .accounts:
-            ReorderPage { lift, frames in
-                AccountListView(reorderLift: lift, frameStore: frames)
-            }
-                .navigationTitle("Accounts")
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Add New Account", systemImage: "plus") { popover.isAddingAccount = true }
-                    }
-                }
-                .task { await container.hubs.syncDue(maxAge: 60) }
+            AccountListPage()
         case .account(let id):
-            ReorderPage { AccountDetailView(providerID: id, reorderLift: $0, frameStore: $1) }
+            AccountPage(providerID: id)
                 // The Mac's account goes once the iPhone signs in to it itself.
                 .onChange(of: container.layout.provider(id: id) == nil) { _, isGone in
                     if isGone { popover.customizeProviderID = nil }
                 }
-                .toolbar {
-                    if let provider = container.layout.provider(id: id) {
-                        ToolbarItem(placement: .principal) {
-                            AccountTitle(provider: provider)
-                                .font(.headline)
-                                .lineLimit(1)
-                                // Its name comes from the Mac.
-                                .allowsHitTesting(!provider.isFromMac)
-                        }
-                    }
-                }
         case .hub(let id):
-            ReorderPage { _, _ in HubDetailView(hubID: id) }
-                .navigationTitle(container.accounts.hubs.first { $0.id == id }?.host ?? "")
+            HubPage(hubID: id)
         case .machines:
-            MachinesView()
-                .background(Theme.panelBody)
-                .navigationTitle("Machines")
+            MachinesPage()
         case .display:
             Form { DisplaySettings() }
                 .navigationTitle(SettingsPage.display.title)
@@ -138,24 +118,5 @@ struct SettingsSheet: View {
             popover.customizeHubID = path.lazy.compactMap { if case .hub(let id) = $0 { id } else { nil } }.first
             popover.customizeProviderID = path.lazy.compactMap { if case .account(let id) = $0 { id } else { nil } }.first
         }
-    }
-}
-
-/// A page of cards whose rows can be dragged into another order.
-private struct ReorderPage<Content: View>: View {
-    @ViewBuilder let content: (Binding<ReorderLift?>, ReorderFrameStore) -> Content
-    @State private var lift: ReorderLift?
-    @State private var frameStore = ReorderFrameStore()
-
-    var body: some View {
-        PopoverScrollView {
-            content($lift, frameStore)
-                .padding(.horizontal, PanelMetrics.margin)
-                .padding(.vertical, PanelMetrics.margin)
-                .frame(maxWidth: .infinity)
-        }
-        .onPreferenceChange(ReorderFramePreferenceKey.self) { frameStore.frames = $0 }
-        .reorderSpace($lift)
-        .background(Theme.panelBody)
     }
 }

@@ -25,7 +25,7 @@ struct RateLimitResetsDetail: View {
     /// Kinds a claim has shown need no reset right now; their rows' Use stays disabled.
     @State private var nothingToReset: Set<ResetKind> = []
 
-    private static var width: CGFloat { PanelMetrics.scaled(250) }
+    private static var width: CGFloat { PanelMetrics.popoverWidth(250) }
 
     private var claimInProgress: Bool { confirming != nil || claiming != nil }
 

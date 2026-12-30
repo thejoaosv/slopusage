@@ -44,13 +44,13 @@ final class NSWorkspace {
     }
 }
 
-/// The Mac's checkbox, which iOS has no style for. Switches don't fit the rows it stands in.
+/// Stands in for the Mac's checkbox with the circle iOS lists select with. Switches don't fit the rows it stands in.
 struct CheckboxToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 10) {
-                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
-                    .font(.panel(size: 15))
+                Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.panel(size: 17))
                     .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                 configuration.label
             }

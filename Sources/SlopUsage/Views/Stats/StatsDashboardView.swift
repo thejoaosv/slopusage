@@ -10,6 +10,13 @@ struct StatsDashboardView: View {
     var body: some View {
         @Bindable var stats = container.stats
         VStack(alignment: .leading, spacing: PanelMetrics.sectionSpacing) {
+            #if os(iOS)
+            Picker("Time Range", selection: $stats.selectedRange) {
+                ForEach(StatsTimeRange.allCases, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.large)
+            #else
             CapsuleSegments(
                 options: StatsTimeRange.allCases.map { ($0, $0.label) },
                 selection: $stats.selectedRange,
@@ -21,6 +28,7 @@ struct StatsDashboardView: View {
             if !stats.otherMachines.isEmpty {
                 StatsMachinePicker(machines: stats.otherMachines, scope: $stats.scope)
             }
+            #endif
 
             if stats.snapshot.isEmpty {
                 emptyState
@@ -31,15 +39,22 @@ struct StatsDashboardView: View {
                     interactive: true,
                     isScanning: stats.isScanning,
                     onPickFocus: { stats.metricFocus = $0 },
-                    onRescan: {
-                        Task { await stats.refresh(force: true, ignoreCache: false, refreshPricing: false) }
-                    }
+                    onRescan: rescan
                 )
             }
         }
         .onAppear {
             stats.refreshIfNeeded()
         }
+    }
+
+    /// An iPhone pulls down to refresh instead.
+    private var rescan: (() -> Void)? {
+        #if os(iOS)
+        nil
+        #else
+        { Task { await stats.refresh(force: true, ignoreCache: false, refreshPricing: false) } }
+        #endif
     }
 
     private var emptyState: some View {
@@ -94,7 +109,7 @@ struct StatsDashboardView: View {
 }
 
 /// Picks all machines or one of them. A menu, because names are long and there can be many.
-private struct StatsMachinePicker: View {
+struct StatsMachinePicker: View {
     let machines: [Machine]
     @Binding var scope: StatsScope
     @Environment(PopoverState.self) private var popover
@@ -117,6 +132,9 @@ private struct StatsMachinePicker: View {
             Divider()
             Button("Manage Machines…") { popover.toggle(.machines) }
         } label: {
+            #if os(iOS)
+            Label(name, systemImage: symbol)
+            #else
             HStack(spacing: 5) {
                 Image(systemName: symbol)
                     .foregroundStyle(.secondary)
@@ -132,10 +150,13 @@ private struct StatsMachinePicker: View {
             .frame(height: PanelMetrics.scaled(24))
             .background(Theme.controlFill, in: Capsule())
             .contentShape(Capsule())
+            #endif
         }
+        #if os(macOS)
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
+        #endif
         .accessibilityLabel("Machine")
         .accessibilityValue(name)
     }
@@ -145,7 +166,7 @@ private struct StatsMachinePicker: View {
         return machines.first { $0.id == id }
     }
 
-    private var name: String {
+    var name: String {
         machine?.name ?? (scope == .thisMac ? String(localized: "This Mac") : String(localized: "All Machines"))
     }
 
@@ -302,7 +323,7 @@ private struct StatsHeroCard: View {
                 StatsTokenMixBar(tokens: snapshot.tokens)
             }
         }
-        .padding(12)
+        .padding(PanelMetrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
     }

@@ -516,6 +516,16 @@
         }
       }
     },
+    "^[%lld account](inflect: true) you signed in to on another device will be removed from this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在其他设备上登录的 %lld 个账户将从这台 Mac 上移除。"
+          }
+        }
+      }
+    },
     "^[%lld login](inflect: true) SlopUsage doesn’t support yet" : {
       "localizations" : {
         "zh-Hans" : {
@@ -676,6 +686,16 @@
         }
       }
     },
+    "Accounts you signed in to on another device will be removed from this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在其他设备上登录的账户将从这台 iPhone 上移除。"
+          }
+        }
+      }
+    },
     "active days" : {
       "localizations" : {
         "zh-Hans" : {
@@ -772,16 +792,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加全局 slopusage 命令，用于输出 App 最近获取的用量。"
-          }
-        }
-      }
-    },
-    "Adds up usage from all your computers in Stats, over Tailscale. Only totals are shared, never chats or project names." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 Tailscale 在统计中合计你所有电脑的使用量。只共享总量，绝不共享对话或项目名称。"
           }
         }
       }
@@ -1352,16 +1362,6 @@
         }
       }
     },
-    "Combine Stats" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合并统计"
-          }
-        }
-      }
-    },
     "Command Line" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1418,16 +1418,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“设置”→“设备”中连接你的 Mac，即可查看你各台电脑的使用量。"
-          }
-        }
-      }
-    },
-    "Connect Your Mac…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接你的 Mac…"
           }
         }
       }
@@ -1918,6 +1908,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "断开连接"
+          }
+        }
+      }
+    },
+    "Disconnect This iPhone?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开这台 iPhone？"
+          }
+        }
+      }
+    },
+    "Disconnect…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开连接…"
           }
         }
       }
@@ -2664,6 +2674,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 30 天 API 估算花费"
+          }
+        }
+      }
+    },
+    "Last seen %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次出现：%@"
           }
         }
       }
@@ -3488,12 +3508,12 @@
         }
       }
     },
-    "On your Mac, open Settings → Machines in SlopUsage and turn on Share Sign-Ins, then choose Add iPhone." : {
+    "On your Mac, open Settings → Machines in SlopUsage and turn on Share Between Machines, then choose Add iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Mac 上打开 SlopUsage 的“设置”→“设备”，开启“共享登录”，然后选择“添加 iPhone”。"
+            "value" : "在 Mac 上打开 SlopUsage 的“设置”→“设备”，开启“设备间共享”，然后选择“添加 iPhone”。"
           }
         }
       }
@@ -4518,12 +4538,12 @@
         }
       }
     },
-    "Share %@ Screenshot" : {
+    "Share Between Machines" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享 %@ 截图"
+            "value" : "设备间共享"
           }
         }
       }
@@ -4554,6 +4574,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享登录"
+          }
+        }
+      }
+    },
+    "Share your accounts and the stats of all your computers with this iPhone, over Tailscale." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale 与这台 iPhone 共享你的账户和所有电脑的统计。"
           }
         }
       }
@@ -4594,6 +4624,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示各个账户"
+          }
+        }
+      }
+    },
+    "Show in All Usage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“全部用量”中显示"
           }
         }
       }
@@ -4708,12 +4748,12 @@
         }
       }
     },
-    "Sign in once, and your limits work on all your Macs and your iPhone, even with the others off. Sign-ins go encrypted from device to device, over Tailscale." : {
+    "Sign in once, and see your limits and stats on all your machines and your iPhone, even with the others off. It goes encrypted over Tailscale, without your chats or project names." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只需登录一次，即使其他设备已关闭，你的所有 Mac 和 iPhone 也能查看限额。登录信息经加密后通过 Tailscale 在设备间直接传送。"
+            "value" : "只需登录一次，即使其他设备已关闭，也能在你的所有设备和 iPhone 上查看限额与统计。数据经加密后通过 Tailscale 传送，不包含对话或项目名称。"
           }
         }
       }
@@ -4988,12 +5028,12 @@
         }
       }
     },
-    "SlopUsage didn’t answer at %@. Check that Tailscale is connected on both and that Share Sign-Ins is on." : {
+    "SlopUsage didn’t answer at %@. Check that Tailscale is connected on both and that Share Between Machines is on." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 上的 SlopUsage 没有响应。请检查两台设备的 Tailscale 是否均已连接，以及“共享登录”是否已开启。"
+            "value" : "%@ 上的 SlopUsage 没有响应。请检查两台设备的 Tailscale 是否均已连接，以及“设备间共享”是否已开启。"
           }
         }
       }
@@ -5170,6 +5210,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "稳扎稳打，全年使用了 %lld 天。"
+          }
+        }
+      }
+    },
+    "Stop Sharing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止共享"
+          }
+        }
+      }
+    },
+    "Stop Sharing?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止共享？"
           }
         }
       }
@@ -5604,6 +5664,16 @@
         }
       }
     },
+    "This iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone"
+          }
+        }
+      }
+    },
     "This login is no longer on the CLIProxyAPI hub at %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5734,22 +5804,12 @@
         }
       }
     },
-    "To see its limits here too, turn on Share Sign-Ins on that Mac, in Settings → Machines." : {
+    "To set up a machine, copy its command and run it there once. On a Mac, turn on Share Between Machines in SlopUsage." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要在这里同时查看其限额，请在那台 Mac 的“设置”→“设备”中开启“共享登录”。"
-          }
-        }
-      }
-    },
-    "To set up a machine, copy its command and run it there once. On a Mac, turn on Combine Stats in SlopUsage." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要设置设备，请拷贝对应的命令并在该设备上运行一次。如果是 Mac，请在 SlopUsage 中打开“合并统计”。"
+            "value" : "要设置设备，请拷贝对应的命令并在该设备上运行一次。如果是 Mac，请在 SlopUsage 中打开“设备间共享”。"
           }
         }
       }
@@ -6014,6 +6074,16 @@
         }
       }
     },
+    "Updated at %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新于 %@"
+          }
+        }
+      }
+    },
     "Updates" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6210,16 +6280,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vercel 未列出此次登录可读取的团队。"
-          }
-        }
-      }
-    },
-    "Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本"
           }
         }
       }
@@ -6534,12 +6594,12 @@
         }
       }
     },
-    "Your accounts and the stats of all your computers show here, over Tailscale. Limits work with your computers off." : {
+    "Your accounts, sign-ins and stats are shared between these, encrypted over Tailscale. Limits work with your computers off." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的账户和所有电脑的统计会通过 Tailscale 显示在这里。即使电脑已关闭，限额仍可使用。"
+            "value" : "你的账户、登录和统计会在这些设备之间共享，并通过 Tailscale 加密传送。即使电脑已关闭，限额仍可使用。"
           }
         }
       }
@@ -6610,6 +6670,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的登录已过期。请在账户页面重新登录。"
+          }
+        }
+      }
+    },
+    "Your sign-ins aren’t shared yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的登录尚未共享。"
           }
         }
       }

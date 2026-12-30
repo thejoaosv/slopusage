@@ -10,7 +10,7 @@ How the app behaves. If the app and a page here disagree, that is a bug.
   CLIProxyAPI server
 - [Menu bar](menu-bar.md): what the strip shows
 - [Settings](settings.md): every option, and what carries over from 0.7.x
-- [Combine stats from several machines](machines.md): Macs, Linux and Windows over Tailscale
+- [Share between machines](machines.md): accounts, limits and stats on Macs, Linux, Windows and iPhone, over Tailscale
 - [iPhone app](iphone.md): limits, stats and widgets on the go
 - [Wrapped](wrapped.md): your year with AI, in December and January
 - [Command line](cli.md): the `slopusage` command and its JSON output

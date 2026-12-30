@@ -17,11 +17,11 @@ Keychain items, auth files, logs, databases, or environment variables.
   and is deleted with the hub. Hub accounts hold no token.
 - Account names, the layout, settings, and the last fetched usage live in the app's preferences.
 - Provider responses are never written to disk. Nothing syncs to iCloud.
-- [Combine Stats](machines.md#what-is-shared) is off by default. While it's on, your own machines read
+- [Share Between Machines](machines.md#what-is-shared) is off by default. While it's on, your own machines read
   each other's usage totals over Tailscale. Prompts, answers, file names and project names are never
   shared. Your machines can also ask each other to install the newest official release. While it's on, the
-  app looks up that release's version on GitHub.
-- [Share Sign-Ins](machines.md#share-your-sign-ins) is off by default. While it's on, the Macs and iPhones you
+  app looks up that release's version on GitHub. A Mac remembers the names of the iPhones that connect.
+- The same switch [shares your sign-ins](machines.md#share-your-sign-ins). The Macs and iPhones you
   allow keep the same accounts, each with the sign-ins in its own Keychain. They travel only between your own
   machines, over Tailscale, sealed with a key that only those devices have
   (`com.thejoaosv.slopusage.sharing`). Your Linux and Windows machines may hold a sealed copy, which they can't

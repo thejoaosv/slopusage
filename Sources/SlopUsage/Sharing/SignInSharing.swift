@@ -39,6 +39,8 @@ final class SignInSharing {
 
     static let enabledKey = "signInSharingEnabled"
     static let knownKey = "signInSharingKnown"
+    /// The user turned it on, and it waits for Tailscale or for another device's approval.
+    static let wantedKey = "signInSharingWanted"
 
     private(set) var state = State.off
     /// Why turning it on failed.
@@ -107,12 +109,21 @@ final class SignInSharing {
     /// Joins the devices that share already, once one of them approves. The first device just starts.
     func turnOn() {
         guard state == .off else { return }
+        defaults.set(true, forKey: Self.wantedKey)
         join(startsAlone: true) { [network] in
             let network = await network()
             // Without a network nobody can say whether they share already.
             return network.own == nil ? nil : network.trusted
         }
     }
+
+    /// Goes on with turning it on where Tailscale was off or the app quit before another device approved.
+    func resume() {
+        if state == .off, problem == nil, defaults.bool(forKey: Self.wantedKey) { turnOn() }
+    }
+
+    /// The accounts that go when this device stops sharing.
+    var borrowed: [UUID] { isOn ? known.values.filter(\.isFromOthers).map(\.account) : [] }
 
     /// Joins the computer whose code was scanned or whose address was typed.
     func join(_ host: String, code: String?) {
@@ -122,7 +133,7 @@ final class SignInSharing {
     /// The accounts signed in to on this device stay. Those that came from the others go, or both sides would
     /// renew one sign-in without telling each other.
     func turnOff() {
-        let borrowed = isOn ? known.values.filter(\.isFromOthers).map(\.account) : []
+        let borrowed = borrowed
         joining?.cancel()
         joining = nil
         problem = nil
@@ -130,6 +141,7 @@ final class SignInSharing {
         code = nil
         requests = []
         defaults.set(false, forKey: Self.enabledKey)
+        defaults.set(false, forKey: Self.wantedKey)
         if let key { shelf.forget(key.group) }
         key = nil
         remember([:])
@@ -156,6 +168,7 @@ final class SignInSharing {
             case .key(let key): start(with: key)
             case .nobody where startsAlone: start(with: SharingKey())
             case .denied:
+                defaults.set(false, forKey: Self.wantedKey)
                 problem = String(localized: "Your other device didn’t approve this one.")
                 if !isOn { state = .off }
             case .nobody: if !isOn { state = .off }

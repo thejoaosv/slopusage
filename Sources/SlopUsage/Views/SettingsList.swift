@@ -22,10 +22,10 @@ struct SettingsList: View {
         }
     }
 
-    /// How many machines count in Stats, this Mac included.
+    /// How many devices share, this Mac included.
     private var machines: String {
         let sharing = container.stats.sharing
-        return sharing.isEnabled ? (container.stats.otherMachines.count + 1).formatted() : String(localized: "Off")
+        return sharing.isEnabled ? (container.stats.otherMachines.count + sharing.phones.count + 1).formatted() : String(localized: "Off")
     }
 
     private func card(@ViewBuilder _ rows: () -> some View) -> some View {

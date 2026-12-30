@@ -1,12 +1,12 @@
-# Combine stats from several machines
+# Share between machines
 
-The Stats tab can add up the usage of all your computers: Macs, Linux machines and Windows PCs. They
-find each other over [Tailscale](https://tailscale.com), so each one needs Tailscale and the same
-Tailscale account.
+One switch shares your accounts, sign-ins, limits and stats between all your devices: Macs, Linux machines,
+Windows PCs and your [iPhone](iphone.md). They find each other over [Tailscale](https://tailscale.com), so each
+one needs Tailscale and the same Tailscale account.
 
 ## Set up
 
-1. On your Mac, open **Settings → Machines** and turn on **Combine Stats**. Your
+1. On your Mac, open **Settings → Machines** and turn on **Share Between Machines**. Your
    other machines appear below it.
 2. For each Linux or Windows machine, click **Copy Command** and run it there once:
 
@@ -20,10 +20,17 @@ Tailscale account.
    irm https://thejoaosv.github.io/slopusage/install.ps1 | iex
    ```
 
-3. On another Mac, install SlopUsage and turn on Combine Stats there too.
+3. On another Mac, install SlopUsage and turn on **Share Between Machines** there too. Then click **Allow** on the
+   first one, in **Settings → Machines**.
+4. For an iPhone, choose **Add iPhone…** and scan the code.
+
+If Tailscale is off when you turn it on, sharing starts once it is connected.
+
+With 0.13 or older you turned on Combine Stats and Share Sign-Ins separately. If you only had the first, **Machines**
+says your sign-ins aren't shared yet: click **Share Sign-Ins** to share those too.
 
 In Stats, a menu then picks **All Machines**, **This Mac**, or one of the others. A machine that is off counts with what it last
-shared. A chat whose log is on two machines, as in a synced folder, counts once.
+shared with any of your devices: one that never reached it, such as a new iPhone, gets the newest copy from another. A chat whose log is on two machines, as in a synced folder, counts once.
 
 The command installs `slopusage`, a small tool that starts with the machine and works in the
 background. It counts again only when one of your machines asks.
@@ -35,13 +42,14 @@ Windows PC with 0.12.3 or older, where Microsoft Defender can block the update.
 ## Manage your machines
 
 **Settings → Machines** lists this Mac and every other machine with its state and
-version. A machine's **…** menu can:
+version. An iPhone or iPad appears once it connects, with when it was last seen. It goes when you disconnect it there,
+or after 30 days without it. A machine's **…** menu can:
 
 - **Show Stats**: open the Stats tab for that machine alone.
 - **Leave Out of Stats**: stop counting it on this Mac. It stays in the list, and **Include in Stats**
   counts it again.
 - **Copy Setup Command** and **Copy Uninstall Command**: for Linux and Windows.
-- **Remove**: forget the usage of a machine that is offline.
+- **Remove**: forget the usage of a machine that is offline, on this device. It counts again once it shares something newer.
 
 ### Update all at once
 
@@ -60,15 +68,8 @@ Mac included, and opens **Machines** to show how it goes.
 
 ## Share your sign-ins
 
-With **Share Sign-Ins** you sign in to an account once, on any of your Macs or your [iPhone](iphone.md), and
-every one of them checks its limits itself, even with the others off. It is off by default.
-
-1. On your first Mac, open **Settings → Machines** and turn on **Share Sign-Ins**. This also turns on Combine
-   Stats.
-2. On another Mac, turn it on too, then click **Allow** on the first one, in **Settings → Machines**.
-3. For an iPhone, choose **Add iPhone…** and scan the code.
-
-After that:
+With sharing on, you sign in to an account once, on any of your Macs or your [iPhone](iphone.md), and
+every one of them checks its limits itself, even with the others off.
 
 - An account you add, rename, sign in to again or remove on one device changes on all of them. Turning an
   account off, its place and its hidden rows stay with the device.
@@ -76,7 +77,7 @@ After that:
 - Linux machines and Windows PCs pass the changes on when the others are off. They can't read them.
 - Antigravity accounts and [CLIProxyAPI](cliproxyapi.md) logins aren't shared.
 
-Turning it off removes the accounts that came from your other devices and keeps those you signed in to there.
+Turning sharing off removes the accounts that came from your other devices and keeps those you signed in to there.
 An account you leave on both sides then renews on each by itself, and the provider may ask you to sign in to it
 again.
 
@@ -85,7 +86,7 @@ If two Macs each started sharing on their own, turn it off on one, and on again 
 ### If you lose a device
 
 Remove it from Tailscale, so it gets nothing new. It still has the sign-ins it had, so sign it out on each
-provider's site and sign in again. For a new key, turn **Share Sign-Ins** off on every device before you turn it on
+provider's site and sign in again. For a new key, turn **Share Between Machines** off on every device before you turn it on
 again.
 
 ## What is shared
@@ -101,7 +102,7 @@ encrypts the connection. Nothing goes through a SlopUsage server, because there 
 Usage that a provider reports for a whole account, such as Cursor's, already includes every machine,
 so it isn't shared with other machines. It shows with All Machines and This Mac.
 
-With **Share Sign-Ins** on, your machines also hold a copy of your accounts' names and sign-ins, sealed with
+Your machines also hold a copy of your accounts' names and sign-ins, sealed with
 AES-256. Only the devices you allowed have the key, in their Keychain. A Mac also tells your iPhone its
 accounts' names, plans and last readings, and that provider-reported usage, with your order and hidden rows.
 
@@ -163,6 +164,10 @@ An app for another system can use the tool instead of reading logs itself:
   `SlopUsage-Version`. Change `MachineUsage.currentVersion` when an old reader would misread the rows.
 - `GET /v1/update` answers with only that version. `POST /v1/update` with the header `SlopUsage-Update: 1`
   starts an update to the newest release: 202 when it starts, 501 when that copy can't update itself.
+- `GET /v1/saved` lists the other machines whose usage this one saved, as `Machine` without `usage`.
+  `GET /v1/saved/<id>` gives one with its usage. Ask for it when that machine doesn't answer and the copy's
+  `updatedAt` is newer than yours.
+- `POST /v1/leave` with that header tells a Mac that the iPhone asking disconnected, so it leaves the list.
 
 ### Sharing sign-ins
 

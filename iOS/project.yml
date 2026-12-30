@@ -76,14 +76,24 @@ targetTemplates:
           - Support/PopoverKeyReader.swift
           - Support/ResourceBundle.swift
           - Support/ShareCardRenderer.swift
+          - Views/AccountDetailView.swift
+          - Views/AccountListView.swift
+          - Views/AccountsView.swift
+          - Views/CLIProxyHubRow.swift
+          - Views/DashboardContentView.swift
           - Views/DashboardView.swift
           - Views/HoverPopoverState.swift
           - Views/HoverTooltip.swift
+          - Views/HubDetailView.swift
+          - Views/MachinesView.swift
           - Views/MotionAwareHoverPopover.swift
           - Views/PanelHeightModifier.swift
+          - Views/PopoverFooter.swift
           - Views/PopoverScrollView.swift
+          - Views/PopoverTopBar.swift
           - Views/SettingsList.swift
           - Views/SettingsScreen.swift
+          - Views/SharingCard.swift
           - Views/Wrapped/WrappedWindow.swift
 
 targets:

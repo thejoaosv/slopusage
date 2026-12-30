@@ -18,6 +18,21 @@ struct DashboardMetricRow: View {
         Group {
             switch model.mark {
             case .bar(let fill, let severity, let value, let reset, let isUsedUp):
+                #if os(iOS)
+                VStack(spacing: DashboardGrid.stackedGap) {
+                    HStack(alignment: .firstTextBaseline, spacing: DashboardGrid.columnGap) {
+                        label
+                        resetText(reset, isUsedUp: isUsedUp)
+                        Spacer(minLength: 0)
+                        valueText(value, severity: severity)
+                    }
+                    LevelIndicator(fill: fill, severity: severity, paceMark: model.paceMark)
+                        .frame(height: DashboardGrid.levelHeight)
+                        .hoverTooltip(paceTooltip)
+                }
+                .padding(.vertical, DashboardGrid.stackedPadding)
+                .opacity(model.isFaded ? 0.5 : 1)
+                #else
                 HStack(spacing: DashboardGrid.columnGap) {
                     label
                         .frame(width: DashboardGrid.labelWidth, alignment: .leading)
@@ -30,6 +45,7 @@ struct DashboardMetricRow: View {
                         .frame(width: model.showsClockTimes ? DashboardGrid.clockResetWidth : DashboardGrid.resetWidth, alignment: .trailing)
                 }
                 .opacity(model.isFaded ? 0.5 : 1)
+                #endif
             case .value(let text, let detail, let severity):
                 HStack(alignment: .firstTextBaseline, spacing: DashboardGrid.columnGap) {
                     label
@@ -91,7 +107,12 @@ struct DashboardMetricRow: View {
     @ViewBuilder
     private func valueText(_ value: String, severity: WidgetData.MeterSeverity) -> some View {
         let text = Text(value)
+            #if os(iOS)
+            .fontWeight(.semibold)
+            .foregroundStyle(Self.figureStyle(severity))
+            #else
             .foregroundStyle(Self.amountStyle(severity))
+            #endif
             .monospacedDigit()
             .lineLimit(1)
             .contentTransition(.numericText())

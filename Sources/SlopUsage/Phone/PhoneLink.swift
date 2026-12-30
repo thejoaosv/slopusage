@@ -113,7 +113,14 @@ final class PhoneLink {
         return answer.state
     }
 
-    func disconnect() {
+    func disconnect(from others: [String] = []) {
+        let asked = Set(others + (host.map { [$0] } ?? []))
+        Task { [fetch] in
+            for host in asked {
+                guard let request = MachineDirectory.request(host: host, path: MachineServer.leavePath, posts: true) else { continue }
+                Task { _ = await fetch(request) }
+            }
+        }
         running?.task.cancel()
         running = nil
         code = nil

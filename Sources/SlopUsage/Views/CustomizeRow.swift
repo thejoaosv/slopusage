@@ -13,7 +13,7 @@ struct CustomizeRow<Grip: View>: View {
                     .font(DashboardMetricRow.font)
                     .foregroundStyle(isShown ? .primary : .secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: DashboardGrid.rowHeight)
+                    .frame(height: DashboardGrid.customizeRowHeight)
                     .contentShape(Rectangle())
             }
             .toggleStyle(.checkbox)

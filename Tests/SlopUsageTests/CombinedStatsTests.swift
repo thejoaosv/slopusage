@@ -57,4 +57,26 @@ final class CombinedStatsTests: XCTestCase {
         XCTAssertTrue(stats.otherMachines.isEmpty)
         XCTAssertEqual(stats.snapshot.tokens.total, 1_020)
     }
+
+    func testAConnectedIPhoneShowsUntilItLeavesOrIsNotUsedForAMonth() throws {
+        let defaults = isolatedDefaults()
+        let sharing = try makeSharing(defaults, sharing: [])
+        sharing.heard(from: "iphone")
+        XCTAssertTrue(sharing.phones.isEmpty, "nothing is shared yet")
+
+        sharing.setEnabled(true)
+        sharing.heard(from: "iphone")
+        sharing.heard(from: "ipad")
+        XCTAssertEqual(sharing.phones.map(\.name), ["ipad", "iphone"])
+        XCTAssertEqual(try makeSharing(defaults, sharing: []).phones.map(\.name), ["ipad", "iphone"], "it stays while it is away")
+        sharing.heard(from: "ipad", isLeaving: true)
+        XCTAssertEqual(sharing.phones.map(\.name), ["iphone"])
+
+        let old = ConnectedPhone(name: "old", seenAt: Date(timeIntervalSinceNow: -31 * 24 * 60 * 60))
+        defaults.set(try JSONEncoder().encode(sharing.phones + [old]), forKey: MachineSharing.phonesKey)
+        XCTAssertEqual(try makeSharing(defaults, sharing: []).phones.map(\.name), ["iphone"])
+
+        sharing.setEnabled(false)
+        XCTAssertTrue(sharing.phones.isEmpty)
+    }
 }

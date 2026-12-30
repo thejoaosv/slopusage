@@ -29,6 +29,7 @@ enum Tailscale {
         let login: String
         /// What Tailscale calls the machine.
         var machine = ""
+        var os = ""
     }
 
     /// Nil when Tailscale isn't installed, signed in and connected.
@@ -86,15 +87,17 @@ enum Tailscale {
                 let LoginName: String
             }
             struct Node: Decodable {
+                struct Host: Decodable { let OS: String? }
                 let Name: String?
                 let ComputedName: String?
+                let Hostinfo: Host?
             }
             let UserProfile: Profile
             let Node: Node?
         }
         return (try? JSONDecoder().decode(Response.self, from: data)).map {
             let name = $0.Node?.ComputedName ?? $0.Node?.Name?.split(separator: ".").first.map(String.init)
-            return Owner(userID: $0.UserProfile.ID, login: $0.UserProfile.LoginName, machine: name ?? "")
+            return Owner(userID: $0.UserProfile.ID, login: $0.UserProfile.LoginName, machine: name ?? "", os: $0.Node?.Hostinfo?.OS ?? "")
         }
     }
 

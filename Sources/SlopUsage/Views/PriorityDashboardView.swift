@@ -32,9 +32,18 @@ struct PriorityBoardList: View {
 
     private static let green = Color(nsColor: .systemGreen)
     private static var gaugeSide: CGFloat { PanelMetrics.scaled(32) }
+    #if os(macOS)
+    private static let sectionGap = PanelMetrics.margin
+    private static var shortRowHeight: CGFloat { PanelMetrics.scaled(28) }
+    private static var rowHeight: CGFloat { PanelMetrics.scaled(46) }
+    #else
+    private static let sectionGap = PanelMetrics.sectionSpacing
+    private static var shortRowHeight: CGFloat { PanelMetrics.scaled(38) }
+    private static var rowHeight: CGFloat { PanelMetrics.scaled(50) }
+    #endif
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PanelMetrics.margin) {
+        VStack(alignment: .leading, spacing: Self.sectionGap) {
             summary
             if !board.waiting.isEmpty { waitingSection }
             if !board.usedUp.isEmpty { section("Used Up", board.usedUp, row: usedUpRow).opacity(0.5) }
@@ -56,7 +65,7 @@ struct PriorityBoardList: View {
         case .unavailable:
             accountNotices
         case .allClear, .listed:
-            VStack(alignment: .leading, spacing: PanelMetrics.margin) {
+            VStack(alignment: .leading, spacing: Self.sectionGap) {
                 if !board.attention.isEmpty || board.showsClearRow {
                     section("Running Out", board.attention, showsClearRow: board.attention.isEmpty, row: limitRow)
                 }
@@ -80,6 +89,7 @@ struct PriorityBoardList: View {
 
     private var accountNotices: some View {
         VStack(alignment: .leading, spacing: 0) {
+            #if os(macOS)
             HStack(spacing: 2) {
                 sectionLabel("Needs Attention")
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -88,14 +98,49 @@ struct PriorityBoardList: View {
                     .padding(.bottom, 2)
                     .accessibilityHidden(true)
             }
-            ForEach(board.notices) { notice in
-                noticeRow(notice)
-                    .padding(.horizontal, 4)
-            }
+            #else
+            sectionLabel("Needs Attention")
+            #endif
+            PriorityRows(items: board.notices, row: noticeRow)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    #if os(iOS)
+    /// The whole row opens the account, and says why.
+    private func noticeRow(_ notice: PriorityBoard.AccountNotice) -> some View {
+        Button { onFixAccount?(notice.provider.id) } label: {
+            HStack(spacing: 12) {
+                ProviderIcon(id: notice.provider.icon, side: 18, inset: 0.04)
+                    .frame(width: Self.gaugeSide)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(notice.provider.accountName)
+                        .font(.panel(size: 13, weight: .medium))
+                        .lineLimit(1)
+                        .accountNameStyle(of: notice.provider)
+                    Text(notice.message)
+                        .font(.panel(size: 11))
+                        .foregroundStyle(Theme.notice)
+                        .lineLimit(2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if onFixAccount != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.panel(size: 11, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.vertical, 12)
+            .frame(minHeight: Self.rowHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(notice.provider.fullName)
+        .accessibilityValue(notice.message)
+    }
+    #else
     private func noticeRow(_ notice: PriorityBoard.AccountNotice) -> some View {
         HStack(spacing: 8) {
             ProviderIcon(id: notice.provider.icon, side: 15, inset: 0.04)
@@ -117,9 +162,10 @@ struct PriorityBoardList: View {
                     .controlSize(.small)
             }
         }
-        .frame(height: PanelMetrics.scaled(28))
+        .frame(height: Self.shortRowHeight)
         .accessibilityValue(notice.message)
     }
+    #endif
 
     /// A titled list of limits, each with its Hide menu.
     private func section(
@@ -127,10 +173,9 @@ struct PriorityBoardList: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionLabel(title)
-            if showsClearRow { clearRow }
-            ForEach(items) { item in
+            if showsClearRow { clearRow.priorityCard() }
+            PriorityRows(items: items) { item in
                 row(item)
-                    .padding(.horizontal, 4)
                     .contentShape(Rectangle())
                     .contextMenu { metricMenu(item.line.metricIDs) }
             }
@@ -148,10 +193,15 @@ struct PriorityBoardList: View {
 
     private func sectionLabel(_ title: LocalizedStringKey) -> some View {
         Text(title)
+            #if os(macOS)
             .font(.panel(size: 11, weight: .semibold))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
             .padding(.bottom, 2)
+            #else
+            .font(DashboardGrid.headerFont)
+            .padding(.bottom, DashboardGrid.headerGap)
+            #endif
+            .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -207,7 +257,7 @@ struct PriorityBoardList: View {
             .lineLimit(1)
             .fixedSize()
         }
-        .frame(height: PanelMetrics.scaled(46))
+        .frame(height: Self.rowHeight)
     }
 
     private func accountSubtitle(_ provider: Provider) -> some View {
@@ -239,7 +289,7 @@ struct PriorityBoardList: View {
                 }
             }
         }
-        .frame(height: PanelMetrics.scaled(28))
+        .frame(height: Self.shortRowHeight)
     }
 
     private var clearRow: some View {
@@ -258,37 +308,64 @@ struct PriorityBoardList: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(height: PanelMetrics.scaled(46))
-        .padding(.horizontal, 4)
+        .frame(height: Self.rowHeight)
         .accessibilityElement(children: .combine)
     }
 
     /// One row per account still waiting, shaped like the rows that replace it. The gauge is a plain disc,
     /// since nothing says yet which limit will show there.
     private var waitingSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(board.waiting) { provider in
-                HStack(spacing: 10) {
-                    Circle()
-                        .frame(width: Self.gaugeSide, height: Self.gaugeSide)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Capsule().frame(width: PanelMetrics.scaled(84), height: PanelMetrics.scaled(9))
-                        Capsule().frame(width: PanelMetrics.scaled(56), height: PanelMetrics.scaled(7))
-                    }
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        Capsule().frame(width: PanelMetrics.scaled(48), height: PanelMetrics.scaled(9))
-                        Capsule().frame(width: PanelMetrics.scaled(32), height: PanelMetrics.scaled(7))
-                    }
+        PriorityRows(items: board.waiting) { provider in
+            HStack(spacing: 10) {
+                Circle()
+                    .frame(width: Self.gaugeSide, height: Self.gaugeSide)
+                VStack(alignment: .leading, spacing: 6) {
+                    Capsule().frame(width: PanelMetrics.scaled(84), height: PanelMetrics.scaled(9))
+                    Capsule().frame(width: PanelMetrics.scaled(56), height: PanelMetrics.scaled(7))
                 }
-                .skeleton()
-                .frame(height: PanelMetrics.scaled(46))
-                .padding(.horizontal, 4)
-                .accessibilityElement()
-                .accessibilityLabel("Waiting for Usage")
-                .accessibilityValue(provider.fullName)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Capsule().frame(width: PanelMetrics.scaled(48), height: PanelMetrics.scaled(9))
+                    Capsule().frame(width: PanelMetrics.scaled(32), height: PanelMetrics.scaled(7))
+                }
             }
+            .skeleton()
+            .frame(height: Self.rowHeight)
+            .accessibilityElement()
+            .accessibilityLabel("Waiting for Usage")
+            .accessibilityValue(provider.fullName)
         }
+    }
+}
+
+/// The rows of a Priority section: bare in the Mac's panel, and a card of its own on an iPhone.
+private struct PriorityRows<Item: Identifiable, Row: View>: View {
+    let items: [Item]
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(items) { item in
+                    #if os(iOS)
+                    if item.id != items.first?.id { Divider().padding(.leading, PanelMetrics.scaled(42)) }
+                    #endif
+                    row(item)
+                }
+            }
+            .priorityCard()
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func priorityCard() -> some View {
+        #if os(macOS)
+        padding(.horizontal, 4)
+        #else
+        padding(.horizontal, DashboardGrid.cardPadding).cardSurface()
+        #endif
     }
 }
 

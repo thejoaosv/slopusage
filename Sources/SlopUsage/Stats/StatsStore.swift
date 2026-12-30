@@ -120,6 +120,8 @@ final class StatsStore {
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.limits(refreshing) } }
             }, shelf: sharing.shelf, join: { [weak sharing] body, machine in
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.join(body, machine) } }
+            }, phone: { [weak sharing] name, isLeaving in
+                DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.heard(from: name, isLeaving: isLeaving) } }
             }) { [weak sharing] in
                 DispatchQueue.main.sync { MainActor.assumeIsolated { sharing?.installUpdate() ?? false } }
             }

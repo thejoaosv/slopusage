@@ -1,57 +1,47 @@
 import SwiftUI
 
-/// The Mac's panel as a whole screen: the tabs on top, the footer's controls at the bottom, and Settings in a sheet.
+/// The dashboard's tabs, and the sheets over them.
 struct RootView: View {
     @Environment(AppContainer.self) private var container
     @Environment(PopoverState.self) private var popover
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
-    @State private var reorderLift: ReorderLift?
-    @State private var scrollPosition = ScrollPosition(edge: .top)
-
-    /// Wide enough for the rows, and no wider on an iPad.
-    static let maxWidth: CGFloat = 560
 
     var body: some View {
         @Bindable var popover = popover
-        DashboardContentView(reorderLift: $reorderLift, scrollPosition: $scrollPosition)
-            .refreshable { await container.refreshNow() }
-            .safeAreaBar(edge: .top, spacing: 0) { PopoverTopBar(screen: .dashboard).frame(maxWidth: Self.maxWidth) }
-            .safeAreaBar(edge: .bottom, spacing: 0) {
-                PopoverFooter(screen: .dashboard)
-                    .frame(maxWidth: Self.maxWidth)
-                    // Always over the rows, so it can't take the room the largest text sizes ask for.
-                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        TabView(selection: $popover.dashboardTab) {
+            ForEach(DashboardTab.allCases, id: \.self) { tab in
+                Tab(tab.label, systemImage: tab.symbol, value: tab) { DashboardPage(tab: tab) }
             }
-            // The footer's small text has no glass of its own to stand on.
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
-            .reorderSpace($reorderLift)
-            // Every size follows the text size, so a new one starts the layout over.
-            .id(dynamicTypeSize)
-            .frame(maxWidth: Self.maxWidth)
-            .frame(maxWidth: .infinity)
-            .background(Theme.panelBody)
-            .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
-            .onChange(of: popover.isCustomizing) { reorderLift = nil }
-            .sheet(isPresented: Binding(get: { isInSettings }, set: { if !$0 { popover.screen = .dashboard } })) {
-                SettingsSheet()
-                    .addAccountSheet(isPresented: $popover.isAddingAccount)
-                    .connectSheet(isPresented: $popover.isConnecting)
-                    .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
-                    .preferredColorScheme(appearance.colorScheme)
-            }
-            .addAccountSheet(isPresented: over($popover.isAddingAccount))
-            .connectSheet(isPresented: over($popover.isConnecting))
-            .fullScreenCover(isPresented: Binding(get: { popover.wrappedYear != nil }, set: { if !$0 { popover.wrappedYear = nil } })) {
-                if let year = popover.wrappedYear { WrappedScreen(year: year) { popover.wrappedYear = nil } }
-            }
-            .preferredColorScheme(appearance.colorScheme)
-            .onOpenURL { url in
-                if url.host() == "stats" { return popover.showDashboard(on: .stats) }
-                guard PhoneLink.host(in: url.absoluteString) != nil else { return }
-                popover.scannedLink = url.absoluteString
-                popover.isConnecting = true
-            }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        // Every size follows the text size, so a new one starts the layout over.
+        .id(dynamicTypeSize)
+        .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
+        .task(id: popover.popoverShown) {
+            guard popover.popoverShown else { return }
+            container.stats.sharing.refresh()
+            await container.machineUpdates.check()
+        }
+        .sheet(isPresented: Binding(get: { isInSettings }, set: { if !$0 { popover.screen = .dashboard } })) {
+            SettingsSheet()
+                .addAccountSheet(isPresented: $popover.isAddingAccount)
+                .connectSheet(isPresented: $popover.isConnecting)
+                .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
+                .preferredColorScheme(appearance.colorScheme)
+        }
+        .addAccountSheet(isPresented: over($popover.isAddingAccount))
+        .connectSheet(isPresented: over($popover.isConnecting))
+        .fullScreenCover(isPresented: Binding(get: { popover.wrappedYear != nil }, set: { if !$0 { popover.wrappedYear = nil } })) {
+            if let year = popover.wrappedYear { WrappedScreen(year: year) { popover.wrappedYear = nil } }
+        }
+        .preferredColorScheme(appearance.colorScheme)
+        .onOpenURL { url in
+            if url.host() == "stats" { return popover.showDashboard(on: .stats) }
+            guard PhoneLink.host(in: url.absoluteString) != nil else { return }
+            popover.scannedLink = url.absoluteString
+            popover.isConnecting = true
+        }
     }
 
     private var isInSettings: Bool { popover.screen != .dashboard }
@@ -62,15 +52,17 @@ struct RootView: View {
     }
 }
 
-extension View {
-    /// Draws the row being dragged over the page.
-    func reorderSpace(_ lift: Binding<ReorderLift?>) -> some View {
-        overlay(alignment: .topLeading) {
-            if let lift = lift.wrappedValue { ReorderLiftPreview(lift: lift) }
+private extension DashboardTab {
+    var symbol: String {
+        switch self {
+        case .priority: "gauge.with.dots.needle.67percent"
+        case .allUsage: "square.stack.3d.up.fill"
+        case .stats: "chart.bar.fill"
         }
-        .coordinateSpace(name: ReorderSpace.name)
     }
+}
 
+extension View {
     fileprivate func addAccountSheet(isPresented: Binding<Bool>) -> some View {
         modifier(AddAccountPresenter(isPresented: isPresented))
     }

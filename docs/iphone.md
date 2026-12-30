@@ -9,9 +9,9 @@ Your iPhone and your Mac share their accounts, sign-ins included, and the iPhone
 [machines](machines.md), over [Tailscale](https://tailscale.com).
 
 1. Install Tailscale on the iPhone and sign in with the account your Mac uses.
-2. On the Mac, open **Settings → Machines**, turn on **Share Sign-Ins** and choose **Add iPhone…**.
+2. On the Mac, open **Settings → Machines**, turn on **Share Between Machines** and choose **Add iPhone…**.
 3. Scan the code with the iPhone's camera. You can also type the address under it, and then click **Allow**
-   on the Mac.
+   on the Mac. The iPhone then shows in the Mac's list of machines.
 
 Your Mac's order and hidden rows come along the first time. After that the iPhone keeps its own.
 
@@ -21,11 +21,12 @@ An account you add, rename or remove on one device changes on all of them. See
 ## When a machine is off
 
 - **Limits.** They work with every computer off. The iPhone asks each provider itself.
-- **Stats.** Every machine counts with what it last shared, as on the Mac. If the connected Mac is off, any
+- **Stats.** Every machine counts with what it last shared, as on the Mac. If the iPhone never reached it, your Mac
+  passes on what it saved. If the connected Mac is off, any
   other machine that is on tells the iPhone about the rest.
 - **Accounts the iPhone can't sign in to.** Antigravity signs in with Google's command line tool, which needs a
   computer. It, and the logins of a [CLIProxyAPI hub](cliproxyapi.md) you connected on the Mac, stay as that
-  Mac last read them. The bottom of the dashboard says when it last answered.
+  Mac last read them. Under the title, the dashboard says when it last answered.
 
 **Disconnect** in **Settings → Machines** removes the accounts that came from your other devices and keeps those
 you signed in to on the iPhone.

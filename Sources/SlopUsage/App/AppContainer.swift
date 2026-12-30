@@ -222,9 +222,21 @@ final class AppContainer {
 
     /// Gets what the user's other devices know, and tells them what this one does.
     func askOthers(forced: Bool) async {
+        signIns.resume()
         async let sharing: Void = signIns.sync()
         await willRefresh(forced)
         await sharing
+    }
+
+    /// Shares everything between the user's devices, or stops. They reach this Mac through `MachineSharing`.
+    func setSharing(_ isOn: Bool) {
+        if isOn {
+            stats.sharing.setEnabled(true)
+            signIns.turnOn()
+        } else {
+            signIns.turnOff()
+            stats.sharing.setEnabled(false)
+        }
     }
 
     /// Opens Machines, which shows how each update goes. While one runs, that is all it does.

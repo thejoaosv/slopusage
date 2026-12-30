@@ -13,7 +13,7 @@ struct UsageBreakdownDetail: View {
 
     @AppStorage(ModelFigure.key) private var figure = ModelFigure.cost
 
-    static var width: CGFloat { PanelMetrics.scaled(288) }
+    static var width: CGFloat { PanelMetrics.popoverWidth(288) }
     static let padding: CGFloat = 14
 
     var body: some View {

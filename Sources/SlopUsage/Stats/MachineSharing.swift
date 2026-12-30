@@ -28,6 +28,13 @@ enum StatsScope: Hashable, RawRepresentable, Sendable {
     }
 }
 
+/// An iPhone or iPad that gets this Mac's limits and stats. Nobody can reach one, so it shows up when it asks.
+struct ConnectedPhone: Codable, Hashable, Identifiable {
+    let name: String
+    var seenAt: Date
+    var id: String { name }
+}
+
 /// Shares this Mac's usage with the user's other machines over Tailscale, and collects theirs.
 /// Off until the user turns it on: until then nothing listens and nothing is asked.
 @MainActor
@@ -35,9 +42,13 @@ enum StatsScope: Hashable, RawRepresentable, Sendable {
 final class MachineSharing {
     static let enabledKey = "statsMachineSharingEnabled"
     static let leftOutKey = "statsMachinesLeftOut"
+    static let phonesKey = "statsMachinePhones"
+    /// An iPhone unheard of for this long isn't used with SlopUsage any more.
+    private static let phoneLasts: TimeInterval = 30 * 24 * 60 * 60
 
     private(set) var isEnabled: Bool
     private(set) var machines: [Machine] = []
+    private(set) var phones: [ConnectedPhone]
     /// False once a refresh found no Tailscale on this Mac.
     private(set) var isConnected = true
     /// The machines the user doesn't want in Stats, by `Machine.id`.
@@ -69,6 +80,8 @@ final class MachineSharing {
         self.makeServer = makeServer
         isEnabled = defaults.bool(forKey: Self.enabledKey)
         leftOut = Set(defaults.stringArray(forKey: Self.leftOutKey) ?? [])
+        phones = (defaults.data(forKey: Self.phonesKey).flatMap { try? JSONDecoder().decode([ConnectedPhone].self, from: $0) } ?? [])
+            .filter { Date().timeIntervalSince($0.seenAt) < Self.phoneLasts }
     }
 
     func setEnabled(_ enabled: Bool) {
@@ -97,7 +110,21 @@ final class MachineSharing {
         refreshing?.cancel()
         refreshing = nil
         machines = []
+        setPhones([])
         isConnected = true
+    }
+
+    func heard(from phone: String, isLeaving: Bool = false) {
+        guard isEnabled, !phone.isEmpty else { return }
+        // It asks many times a minute while it is open.
+        if !isLeaving, let known = phones.first(where: { $0.name == phone }), Date().timeIntervalSince(known.seenAt) < 30 { return }
+        setPhones((phones.filter { $0.name != phone } + (isLeaving ? [] : [ConnectedPhone(name: phone, seenAt: Date())])).sorted { $0.name < $1.name })
+    }
+
+    private func setPhones(_ phones: [ConnectedPhone]) {
+        guard phones != self.phones else { return }
+        self.phones = phones
+        defaults.set(try? JSONEncoder().encode(phones), forKey: Self.phonesKey)
     }
 
     var isRefreshing: Bool { refreshing != nil }

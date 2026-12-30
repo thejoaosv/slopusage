@@ -53,7 +53,11 @@ enum Theme {
         #endif
     }
 
+    #if os(iOS) && !WIDGETS
+    static let cardCornerRadius: CGFloat = 24
+    #else
     static let cardCornerRadius: CGFloat = 12
+    #endif
 
     static var cardShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
@@ -86,13 +90,11 @@ extension View {
     /// window.
     func inlineGroupedForm() -> some View {
         #if os(iOS)
-        // An iPhone's grouped form is a list, which collapses to nothing at its own size.
-        formStyle(.columns)
-            .textFieldStyle(.roundedBorder)
+        // An iPhone's grouped form is a list: it takes the space left between the header and the buttons.
+        formStyle(.grouped)
+            .contentMargins(.top, 8, for: .scrollContent)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
         #else
         formStyle(.grouped)
             .scrollDisabled(true)

@@ -28,6 +28,8 @@ struct Machine: Codable, Hashable, Sendable, Identifiable {
     var host: String?
     /// The SlopUsage it runs. Nil before it answered, and for 0.11 and older, which don't say.
     var version: String?
+    /// When the user removed its usage. Another machine's older copy doesn't bring that back.
+    var removedAt: Date?
 }
 
 /// Finds the user's other machines on Tailscale and keeps the last usage each one shared, so a machine
@@ -58,18 +60,24 @@ actor MachineDirectory {
     }
 
     /// The machines as last saved, without asking any of them.
-    func saved() -> [Machine] {
+    func saved() -> [Machine] { all().filter { $0.removedAt == nil } }
+
+    private func all() -> [Machine] {
         if let stored { return stored }
-        let machines = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode([Machine].self, from: $0) } ?? []
+        let machines = Self.read(fileURL)
         stored = machines
         return machines
     }
 
+    static func read(_ fileURL: URL = StatsStoragePaths.machinesURL()) -> [Machine] {
+        (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode([Machine].self, from: $0) } ?? []
+    }
+
     /// Asks every machine for its usage. `isConnected` is false when Tailscale isn't running here.
     func refresh() async -> (machines: [Machine], isConnected: Bool) {
-        let before = saved()
+        let before = all()
         let network = network
-        guard let status = await Task.detached(operation: { await network() }).value else { return (before, false) }
+        guard let status = await Task.detached(operation: { await network() }).value else { return (saved(), false) }
 
         let known = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let fetch = fetch
@@ -79,6 +87,7 @@ actor MachineDirectory {
             }
             return await group.reduce(into: []) { $0.append($1) }
         }
+        machines = await Self.fillIn(machines, fetch: fetch)
         // A machine that left the network keeps its usage until the user removes it.
         let present = Set(status.peers.map(\.id))
         machines += saved().filter { !present.contains($0.id) && $0.usage != nil }.map {
@@ -92,7 +101,12 @@ actor MachineDirectory {
     }
 
     func remove(_ id: String) -> [Machine] {
-        save(saved().filter { $0.id != id })
+        save(all().map {
+            guard $0.id == id else { return $0 }
+            var removed = $0
+            (removed.usage, removed.tag, removed.updatedAt, removed.removedAt) = (nil, nil, nil, Date())
+            return removed
+        })
         return saved()
     }
 
@@ -141,6 +155,7 @@ actor MachineDirectory {
             }
             machine.usage = usage
             machine.tag = answer.tag
+            machine.removedAt = nil
             machine.state = .ready
             machine.updatedAt = Date()
         case 304:
@@ -157,6 +172,43 @@ actor MachineDirectory {
             machine.state = .incompatible
         }
         return machine
+    }
+
+    /// Gives the machines that didn't answer the newest usage any of the others saved of them.
+    private static func fillIn(_ machines: [Machine], fetch: @escaping Fetch) async -> [Machine] {
+        func isSilent(_ machine: Machine) -> Bool { machine.state == .offline || machine.state == .notSetUp }
+        guard machines.contains(where: isSilent) else { return machines }
+        let copies = await withTaskGroup(of: [(host: String, copy: Machine)].self) { group in
+            for host in machines.filter({ $0.state == .ready }).compactMap(\.host) {
+                group.addTask {
+                    guard let request = request(host: host, path: MachineServer.savedPath), let answer = await fetch(request), answer.status == 200 else { return [] }
+                    return ((try? JSONDecoder().decode([Machine].self, from: answer.body)) ?? []).map { (host, $0) }
+                }
+            }
+            return await group.reduce(into: []) { $0 += $1 }
+        }
+        var filled = machines
+        for index in filled.indices where isSilent(filled[index]) {
+            let machine = filled[index]
+            let known = machine.updatedAt ?? machine.removedAt ?? .distantPast
+            let newest = copies.filter { $0.copy.id == machine.id }.max { ($0.copy.updatedAt ?? .distantPast) < ($1.copy.updatedAt ?? .distantPast) }
+            guard let newest, let updatedAt = newest.copy.updatedAt, updatedAt > known,
+                  // An ID that isn't Tailscale's own could make another path of this one.
+                  machine.id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }),
+                  let request = request(host: newest.host, path: "\(MachineServer.savedPath)/\(machine.id)"),
+                  let answer = await fetch(request), answer.status == 200,
+                  let copy = try? JSONDecoder().decode(Machine.self, from: answer.body), copy.id == machine.id,
+                  let usage = copy.usage, usage.version == MachineUsage.currentVersion
+            else { continue }
+            filled[index].usage = usage
+            filled[index].tag = copy.tag
+            filled[index].version = copy.version
+            // The other machine's clock can be ahead.
+            filled[index].updatedAt = min(updatedAt, Date())
+            filled[index].removedAt = nil
+            filled[index].state = .offline
+        }
+        return filled
     }
 
     static func request(host: String, path: String, posts: Bool = false, body: Data? = nil, timeout: TimeInterval = timeout) -> URLRequest? {

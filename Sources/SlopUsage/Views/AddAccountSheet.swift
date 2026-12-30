@@ -9,6 +9,31 @@ struct AddAccountSheet: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        NavigationStack {
+            steps
+                .navigationTitle(isChoosingProvider ? String(localized: "Add Account") : "")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        if isChoosingProvider || flow.isSigningInAgain {
+                            Button("Cancel", systemImage: "xmark") { dismiss() }
+                        } else {
+                            Button("Back", systemImage: "chevron.backward") { flow.back() }
+                        }
+                    }
+                }
+        }
+        #else
+        steps
+        #endif
+    }
+
+    #if os(iOS)
+    private var isChoosingProvider: Bool { flow.provider == nil && !flow.isConnectingHub }
+    #endif
+
+    private var steps: some View {
         VStack(alignment: .leading, spacing: 0) {
             if flow.isConnectingHub {
                 HubConnectStep(flow: flow, cancel: { flow.back() })
@@ -28,7 +53,7 @@ struct AddAccountSheet: View {
         .frame(width: 300)
         #else
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.panelBody)
+        .background(Color(.systemGroupedBackground))
         #endif
         // The browser the sign-in opens takes the keyboard, and AppKit then draws the sheet's controls
         // inactive: a grey default button. The sheet belongs to a menu-bar panel, where that state
@@ -58,7 +83,9 @@ private struct ProviderChoiceStep: View {
     let cancel: () -> Void
 
     var body: some View {
+        #if os(macOS)
         SheetHeader(provider: nil, title: String(localized: "Add Account"), message: String(localized: "Choose a provider to sign in to."))
+        #endif
         ChoiceList(
             items: AddAccountChoice.all,
             selection: $flow.selection,
@@ -122,26 +149,21 @@ private struct ChoiceList<Item: Hashable, Label: View>: View {
 
     var body: some View {
         #if os(iOS)
-        ScrollView {
-            VStack(spacing: 0) {
-                ForEach(items, id: \.self) { item in
-                    Button { choose(item) } label: {
-                        HStack(spacing: 10) {
-                            label(item)
-                            Spacer()
-                            Image(systemName: "chevron.forward")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .foregroundStyle(.primary)
-                        .actionRowLabel()
-                    }
-                    .buttonStyle(.plain)
+        List(items, id: \.self) { item in
+            Button { choose(item) } label: {
+                HStack(spacing: 12) {
+                    label(item)
+                    Spacer()
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
+                .contentShape(.rect)
             }
-            .cardSurface()
-            .padding(.horizontal, 20)
+            .buttonStyle(.plain)
         }
+        .contentMargins(.top, 8, for: .scrollContent)
         .scrollBounceBehavior(.basedOnSize)
         #else
         List(items, id: \.self, selection: $selection) { item in
@@ -177,12 +199,15 @@ private struct CancelRow: View {
     let cancel: () -> Void
 
     var body: some View {
+        // An iPhone's sheet cancels from its toolbar.
+        #if os(macOS)
         HStack {
             Spacer()
             Button("Cancel", action: cancel)
                 .keyboardShortcut(.cancelAction)
         }
         .padding(20)
+        #endif
     }
 }
 
@@ -201,14 +226,24 @@ private struct BrowserSignInStep: View {
             if flow.errorMessage == nil, case .browser(_, acceptsPastedCode: true) = flow.prompt {
                 pastedCodeForm
             }
+            #if os(iOS)
+            Spacer(minLength: 0)
+            status
+                .padding(.horizontal, 20)
+            SheetButtons(secondary: secondaryAction, primary: primaryAction)
+                .padding(.bottom, 20)
+            #else
             SheetButtons(secondary: secondaryAction, primary: primaryAction)
             status
                 .padding(.top, 12)
                 .padding([.horizontal, .bottom], 20)
+            #endif
         }
+        #if os(macOS)
         .overlay(alignment: .topTrailing) {
             CloseButton(action: cancel)
         }
+        #endif
     }
 
     private var message: String {
@@ -400,67 +435,7 @@ private struct OrganizationTokenStep: View {
     }
 }
 
-struct SheetHeader: View {
-    let provider: ProviderKind?
-    var icon: String?
-    let title: String
-    let message: String
-    var link: Link<Text>?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let icon = icon ?? provider?.rawValue {
-                ProviderIcon(id: icon, side: 32, inset: 0.04)
-                    .padding(.bottom, 8)
-            }
-            Text(title)
-                .font(.headline)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let link {
-                link
-                    .font(.subheadline)
-                    .padding(.top, 2)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding([.horizontal, .top], 20)
-        .padding(.bottom, 14)
-    }
-}
-
-struct SheetAction {
-    let title: String
-    var isDisabled = false
-    var shortcut: KeyboardShortcut?
-    let action: () -> Void
-}
-
-struct SheetButtons: View {
-    let secondary: SheetAction
-    let primary: SheetAction
-
-    var body: some View {
-        HStack {
-            button(secondary, shortcut: secondary.shortcut)
-                .buttonStyle(.bordered)
-            button(primary, shortcut: primary.shortcut ?? .defaultAction)
-                .buttonStyle(.borderedProminent)
-        }
-        .padding([.horizontal, .top], 20)
-    }
-
-    private func button(_ action: SheetAction, shortcut: KeyboardShortcut?) -> some View {
-        Button(action: action.action) {
-            Text(action.title).frame(maxWidth: .infinity)
-        }
-        .keyboardShortcut(shortcut)
-        .disabled(action.isDisabled)
-    }
-}
-
+#if os(macOS)
 /// The close button where a macOS panel keeps one, in the top-right corner: SF Symbols'
 /// xmark.circle.fill drawn hierarchically, the glyph system search fields and banners clear and
 /// close with, since SwiftUI's own `Button(role: .close)` needs macOS 26. Escape presses it.
@@ -480,6 +455,7 @@ private struct CloseButton: View {
         .padding(14)
     }
 }
+#endif
 
 private struct DeviceCodeBox: View {
     let code: String
@@ -491,24 +467,5 @@ private struct DeviceCodeBox: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(Theme.cardFill, in: .rect(cornerRadius: 10))
-    }
-}
-
-struct ErrorText: View {
-    let message: String
-    var alignment: Alignment = .leading
-
-    init(_ message: String, alignment: Alignment = .leading) {
-        self.message = message
-        self.alignment = alignment
-    }
-
-    var body: some View {
-        Label(message, systemImage: "exclamationmark.triangle.fill")
-            .font(.callout)
-            .foregroundStyle(.red)
-            .multilineTextAlignment(alignment == .center ? .center : .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: alignment)
     }
 }

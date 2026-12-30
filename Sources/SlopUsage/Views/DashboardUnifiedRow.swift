@@ -57,7 +57,7 @@ struct UnifiedLimitDetail: View {
                 }
             }
             .padding(14)
-            .frame(width: PanelMetrics.scaled(310))
+            .frame(width: PanelMetrics.popoverWidth(310))
         }
     }
 

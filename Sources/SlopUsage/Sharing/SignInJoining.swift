@@ -78,9 +78,8 @@ extension SignInSharing {
         guard let asked = try? JSONDecoder().decode(JoinBody.self, from: body), asked.token.count == 64 else { return ("400 Bad Request", Data()) }
         let reply = (status: "200 OK", body: (try? JSONEncoder().encode(JoinKey(key: key.data))) ?? Data())
         if let code, code.until > now(), asked.code == code.text {
-            // Good for one device. The next one gets another.
+            // Good for one device.
             self.code = nil
-            makeCode()
             return reply
         }
         if approved[asked.token] == machine { return reply }

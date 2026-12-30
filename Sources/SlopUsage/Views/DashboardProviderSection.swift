@@ -12,7 +12,12 @@ struct DashboardProviderSection<Header: View, Account: View>: View {
         VStack(alignment: .leading, spacing: DashboardGrid.headerGap) {
             header(isHovered)
             VStack(alignment: .leading, spacing: DashboardGrid.accountSpacing) {
-                ForEach(family.accounts) { account($0) }
+                ForEach(family.accounts) { member in
+                    #if os(iOS)
+                    if member.id != family.accounts.first?.id { Divider() }
+                    #endif
+                    account(member)
+                }
             }
             .padding(.horizontal, DashboardGrid.cardPadding)
             .padding(.top, DashboardGrid.cardTopPadding)
@@ -39,15 +44,38 @@ struct DashboardProviderHeader: View {
     var isRevealed = false
     var showsGrip = false
     var onCopyScreenshot: (() -> Bool)?
+    #if os(iOS)
+    /// What a long press offers too, behind a button so it can be found.
+    var menu: DashboardMenu?
 
-    private var copyLabel: String {
-        #if os(macOS)
-        String(localized: "Copy \(provider.displayName) Screenshot")
-        #else
-        String(localized: "Share \(provider.displayName) Screenshot")
-        #endif
+    var body: some View {
+        HStack(spacing: 8) {
+            ProviderIcon(id: provider.icon, side: DashboardGrid.iconSize, inset: 0.04)
+                .accessibilityHidden(true)
+            Text(provider.displayName)
+                .font(DashboardGrid.headerFont)
+                .lineLimit(1)
+            Spacer(minLength: DashboardGrid.columnGap)
+            if let menu {
+                Menu { menu } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.panel(size: 13, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .padding(.vertical, -8)
+                .padding(.trailing, -12)
+                .accessibilityLabel("Options for \(provider.displayName)")
+            }
+            if showsGrip { ReorderGrip().accessibilityHidden(true) }
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: DashboardGrid.headerHeight)
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(.isHeader)
     }
-
+    #else
     var body: some View {
         HStack(spacing: 0) {
             Text(provider.displayName)
@@ -56,7 +84,7 @@ struct DashboardProviderHeader: View {
             Spacer(minLength: DashboardGrid.columnGap)
             if let onCopyScreenshot {
                 CopyFeedbackButton(
-                    accessibilityLabel: copyLabel,
+                    accessibilityLabel: String(localized: "Copy \(provider.displayName) Screenshot"),
                     isRevealed: isRevealed,
                     action: onCopyScreenshot
                 )
@@ -73,6 +101,7 @@ struct DashboardProviderHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
+    #endif
 }
 
 struct DashboardAccountCaption: View {

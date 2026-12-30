@@ -13,7 +13,11 @@ struct LevelIndicator: View {
 
     @Environment(\.drawsLevelsAsShapes) private var drawsAsShapes
 
+    #if os(macOS)
     private static let shape = RoundedRectangle(cornerRadius: 2, style: .continuous)
+    #else
+    private static let shape = Capsule()
+    #endif
     private static let shortestFill: CGFloat = 4
 
     var body: some View {
@@ -32,6 +36,9 @@ struct LevelIndicator: View {
 
     @ViewBuilder
     private var level: some View {
+        #if os(iOS)
+        shapes
+        #else
         if drawsAsShapes {
             shapes
         } else {
@@ -40,6 +47,7 @@ struct LevelIndicator: View {
                 .tint(Theme.severityColor(severity))
                 .accessibilityHidden(true)
         }
+        #endif
     }
 
     private var shapes: some View {

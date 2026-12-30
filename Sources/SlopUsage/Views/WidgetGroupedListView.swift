@@ -36,11 +36,8 @@ struct WidgetGroupedListView: View {
     }
 
     #if os(macOS)
-    private static let isTouched = false
     private var reorders: GestureMask { .all }
     #else
-    /// Without a pointer to bring them up, buttons always show.
-    private static let isTouched = true
     /// A finger's drag scrolls, except in Customize, where rows have a grip.
     private var reorders: GestureMask { customizing ? .all : .subviews }
     #endif
@@ -82,16 +79,27 @@ struct WidgetGroupedListView: View {
 
     private func section(_ family: DashboardFamily, families: [DashboardFamily]) -> some View {
         DashboardProviderSection(family: family) { isHovered in
-            DashboardProviderHeader(
-                provider: family.provider, isRevealed: isHovered || Self.isTouched, showsGrip: customizing && families.count > 1,
-                onCopyScreenshot: customizing ? nil : { shareScreenshot(family.accounts.map(\.id)) }
-            )
+            header(of: family, isHovered: isHovered, showsGrip: customizing && families.count > 1)
             .highPriorityGesture(familyDragGesture(for: family), including: reorders)
             .reorderActions(family.id, among: customizing ? families.map(\.id) : []) { layout.reorderFamily(dragged: family.id, target: $0) }
         } account: { account in
             accountSection(account, in: family)
         }
         .animation(Motion.modeSwitch, value: customizing)
+    }
+
+    private func header(of family: DashboardFamily, isHovered: Bool, showsGrip: Bool) -> DashboardProviderHeader {
+        #if os(macOS)
+        DashboardProviderHeader(
+            provider: family.provider, isRevealed: isHovered, showsGrip: showsGrip,
+            onCopyScreenshot: customizing ? nil : { shareScreenshot(family.accounts.map(\.id)) }
+        )
+        #else
+        DashboardProviderHeader(
+            provider: family.provider, showsGrip: showsGrip,
+            menu: customizing ? nil : DashboardMenu(sections: DashboardMenus.provider(family), perform: perform)
+        )
+        #endif
     }
 
     private func accountSection(_ account: DashboardAccount, in family: DashboardFamily) -> some View {
