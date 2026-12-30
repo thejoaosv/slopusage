@@ -110,7 +110,12 @@ struct AccountTitle: View {
     @State private var isHovered = false
 
     var body: some View {
-        if let edit = renaming.edit, edit.providerID == provider.id {
+        if provider.isFromMac || provider.isRemoteAntigravity {
+            Text(provider.accountName)
+                .concealingAccountName(of: provider)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+        } else if let edit = renaming.edit, edit.providerID == provider.id {
             InlineRenameField(renaming: renaming, edit: edit)
                 .multilineTextAlignment(.center)
         } else {

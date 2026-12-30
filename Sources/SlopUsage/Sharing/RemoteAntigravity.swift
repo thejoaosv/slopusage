@@ -111,6 +111,10 @@ final class RemoteAntigravity {
         records.first { $0.id == id }
     }
 
+    func record(matchingIdentity identity: String) -> RemoteAntigravityRecord? {
+        records.first { $0.identity == identity }
+    }
+
     /// The machine to sign in again on for a remote Antigravity record: main machine if it hosts it, else first source.
     func primarySource(for id: String) -> RemoteAntigravityRecord.Source? {
         guard let record = record(id: id) else { return nil }
@@ -375,6 +379,29 @@ final class RemoteAntigravity {
             didChange()
         }
         return failed.map(\.machineName)
+    }
+
+    /// Removes an Antigravity sign-in from a single remote host source while leaving other hosts intact.
+    @discardableResult
+    func removeSource(host: String, remoteAccountID: String, recordID: String) async -> Bool {
+        let removed = await RemoteAntigravityLogin.remove(accountID: remoteAccountID, on: host, fetch: fetch)
+        guard removed else { return false }
+        let at = now()
+        removedAt[removalKey(host: host, remoteAccountID: remoteAccountID)] = at
+        peerCache[host] = nil
+        mainLimits.invalidateCache(for: host)
+        onRemoved([(host, remoteAccountID)])
+        if let index = records.firstIndex(where: { $0.id == recordID }) {
+            records[index].sources.removeAll { $0.host == host && $0.remoteAccountID == remoteAccountID }
+            if records[index].sources.isEmpty {
+                records.remove(at: index)
+            } else {
+                updateBestReading(at: index, preferredHost: signIns.main?.host)
+            }
+            persist()
+            didChange()
+        }
+        return true
     }
 
     private func removalKey(host: String, remoteAccountID: String) -> String {

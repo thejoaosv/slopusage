@@ -41,10 +41,14 @@ Windows PC with 0.12.3 or older, where Microsoft Defender can block the update.
 
 ## Manage your machines
 
-**Settings → Machines** lists this Mac and every other machine with its state and
-version. An iPhone or iPad appears once it connects, with when it was last seen. It goes when you disconnect it there,
-or after 30 days without it. A machine's **…** menu can:
+Open **Machines** from the panel's gear menu or **Settings → Machines**. It puts **Main Machine**
+at the top (with an **Active** or **Offline** indicator) above **Your Devices**, where each machine
+shows its state, version, **Main** badge when active, and how many Antigravity accounts are signed
+in there. An iPhone or iPad appears once it connects, with when it was last seen. It goes when you
+disconnect it there, or after 30 days without it. A machine's **…** menu can:
 
+- **Set as Main Machine** / **Stop Being Main Machine**: make that machine the main one or step it down.
+- **Add Antigravity Sign-In…**: start an Antigravity CLI sign-in directly on that machine.
 - **Show Stats**: open the Stats tab for that machine alone.
 - **Leave Out of Stats**: stop counting it on this Mac. It stays in the list, and **Include in Stats**
   counts it again.
@@ -92,8 +96,9 @@ When the main machine is off or can't be reached, each device falls back in orde
   key in a file that only your user can read there. Choose another machine or **None**, and it deletes the key and
   forgets the shared sign-ins once it hears of it. It does the same after a week in which none of your devices asked.
 - **Antigravity**: sign-ins stay on the computer where `agy` ran and aren't copied, so sign in on each machine you
-  want to check it (for example, the main machine plus your Mac as a fallback). You can start that sign-in from
-  **Accounts** on any Mac or your iPhone. Same-email sign-ins merge into one card.
+  want to check it (for example, the main machine plus your Mac as a fallback). Open the account's page in
+  **Accounts** to see **Signed In On**, add a fallback machine in one tap, sign in again on a specific machine,
+  or remove it from one machine without touching the others. Same-email sign-ins merge into one card.
 - [CLIProxyAPI](cliproxyapi.md) logins stay with the Mac connected to that hub.
 - An account you turned off on one device is still checked while it is on another.
 

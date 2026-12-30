@@ -42,17 +42,33 @@ struct MachinesPage: View {
     private var machines: some View {
         Form {
             update
+            if container.offersMainMachine {
+                Section { MainMachinePicker() } footer: { MainMachineNote() }
+            }
             Section {
                 Group {
                     MachineRowLayout(symbol: "iphone", name: String(localized: "This iPhone"), detail: detail, phase: nil) { EmptyView() }
-                    ForEach(sharing.machines) { MachineRow(machine: $0, sharing: sharing, updates: updates, showStats: showStats) }
+                    ForEach(sharing.machines) { machine in
+                        MachineRow(
+                            machine: machine,
+                            sharing: sharing,
+                            updates: updates,
+                            isMain: machine.host != nil && machine.host == signIns.main?.host,
+                            canChooseMain: container.offersMainMachine && machine.version != nil && machine.host != nil,
+                            antigravityCount: machine.host.map { container.antigravityAccountCount(on: $0) } ?? 0,
+                            onToggleMain: { toggleMain(for: machine) },
+                            onAddAntigravity: machine.state == .ready && machine.version != nil && signIns.isOn
+                                ? machine.host.map { host in { popover.beginAntigravitySignIn(on: .remote(host: host, name: machine.name)) } }
+                                : nil,
+                            showStats: showStats
+                        )
+                    }
                 }
                 .listRowInsets(EdgeInsets())
+            } header: {
+                Text("Your Devices")
             } footer: {
-                Text("Your accounts, sign-ins and stats are shared between these, encrypted over Tailscale. Limits work with your computers off.")
-            }
-            if container.offersMainMachine {
-                Section { MainMachinePicker() } footer: { MainMachineNote() }
+                Text("Syncs your accounts, sign-ins, and stats across your machines and iPhone over Tailscale. Limits still work when your computers are off.")
             }
             Section {
                 Button("Disconnect…", role: .destructive) { isConfirming = true }
@@ -64,6 +80,15 @@ struct MachinesPage: View {
             }
         }
         .contentMargins(.top, 8, for: .scrollContent)
+    }
+
+    private func toggleMain(for machine: Machine) {
+        guard let host = machine.host else { return }
+        let target: MainMachine? = host == signIns.main?.host ? nil : MainMachine(host: host, name: machine.name, os: machine.os)
+        Task {
+            guard await signIns.choose(target) else { return }
+            await container.refreshNow()
+        }
     }
 
     @ViewBuilder

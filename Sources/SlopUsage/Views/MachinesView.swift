@@ -15,17 +15,35 @@ struct MachinesView: View {
                 JoinRequestsCard(signIns: container.signIns)
                 MachineUpdateCard(updates: updates)
                 SharingCard(isDisabled: updates.isRunning)
+                if container.offersMainMachine { mainMachine }
                 VStack(alignment: .leading, spacing: 6) {
+                    Text("Your Devices")
+                        .font(.panel(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
                     VStack(spacing: 0) {
                         thisMac
-                        ForEach(sharing.machines) { MachineRow(machine: $0, sharing: sharing, updates: updates, showStats: showStats) }
+                        ForEach(sharing.machines) { machine in
+                            MachineRow(
+                                machine: machine,
+                                sharing: sharing,
+                                updates: updates,
+                                isMain: machine.host != nil && machine.host == container.signIns.main?.host,
+                                canChooseMain: container.offersMainMachine && machine.version != nil && machine.host != nil,
+                                antigravityCount: machine.host.map { container.antigravityAccountCount(on: $0) } ?? 0,
+                                onToggleMain: { toggleMain(for: machine) },
+                                onAddAntigravity: machine.state == .ready && machine.version != nil && container.signIns.isOn
+                                    ? machine.host.map { host in { popover.beginAntigravitySignIn(on: .remote(host: host, name: machine.name)) } }
+                                    : nil,
+                                showStats: showStats
+                            )
+                        }
                         ForEach(sharing.phones) { PhoneRow(phone: $0) }
                         AddPhoneRow(signIns: container.signIns)
                     }
                     .cardSurface()
                     if sharing.isEnabled { setupNote }
                 }
-                if container.offersMainMachine { mainMachine }
             }
             .animation(Motion.spring, value: sharing.machines.map(\.id) + sharing.phones.map(\.id))
             .padding(.horizontal, PanelMetrics.margin)
@@ -45,8 +63,9 @@ struct MachinesView: View {
 
     private var mainMachine: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            HStack(spacing: 6) {
                 Text("Main Machine")
+                mainStatusPill
                 Spacer()
                 if container.signIns.isChoosingMain { MotionAwareProgressView(controlSize: .small) }
                 MainMachinePicker()
@@ -64,12 +83,69 @@ struct MachinesView: View {
         }
     }
 
+    @ViewBuilder
+    private var mainStatusPill: some View {
+        if let main = container.signIns.main {
+            let isOffline = main.host != container.signIns.own && container.mainLimits.isAnswering == false
+            Text(isOffline ? "Offline" : "Active")
+                .font(.panel(size: 10, weight: .semibold))
+                .foregroundStyle(isOffline ? Theme.notice : Theme.positive)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background((isOffline ? Theme.notice : Theme.positive).opacity(0.14), in: Capsule())
+        }
+    }
+
     private var thisMac: some View {
-        MachineRowLayout(symbol: "laptopcomputer", name: String(localized: "This Mac"), detail: "SlopUsage \(AppInfo.version)", phase: updates.thisMacPhase) {
+        let isMain = container.signIns.main != nil && container.signIns.main?.host == container.signIns.own
+        let agyCount = container.antigravityAccountCount(on: nil)
+        let detail = agyCount > 0
+            ? "SlopUsage \(AppInfo.version) · " + String(localized: "^[\(agyCount) Antigravity](inflect: true)")
+            : "SlopUsage \(AppInfo.version)"
+        return MachineRowLayout(
+            symbol: "laptopcomputer",
+            name: String(localized: "This Mac"),
+            badge: isMain ? String(localized: "Main") : nil,
+            detail: detail,
+            phase: updates.thisMacPhase
+        ) {
             Menu {
                 Button("Show Stats") { showStats(.thisMac) }
+                if container.offersMainMachine, let own = container.signIns.own {
+                    Divider()
+                    if isMain {
+                        Button("Stop Being Main Machine") { chooseMain(nil) }
+                            .disabled(container.signIns.isChoosingMain)
+                    } else {
+                        Button("Set as Main Machine") {
+                            let name = own.split(separator: ".").first.map(String.init) ?? own
+                            chooseMain(MainMachine(host: own, name: name, os: "macOS"))
+                        }
+                        .disabled(container.signIns.isChoosingMain)
+                    }
+                }
+                Divider()
+                Button("Add Antigravity Sign-In…") {
+                    popover.beginAntigravitySignIn(on: .thisMac)
+                }
             } label: { MachineMenuLabel() }
                 .machineMenu(for: String(localized: "This Mac"))
+        }
+    }
+
+    private func toggleMain(for machine: Machine) {
+        guard let host = machine.host else { return }
+        if host == container.signIns.main?.host {
+            chooseMain(nil)
+        } else {
+            chooseMain(MainMachine(host: host, name: machine.name, os: machine.os))
+        }
+    }
+
+    private func chooseMain(_ target: MainMachine?) {
+        Task {
+            guard await container.signIns.choose(target) else { return }
+            await container.refreshNow()
         }
     }
 

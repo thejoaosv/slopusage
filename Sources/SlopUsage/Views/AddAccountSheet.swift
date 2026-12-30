@@ -16,7 +16,7 @@ struct AddAccountSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        if isChoosingProvider || flow.isSigningInAgain {
+                        if isChoosingProvider || flow.isDirectEntry {
                             Button("Cancel", systemImage: "xmark") { dismiss() }
                         } else {
                             Button("Back", systemImage: "chevron.backward") { flow.back() }
@@ -42,7 +42,7 @@ struct AddAccountSheet: View {
                 case nil: MethodChoiceStep(flow: flow, provider: provider, cancel: { flow.back() })
                 case .oauth where flow.isEnteringDomain: GitHubDomainStep(flow: flow, provider: provider, cancel: { flow.back() })
                 case .oauth where flow.isChoosingAntigravityTarget: AntigravityTargetStep(flow: flow, cancel: { flow.back() })
-                case .oauth: BrowserSignInStep(flow: flow, provider: provider, cancel: { flow.isSigningInAgain ? dismiss() : flow.back() })
+                case .oauth: BrowserSignInStep(flow: flow, provider: provider, cancel: { flow.isDirectEntry ? dismiss() : flow.back() })
                 case .apiKey(let keyPage): APIKeyStep(flow: flow, provider: provider, keyPage: keyPage, cancel: { flow.back() })
                 case .organizationToken: OrganizationTokenStep(flow: flow, provider: provider, cancel: { flow.back() })
                 }
@@ -136,22 +136,41 @@ private struct MethodChoiceStep: View {
     }
 }
 
-/// Picks whether an Antigravity CLI sign-in lives on the main machine or locally on this Mac as a fallback.
+/// Picks which machine hosts the Antigravity CLI sign-in.
 private struct AntigravityTargetStep: View {
     let flow: AddAccountFlow
     let cancel: () -> Void
-    @State private var selection: AntigravityTarget?
+    @State private var selection: AntigravityTargetOption?
 
     var body: some View {
         SheetHeader(
             provider: .antigravity,
-            title: String(localized: "Add Antigravity"),
-            message: String(localized: "Choose where the Antigravity sign-in is kept. Signing in on both lets this Mac act as a fallback.")
+            title: String(localized: "Choose a Machine"),
+            message: String(localized: "Antigravity keeps its sign-in on each machine. Sign in on your main machine first, or add another machine as a fallback.")
         )
-        ChoiceList(items: flow.antigravityTargets, selection: $selection, choose: { flow.chooseAntigravityTarget($0) }) { target in
-            switch target {
-            case .remote(_, let name): Text("Sign In on \(name)")
-            case .thisMac: Text("Sign In on This Mac")
+        ChoiceList(items: flow.antigravityTargetOptions, rowHeight: 42, selection: $selection, choose: { flow.chooseAntigravityTarget($0.target) }) { option in
+            Image(systemName: option.symbol)
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text(verbatim: option.name)
+                        .lineLimit(1)
+                    if option.isMain {
+                        Text("Main")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.tint)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(.tint.opacity(0.14), in: Capsule())
+                    }
+                }
+                Text(verbatim: option.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         CancelRow(cancel: cancel)
@@ -162,13 +181,11 @@ private struct AntigravityTargetStep: View {
 /// chooses.
 private struct ChoiceList<Item: Hashable, Label: View>: View {
     let items: [Item]
+    var rowHeight: CGFloat = 28
     @Binding var selection: Item?
     let choose: (Item) -> Void
     @ViewBuilder let label: (Item) -> Label
     @FocusState private var isFocused: Bool
-    #if os(macOS)
-    private let rowHeight: CGFloat = 28
-    #endif
 
     var body: some View {
         #if os(iOS)
@@ -241,7 +258,7 @@ private struct BrowserSignInStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SheetHeader(provider: provider, title: String(localized: "Sign In to \(provider.displayName)"), message: message)
+            SheetHeader(provider: provider, title: title, message: message)
             if case .deviceCode(let userCode, _) = flow.prompt {
                 DeviceCodeBox(code: userCode)
                     .padding(.horizontal, 20)
@@ -269,12 +286,35 @@ private struct BrowserSignInStep: View {
         #endif
     }
 
+    private var title: String {
+        if provider == .antigravity {
+            switch flow.antigravityTarget {
+            case .remote(_, let name): return String(localized: "Sign In on \(name)")
+            case .thisMac where flow.expectedAntigravityEmail != nil: return String(localized: "Sign In on This Mac")
+            default: break
+            }
+        }
+        return String(localized: "Sign In to \(provider.displayName)")
+    }
+
     private var message: String {
         if provider == .antigravity {
-            if case .remote(_, let name) = flow.antigravityTarget {
-                return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here. The sign-in is kept on \(name).")
+            if let email = flow.expectedAntigravityEmail {
+                switch flow.antigravityTarget {
+                case .remote(_, let name):
+                    return String(localized: "Sign in with \(email) in your browser, then paste the code or redirect URL here. It stays on \(name) and links automatically with your existing account.")
+                case .thisMac, nil:
+                    return String(localized: "Sign in with \(email) in your browser, then paste the code or redirect URL here. It stays on this Mac and links automatically with your existing account.")
+                }
             }
-            return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here.")
+            switch flow.antigravityTarget {
+            case .remote(_, let name):
+                return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here. The sign-in stays on \(name).")
+            case .thisMac:
+                return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here. The sign-in stays on this Mac.")
+            case nil:
+                return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here.")
+            }
         }
         let enterpriseDomain = flow.gitHubDomain?.saved
         return switch flow.prompt {

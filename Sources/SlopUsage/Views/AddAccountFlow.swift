@@ -61,6 +61,8 @@ final class AddAccountFlow {
     private(set) var isFinished = false
 
     let remoteAntigravityHost: (host: String, name: String)?
+    let antigravityTargetOptions: [AntigravityTargetOption]
+    let expectedAntigravityEmail: String?
     private let store: AccountStore
     private let openURL: @MainActor (URL) -> Void
     private let login: (ProviderKind, ProviderAuthMethod, String, GitHubDomain) -> any ProviderLogin
@@ -70,10 +72,13 @@ final class AddAccountFlow {
     private let fetch: MachineDirectory.Fetch
     private let accountSignedInAgain: Account?
     private let remoteSignedInAgain: (host: String, name: String, accountID: String)?
+    private let openedDirectTarget: Bool
     private var task: Task<Void, Never>?
     private var codeInput: AsyncStream<String>.Continuation?
 
     var isSigningInAgain: Bool { accountSignedInAgain != nil || remoteSignedInAgain != nil }
+    /// True when the sheet opened straight onto a specific account or machine rather than the provider list.
+    var isDirectEntry: Bool { isSigningInAgain || openedDirectTarget }
 
     init(
         store: AccountStore,
@@ -82,6 +87,9 @@ final class AddAccountFlow {
         connectHub: @escaping @MainActor (String, String) async throws -> Void = { _, _ in },
         replaceCredential: @escaping @MainActor (AccountCredential, String) async throws -> Void = { _, _ in },
         remoteAntigravityHost: (host: String, name: String)? = nil,
+        antigravityTargetOptions: [AntigravityTargetOption]? = nil,
+        initialAntigravityTarget: AntigravityTarget? = nil,
+        expectedAntigravityEmail: String? = nil,
         signingInAgainTo account: Account? = nil,
         signingInAgainRemote remote: (host: String, name: String, accountID: String)? = nil,
         onRemoteAntigravityFinished: @escaping @MainActor () async -> Void = {},
@@ -93,10 +101,40 @@ final class AddAccountFlow {
         self.connectHub = connectHub
         self.replaceCredential = replaceCredential
         self.remoteAntigravityHost = remoteAntigravityHost
+        self.expectedAntigravityEmail = expectedAntigravityEmail
         self.onRemoteAntigravityFinished = onRemoteAntigravityFinished
         self.fetch = fetch
         accountSignedInAgain = account
         remoteSignedInAgain = remote
+        openedDirectTarget = initialAntigravityTarget != nil
+
+        if let provided = antigravityTargetOptions {
+            self.antigravityTargetOptions = provided
+        } else {
+            var fallbackOptions: [AntigravityTargetOption] = []
+            if let remoteHost = remoteAntigravityHost {
+                fallbackOptions.append(AntigravityTargetOption(
+                    target: .remote(host: remoteHost.host, name: remoteHost.name),
+                    name: remoteHost.name,
+                    symbol: "server.rack",
+                    subtitle: String(localized: "Main machine · checks limits for all devices"),
+                    isMain: true
+                ))
+            }
+            #if os(macOS)
+            fallbackOptions.append(AntigravityTargetOption(
+                target: .thisMac,
+                name: String(localized: "This Mac"),
+                symbol: "laptopcomputer",
+                subtitle: remoteAntigravityHost != nil
+                    ? String(localized: "Local fallback if main machine is offline")
+                    : String(localized: "Checks limits on this Mac"),
+                isMain: false
+            ))
+            #endif
+            self.antigravityTargetOptions = fallbackOptions
+        }
+
         if let account {
             selection = .provider(account.kind)
             provider = account.kind
@@ -108,32 +146,28 @@ final class AddAccountFlow {
             provider = .antigravity
             method = .oauth
             antigravityTarget = .remote(host: remote.host, name: remote.name)
+        } else if let initialAntigravityTarget {
+            selection = .provider(.antigravity)
+            provider = .antigravity
+            method = .oauth
+            antigravityTarget = initialAntigravityTarget
         }
     }
 
     var availableChoices: [AddAccountChoice] {
         #if os(iOS)
-        AddAccountChoice.all(includeAntigravity: remoteAntigravityHost != nil)
+        AddAccountChoice.all(includeAntigravity: !antigravityTargetOptions.isEmpty)
         #else
         AddAccountChoice.all(includeAntigravity: true)
         #endif
     }
 
     var isChoosingAntigravityTarget: Bool {
-        #if os(macOS)
-        provider == .antigravity && method == .oauth && antigravityTarget == nil && remoteAntigravityHost != nil
-        #else
-        false
-        #endif
+        provider == .antigravity && method == .oauth && antigravityTarget == nil && antigravityTargetOptions.count > 1
     }
 
     var antigravityTargets: [AntigravityTarget] {
-        var targets: [AntigravityTarget] = []
-        if let remote = remoteAntigravityHost { targets.append(.remote(host: remote.host, name: remote.name)) }
-        #if os(macOS)
-        targets.append(.thisMac)
-        #endif
-        return targets
+        antigravityTargetOptions.map(\.target)
     }
 
     var canAddKey: Bool {
@@ -156,17 +190,15 @@ final class AddAccountFlow {
     func choose(_ method: ProviderAuthMethod) {
         self.method = method
         if provider == .antigravity {
-            #if os(iOS)
-            if let remote = remoteAntigravityHost {
-                antigravityTarget = .remote(host: remote.host, name: remote.name)
+            if antigravityTargetOptions.count == 1, let only = antigravityTargetOptions.first {
+                antigravityTarget = only.target
                 signIn()
-            }
-            #else
-            if remoteAntigravityHost == nil {
+            } else if antigravityTargetOptions.isEmpty {
+                #if os(macOS)
                 antigravityTarget = .thisMac
                 signIn()
+                #endif
             }
-            #endif
             return
         }
         if method == .oauth, !isEnteringDomain { signIn() }
@@ -221,7 +253,7 @@ final class AddAccountFlow {
 
     /// Starts once the sheet shows: creating a flow must not open a browser.
     func startSigningInAgain() {
-        guard isSigningInAgain, prompt == nil, !isWorking else { return }
+        guard isDirectEntry, prompt == nil, !isWorking else { return }
         guard !isEnteringDomain else {
             AppLog.error(LogTag.auth("copilot"), "the account's saved domain is not a GHE.com address; not signing in there")
             return fail(String(localized: GitHubDomain.invalidSavedMessage))
