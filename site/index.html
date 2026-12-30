@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Track AI coding limits and usage from the macOS menu bar, iPhone widgets, and your own machines. Local-first and open source.">
+  <title>SlopUsage — AI Coding Limits at a Glance</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    try {
+      const theme = localStorage.getItem('slopusage-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: light-dark(#f5f6ef, #131913);
+      --ink: light-dark(#1c291a, #edf2e8);
+      --muted: light-dark(#455440, #bac6b6);
+      --line: light-dark(#d5ddcc, #354331);
+      --surface: light-dark(#edf1e4, #1d281b);
+      --stage: light-dark(#e4ebd8, #202c1c);
+      --panel: light-dark(#fcfdf8, #172016);
+      --accent: light-dark(#365629, #d6e97c);
+      --action: light-dark(#263c21, #d6e97c);
+      --action-ink: light-dark(#fff, #202b17);
+      --shadow: light-dark(#25362226, #05080563);
+      --gutter: clamp(18px, 4vw, 52px);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; text-underline-offset: .2em; }
+    button { font: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+    img { display: block; width: 100%; height: auto; }
+    h1, h2, h3, p, figure { margin: 0; }
+    p { line-height: 1.55; }
+    h1, h2 { text-wrap: balance; }
+    .shell { width: min(100% - var(--gutter) * 2, 1200px); margin-inline: auto; }
+    .skip { position: absolute; z-index: 1; background: var(--panel); padding: 12px; }
+    .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+
+    header { border-bottom: 1px solid var(--line); }
+    .header-inner, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .header-inner { min-height: 74px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 19px; font-weight: 720; letter-spacing: -.025em; }
+    .brand img { width: 33px; height: 33px; }
+    .header-controls, nav, .actions { display: flex; align-items: center; gap: clamp(14px, 2.7vw, 34px); }
+    nav a { text-decoration: none; color: var(--muted); font-weight: 580; font-size: 15px; }
+    nav a:hover, .footer-inner a:hover { color: var(--accent); text-decoration: underline; }
+    .icon-button {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+    }
+    .icon-button:hover { border-color: var(--accent); }
+    .icon-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+
+    .hero { padding-block: clamp(48px, 7vw, 99px) clamp(53px, 8vw, 108px); }
+    .hero-heading { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); align-items: end; gap: 26px clamp(34px, 6vw, 100px); }
+    .hero h1 { font-size: clamp(46px, 6.7vw, 98px); line-height: .96; letter-spacing: -.061em; font-weight: 760; }
+    .hero-copy { padding-bottom: 3px; }
+    .hero-copy p { color: var(--muted); font-size: clamp(16px, 1.6vw, 20px); max-width: 32ch; }
+    .actions { flex-wrap: wrap; gap: 10px; margin-top: 21px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 47px; padding: 0 16px;
+      border: 1px solid var(--line); border-radius: 9px; text-decoration: none; font-size: 14px; font-weight: 660;
+      background: var(--panel); color: var(--ink);
+    }
+    .button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .button:hover { border-color: var(--accent); color: var(--accent); }
+    .button.primary { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+    .button.primary:hover { opacity: .86; }
+    .hero-art, .architecture { overflow: hidden; border: 1px solid var(--line); border-radius: clamp(15px, 2.5vw, 26px); }
+    .hero-art { margin-top: clamp(29px, 4vw, 51px); box-shadow: 0 18px 45px var(--shadow); }
+
+    section.band { border-top: 1px solid var(--line); padding-block: clamp(48px, 7.3vw, 100px); }
+    section.band.tinted { background: var(--surface); }
+    .section-heading { display: grid; grid-template-columns: 1fr minmax(0, .84fr); align-items: end; gap: 14px 40px; margin-bottom: clamp(22px, 3.8vw, 44px); }
+    .section-heading h2, .machine-copy h2 { font-size: clamp(33px, 4.7vw, 62px); font-weight: 740; line-height: 1; letter-spacing: -.058em; }
+    .section-heading p, .machine-copy p { font-size: clamp(16px, 1.7vw, 19px); color: var(--muted); max-width: 46ch; }
+    .text-link { font-weight: 640; color: var(--accent); }
+    .trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px 32px; margin: 27px 0 0; }
+    .trust div { border-top: 1px solid var(--line); padding-top: 16px; }
+    .trust dt { font-weight: 700; font-size: 17px; }
+    .trust dd { color: var(--muted); line-height: 1.5; margin: 5px 0 0; }
+    .diagram-guide { display: none; }
+    .privacy-link { margin-top: 19px; }
+
+    .tabs { display: flex; overflow-x: auto; gap: 5px; width: fit-content; max-width: 100%; padding: 5px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .tabs button { flex: 0 0 auto; border: 0; border-radius: 8px; background: transparent; padding: 11px 15px; color: var(--muted); white-space: nowrap; font-size: 14px; font-weight: 660; cursor: pointer; }
+    .tabs button:hover, .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); }
+    .tabs button[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--line); }
+    .tabs button:focus-visible { outline-offset: -2px; }
+    .gallery-panel { border: 1px solid var(--line); border-radius: 22px; background: var(--panel); overflow: clip; }
+    .gallery-panel + .gallery-panel { margin-top: 18px; }
+    .caption { padding: clamp(18px, 3vw, 34px); }
+    .caption h3 { font-size: 23px; letter-spacing: -.03em; }
+    .caption p { margin-top: 3px; color: var(--muted); }
+    .device-pair {
+      display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; justify-items: center; gap: clamp(14px, 4vw, 65px);
+      padding: clamp(17px, 4vw, 46px); background: radial-gradient(ellipse at 48% 38%, var(--stage), var(--surface) 77%);
+    }
+    .device-pair figure { width: min(100%, 370px); }
+    .device-pair figure.phone { width: min(100%, 275px); }
+    .device-pair figcaption { margin-top: 11px; color: var(--muted); text-align: center; font-size: 14px; font-weight: 640; }
+    .screen { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 24px var(--shadow); }
+    .screen.mac-priority { aspect-ratio: 880 / 1040; }
+    .screen.mac-all { aspect-ratio: 880 / 1530; }
+    .wrapped { background: var(--stage); padding: clamp(14px, 3vw, 35px); }
+    .wrapped img { max-width: 930px; margin-inline: auto; border-radius: 12px; }
+    .widget-note { margin-top: 20px; max-width: 73ch; color: var(--muted); }
+
+    .machine-layout { display: grid; grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); gap: clamp(24px, 6vw, 80px); align-items: center; }
+    .machine-copy p { margin-top: 16px; }
+    .installer { min-width: 0; padding: clamp(14px, 2vw, 22px); border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    .installer + .installer { margin-top: 12px; }
+    .installer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .installer h3 { font-size: 16px; }
+    .copy { border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--surface); cursor: pointer; padding: 7px 12px; min-width: 78px; min-height: 36px; font-size: 14px; font-weight: 650; }
+    .copy:hover { border-color: var(--accent); }
+    pre { overflow-x: auto; margin: 0; background: var(--surface); padding: 13px 10px; border-radius: 7px; }
+    code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .copy-status { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .copy-status:empty { margin: 0; }
+
+    .providers { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; }
+    .providers a { min-height: 44px; display: grid; place-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 24px; background: var(--panel); text-decoration: none; text-align: center; font-size: 14px; font-weight: 640; }
+    .providers a:hover { background: var(--surface); border-color: var(--accent); color: var(--accent); }
+
+    footer { border-top: 1px solid var(--line); }
+    .footer-inner { padding-block: 27px; flex-wrap: wrap; }
+    .footer-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 23px; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 570; }
+
+    @media (max-width: 850px) {
+      .providers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .hero-heading { grid-template-columns: minmax(0, 1fr); }
+      .hero h1 { max-width: 13ch; }
+      .hero-copy p { max-width: 41ch; }
+      .machine-layout { grid-template-columns: minmax(0, 1fr); }
+      .architecture { overflow-x: auto; }
+      .architecture picture { display: block; min-width: 760px; }
+      .diagram-guide { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+    }
+    @media (max-width: 600px) {
+      .header-inner { min-height: 63px; }
+      .header-controls nav { display: none; }
+      .section-heading, .trust { grid-template-columns: 1fr; }
+      .tabs { display: grid; grid-template-columns: .95fr 1.1fr .75fr 1.2fr 1fr; gap: 3px; width: 100%; }
+      .tabs button { padding-inline: 2px; font-size: clamp(11px, 3.3vw, 14px); white-space: normal; }
+      .device-pair { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 18px; }
+      .device-pair figure { max-width: 330px; }
+      .device-pair figcaption { margin-top: 8px; }
+      .providers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to Content</a>
+  <header>
+    <div class="shell header-inner">
+      <a class="brand" href="./"><img src="favicon.svg" width="33" height="33" alt="">SlopUsage</a>
+      <div class="header-controls">
+        <nav aria-label="Main navigation">
+          <a href="#privacy">Privacy</a>
+          <a href="#gallery">Gallery</a>
+          <a href="#machines">Machines</a>
+        </nav>
+        <button class="icon-button" id="theme" type="button" aria-label="Switch Color Theme" hidden>
+          <svg id="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+          <svg id="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.1A8.8 8.8 0 0 1 8.9 3.5a8.8 8.8 0 1 0 11.6 11.6Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero shell" aria-labelledby="headline">
+      <div class="hero-heading">
+        <h1 id="headline">AI Coding Limits at a Glance</h1>
+        <div class="hero-copy">
+          <p>See what’s running low, when limits reset, and how much you’ve used across your Mac, iPhone, and other machines.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/zulelabs/slopusage/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download for Mac</a>
+            <a class="button" href="https://github.com/zulelabs/slopusage">View on GitHub</a>
+          </div>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <picture>
+          <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/hero-showcase-dark.jpg">
+          <img src="assets/hero-showcase-light.jpg" width="1600" height="920" fetchpriority="high" alt="SlopUsage’s Priority, All Usage and Stats views on macOS and iPhone.">
+        </picture>
+      </figure>
+    </section>
+
+    <section class="band tinted" id="privacy" aria-labelledby="privacy-title">
+      <div class="shell">
+        <div class="section-heading">
+          <h2 id="privacy-title">Privacy First</h2>
+          <p>SlopUsage checks limits directly with your providers. When you enable device sharing, usage totals travel over your private Tailscale network.</p>
+        </div>
+        <figure class="architecture" tabindex="0" aria-label="Privacy architecture diagram">
+          <picture>
+            <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/privacy-architecture-dark.png">
+            <img src="assets/privacy-architecture-light.png" width="1600" height="760" loading="lazy" alt="Mac, iPhone, Linux and Windows share usage over an end-to-end encrypted private tailnet. Devices keep credentials locally, scan logs on-device and check limits over direct HTTPS connections to providers.">
+          </picture>
+        </figure>
+        <p class="diagram-guide">Scroll across to explore the full diagram.</p>
+        <dl class="trust">
+          <div><dt>No SlopUsage Cloud or Telemetry</dt><dd>Your devices share usage directly. The app sends no analytics or crash reports.</dd></div>
+          <div><dt>No Credential Scraping</dt><dd>You add each account. SlopUsage keeps its credentials in Keychain or private files.</dd></div>
+          <div><dt>On-Device Log Scanning</dt><dd>SlopUsage keeps prompts, replies, file names, and projects on the machine that recorded them.</dd></div>
+        </dl>
+        <p class="privacy-link"><a class="text-link" href="https://github.com/zulelabs/slopusage/blob/main/docs/privacy.md">Read the Privacy Docs</a></p>
+      </div>
+    </section>
+
+    <section class="band" id="gallery" aria-labelledby="gallery-title">
+      <div class="shell">
+        <div class="section-heading">
+          <h2 id="gallery-title">From Menu Bar to Lock Screen</h2>
+          <p>Open the macOS dashboard from any app. On iPhone, see Limits or Stats on your Home Screen, and your most urgent limits on the Lock Screen.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="SlopUsage views" hidden>
+          <button type="button" role="tab" id="priority-tab" aria-controls="priority-panel">Priority</button>
+          <button type="button" role="tab" id="usage-tab" aria-controls="usage-panel">All Usage</button>
+          <button type="button" role="tab" id="stats-tab" aria-controls="stats-panel">Stats</button>
+          <button type="button" role="tab" id="machines-tab" aria-controls="machines-panel">Machines</button>
+          <button type="button" role="tab" id="wrapped-tab" aria-controls="wrapped-panel">Wrapped</button>
+        </div>
+        <article class="gallery-panel" id="priority-panel" aria-labelledby="priority-title">
+          <div class="caption"><h3 id="priority-title">Priority</h3><p>See limits running low and what you can use before they reset.</p></div>
+          <div class="device-pair">
+            <figure>
+              <picture class="screen mac-priority">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/priority-dark.jpg">
+                <img src="assets/priority-light.jpg" width="880" height="1720" loading="lazy" alt="Priority shows limits running low, upcoming resets, and exhausted limits on the Mac.">
+              </picture>
+              <figcaption>macOS</figcaption>
+            </figure>
+            <figure class="phone">
+              <picture class="screen">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/ios-priority-dark.jpg">
+                <img src="assets/ios-priority-light.jpg" width="600" height="1320" loading="lazy" alt="Priority shows the most urgent account limits on iPhone.">
+              </picture>
+              <figcaption>iPhone</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="gallery-panel" id="usage-panel" aria-labelledby="usage-title">
+          <div class="caption"><h3 id="usage-title">All Usage</h3><p>Check remaining usage, reset times, and balances for every account.</p></div>
+          <div class="device-pair">
+            <figure>
+              <picture class="screen mac-all">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/all-usage-dark.jpg">
+                <img src="assets/all-usage-light.jpg" width="880" height="1720" loading="lazy" alt="All Usage shows account limits and daily usage for Claude, ChatGPT and Grok Build on the Mac.">
+              </picture>
+              <figcaption>macOS</figcaption>
+            </figure>
+            <figure class="phone">
+              <picture class="screen">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/ios-all-usage-dark.jpg">
+                <img src="assets/ios-all-usage-light.jpg" width="600" height="1320" loading="lazy" alt="All Usage shows daily and weekly account allowances and extra usage on iPhone.">
+              </picture>
+              <figcaption>iPhone</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="gallery-panel" id="stats-panel" aria-labelledby="stats-title">
+          <div class="caption"><h3 id="stats-title">Stats</h3><p>Explore tokens, spend, coding streaks, and daily activity on one machine or across them all.</p></div>
+          <div class="device-pair">
+            <figure>
+              <picture class="screen">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.jpg">
+                <img src="assets/stats-light.jpg" width="880" height="1720" loading="lazy" alt="Stats shows spend, streaks, peak days and a daily activity heatmap on the Mac.">
+              </picture>
+              <figcaption>macOS</figcaption>
+            </figure>
+            <figure class="phone">
+              <picture class="screen">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/ios-stats-dark.jpg">
+                <img src="assets/ios-stats-light.jpg" width="600" height="1320" loading="lazy" alt="Stats shows API spend, a token breakdown, streaks and a heatmap on iPhone.">
+              </picture>
+              <figcaption>iPhone</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="gallery-panel" id="machines-panel" aria-labelledby="machines-title">
+          <div class="caption"><h3 id="machines-title">Machines</h3><p>See connected devices and choose an always-on machine to check limits for the rest.</p></div>
+          <div class="device-pair">
+            <figure>
+              <picture class="screen">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/machines-dark.jpg">
+                <img src="assets/machines-light.jpg" width="880" height="1360" loading="lazy" alt="Machines settings shows sharing controls and a list of connected devices on the Mac.">
+              </picture>
+              <figcaption>macOS</figcaption>
+            </figure>
+            <figure class="phone">
+              <picture class="screen">
+                <source data-dark media="(prefers-color-scheme: dark)" srcset="assets/ios-machines-dark.jpg">
+                <img src="assets/ios-machines-light.jpg" width="600" height="1320" loading="lazy" alt="Machines shows the iPhone, a build server and a MacBook Pro connected.">
+              </picture>
+              <figcaption>iPhone</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="gallery-panel" id="wrapped-panel" aria-labelledby="wrapped-title">
+          <div class="caption"><h3 id="wrapped-title">Wrapped</h3><p>Look back on your year of AI coding and share a card with your highlights.</p></div>
+          <figure class="wrapped"><img src="assets/wrapped.webp" width="1940" height="1248" loading="lazy" alt="Wrapped shows monthly tokens, providers used, busiest coding hour and a shareable year-end card."></figure>
+        </article>
+        <p class="widget-note"><a class="text-link" href="https://github.com/zulelabs/slopusage/blob/main/docs/iphone.md#build-it">Build the iPhone App</a> from source to use the app and widgets on iOS 26 or later.</p>
+      </div>
+    </section>
+
+    <section class="band tinted" id="machines" aria-labelledby="machines-title">
+      <div class="shell machine-layout">
+        <div class="machine-copy">
+          <h2 id="machines-title">All Your Machines</h2>
+          <p>Sign each device into the same Tailscale account. On your Mac, turn on Share Between Machines, then run the installer on each Linux or Windows machine.</p>
+          <p><a class="text-link" href="https://github.com/zulelabs/slopusage/blob/main/docs/machines.md">Read the Tailscale Setup Guide</a></p>
+        </div>
+        <div>
+          <div class="installer">
+            <div class="installer-head"><h3>Linux</h3><button class="copy" type="button" data-copy="linux" aria-label="Copy Linux Install Command" hidden>Copy</button></div>
+            <pre tabindex="0" aria-label="Linux install command"><code id="linux">curl -fsSL https://zulelabs.github.io/slopusage/install.sh | sh</code></pre>
+          </div>
+          <div class="installer">
+            <div class="installer-head"><h3>Windows PowerShell</h3><button class="copy" type="button" data-copy="windows" aria-label="Copy Windows Install Command" hidden>Copy</button></div>
+            <pre tabindex="0" aria-label="Windows install command"><code id="windows">irm https://zulelabs.github.io/slopusage/install.ps1 | iex</code></pre>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="providers" aria-labelledby="providers-title">
+      <div class="shell">
+        <div class="section-heading">
+          <h2 id="providers-title">16 Supported Providers</h2>
+          <p>See what each provider reports, from session limits and reset times to credit balances and spend.</p>
+        </div>
+        <ul class="providers">
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#claude">Claude</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#chatgpt">ChatGPT</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#grok-build">Grok Build</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#amp">Amp</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#antigravity">Antigravity</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#capy">Capy</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#copilot">Copilot</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#devin">Devin</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#grok">Grok</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#muse-code">Muse Code</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#ollama">Ollama</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#opencode">OpenCode</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#openrouter">OpenRouter</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#vercel">Vercel</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/providers.md#zai">Z.ai</a></li>
+          <li><a href="https://github.com/zulelabs/slopusage/blob/main/docs/cliproxyapi.md">CLIProxyAPI</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <a class="brand" href="./"><img src="favicon.svg" width="33" height="33" alt="">SlopUsage</a>
+      <div class="footer-links">
+        <a href="https://github.com/zulelabs/slopusage">GitHub</a>
+        <a href="https://github.com/zulelabs/slopusage/releases/latest">Releases</a>
+        <a href="https://github.com/zulelabs/slopusage/blob/main/docs/privacy.md">Privacy Docs</a>
+        <a href="https://github.com/zulelabs/slopusage/blob/main/LICENSE">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    const themeButton = document.querySelector('#theme');
+    const darkSources = Array.from(document.querySelectorAll('source[data-dark]'));
+    function updateTheme() {
+      const override = root.dataset.theme;
+      const isDark = override ? override === 'dark' : systemTheme.matches;
+      const sourceMedia = override ? (isDark ? 'all' : 'not all') : systemTheme.media;
+      darkSources.forEach(source => { source.media = sourceMedia; });
+      themeButton.querySelector('#sun').toggleAttribute('hidden', !isDark);
+      themeButton.querySelector('#moon').toggleAttribute('hidden', isDark);
+      themeButton.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+    }
+    systemTheme.addEventListener('change', updateTheme);
+    themeButton.addEventListener('click', () => {
+      const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
+      root.dataset.theme = isDark ? 'light' : 'dark';
+      try { localStorage.setItem('slopusage-theme', root.dataset.theme); } catch {}
+      updateTheme();
+    });
+    updateTheme();
+    themeButton.hidden = false;
+
+    const tablist = document.querySelector('[role="tablist"]');
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+    function selectTab(selected) {
+      tabs.forEach((tab, index) => {
+        const active = selected === index;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        panels[index].hidden = !active;
+      });
+    }
+    panels.forEach((panel, index) => {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tabs[index].id);
+      panel.tabIndex = 0;
+    });
+    tablist.addEventListener('click', event => {
+      const index = tabs.indexOf(event.target);
+      if (index >= 0) selectTab(index);
+    });
+    tablist.addEventListener('keydown', event => {
+      const current = tabs.indexOf(event.target);
+      const next = {
+        ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+        ArrowRight: (current + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (current < 0 || next === undefined) return;
+      event.preventDefault();
+      selectTab(next);
+      tabs[next].focus();
+    });
+    selectTab(0);
+    tablist.hidden = false;
+
+    const copyStatus = document.querySelector('.copy-status');
+    document.querySelectorAll('[data-copy]').forEach(button => {
+      button.hidden = false;
+      button.addEventListener('click', async () => {
+        const command = document.getElementById(button.dataset.copy);
+        const platform = button.dataset.copy === 'linux' ? 'Linux' : 'Windows';
+        try {
+          await navigator.clipboard.writeText(command.textContent);
+          copyStatus.textContent = `${platform} install command copied.`;
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(command);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          copyStatus.textContent = `The ${platform} command is selected and ready to copy.`;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
