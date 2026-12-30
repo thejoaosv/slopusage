@@ -6,6 +6,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       tool_version:
@@ -14,6 +15,11 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # The checks build the package in three configurations (debug, debug with the development sample
 # data, release). They run one after another in a single job, because GitHub is often short of Mac
@@ -30,8 +36,162 @@ permissions:
 # SDK, and a stock macos-15 runner ships Swift 6.1 without the macOS 26 SDK, so it cannot build this
 # package. Runtime verification on Sequoia is a manual smoke pass.
 jobs:
+  # Decides whether this run should spend macOS / Linux / Windows runner time.
+  # - Draft PRs and external PRs stay gated until marked ready (for maintainers) or approved with the `run-ci` label.
+  # - Docs-only changes skip all builds; UI-only changes skip the Linux and Windows tool build.
+  gate:
+    name: Plan CI
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 5
+    outputs:
+      gated: ${{ steps.plan.outputs.gated }}
+      run_mac: ${{ steps.plan.outputs.run_mac }}
+      run_tool: ${{ steps.plan.outputs.run_tool }}
+    steps:
+      - name: Decide which checks to run
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_ASSOC: ${{ github.event.pull_request.author_association }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          run_all() {
+            echo "gated=false" >> "$GITHUB_OUTPUT"
+            echo "run_mac=true" >> "$GITHUB_OUTPUT"
+            echo "run_tool=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            run_all
+          fi
+
+          files=""
+          if [ "$EVENT" = "pull_request" ]; then
+            # Fetch live PR state so re-running after adding `run-ci` or marking ready picks up changes.
+            pr_json="$(mktemp)"
+            if gh api "repos/$REPO/pulls/$PR_NUMBER" > "$pr_json" 2>/dev/null; then
+              PR_DRAFT="$(jq -r '.draft' "$pr_json")"
+              PR_ASSOC="$(jq -r '.author_association' "$pr_json")"
+              PR_LABELS="$(jq -r '[.labels[].name] | join(",")' "$pr_json")"
+              changed_files="$(jq -r '.changed_files' "$pr_json")"
+            else
+              changed_files=""
+            fi
+            rm -f "$pr_json"
+
+            has_label() { [[ ",$PR_LABELS," == *",$1,"* ]]; }
+            trusted=false
+            case "$PR_ASSOC" in OWNER|MEMBER|COLLABORATOR) trusted=true ;; esac
+
+            if [ "$PR_DRAFT" = "true" ] && ! has_label "run-ci"; then
+              echo "Skipping CI for draft PR #$PR_NUMBER (mark ready for review, or add the 'run-ci' label and re-run)."
+              echo "gated=true" >> "$GITHUB_OUTPUT"
+              echo "run_mac=false" >> "$GITHUB_OUTPUT"
+              echo "run_tool=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            if [ "$trusted" != "true" ] && ! has_label "run-ci" && ! has_label "approved"; then
+              echo "Skipping CI for external PR #$PR_NUMBER (add 'run-ci' or 'approved' label and re-run)."
+              echo "gated=true" >> "$GITHUB_OUTPUT"
+              echo "run_mac=false" >> "$GITHUB_OUTPUT"
+              echo "run_tool=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            # GitHub's PR files endpoint caps at 3,000 files; fail safe when unavailable or truncated.
+            if [ -z "$changed_files" ] || [ "$changed_files" -eq 0 ] || [ "$changed_files" -ge 3000 ]; then
+              echo "PR file list may be incomplete (changed_files=${changed_files:-unknown}); running all checks."
+              run_all
+            fi
+
+            raw_files="$(mktemp)"
+            if ! gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$raw_files"; then
+              rm -f "$raw_files"
+              echo "Failed to fetch PR files; running all checks."
+              run_all
+            fi
+            fetched_count="$(wc -l < "$raw_files" | tr -d ' ')"
+            if [ "$fetched_count" -ne "$changed_files" ]; then
+              rm -f "$raw_files"
+              echo "Fetched $fetched_count files but PR reports $changed_files; running all checks."
+              run_all
+            fi
+            files="$(tr '\t' '\n' < "$raw_files" | sed '/^$/d')"
+            rm -f "$raw_files"
+          else
+            if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              run_all
+            fi
+            compare_json="$(mktemp)"
+            if ! gh api "repos/$REPO/compare/$BEFORE_SHA...$HEAD_SHA" > "$compare_json"; then
+              rm -f "$compare_json"
+              echo "Failed to fetch push compare; running all checks."
+              run_all
+            fi
+            compare_count="$(jq -r '.files | length' "$compare_json" 2>/dev/null || echo 0)"
+            # GitHub's compare API caps files at 300; fail safe when empty or at the cap.
+            if [ "$compare_count" -eq 0 ] || [ "$compare_count" -ge 300 ]; then
+              rm -f "$compare_json"
+              echo "Compare file list may be truncated ($compare_count files); running all checks."
+              run_all
+            fi
+            files="$(jq -r '.files[] | .filename, (.previous_filename // empty)' "$compare_json")"
+            rm -f "$compare_json"
+          fi
+
+          if [ -z "$files" ]; then
+            run_all
+          fi
+
+          run_mac=false
+          run_tool=false
+          while IFS= read -r path; do
+            [ -z "$path" ] && continue
+            case "$path" in
+              *.md|docs/*|.agents/*|LICENSE*|.github/ISSUE_TEMPLATE/*|.github/CODEOWNERS|.github/dependabot.yml|.github/labeler.yml|.github/workflows/stale.yml|.github/workflows/labeler.yml|.github/workflows/pr-policy.yml|.github/workflows/retry.yml|.github/workflows/deploy-pages.yml)
+                continue
+                ;;
+              assets/AppIcon.*)
+                run_mac=true
+                continue
+                ;;
+              assets/*)
+                continue
+                ;;
+              Sources/SlopUsageTool/*|script/build_tool.*|script/install.*|.github/workflows/tool.yml)
+                run_tool=true
+                continue
+                ;;
+              Package.swift|Package.resolved|Sources/SlopUsage/Stats/Core/*|Sources/SlopUsage/Stats/PersistedProviderHistoryStore.swift|Sources/SlopUsage/Providers/*|Sources/SlopUsage/Models/*|Sources/SlopUsage/Phone/SharedAccounts.swift|Sources/SlopUsage/Phone/SharedLimits.swift|Sources/SlopUsage/Services/*|Sources/SlopUsage/Sharing/*|Sources/SlopUsage/Stores/*|Sources/SlopUsage/Support/*|Sources/SlopUsage/Views/DashboardFamilies.swift|Tests/SlopUsageTests/StatsCore/*|Tests/SlopUsageTests/TestDoubles.swift|Tests/SlopUsageTests/AmpProviderTests.swift|Tests/SlopUsageTests/AntigravityCLITests.swift|Tests/SlopUsageTests/AntigravityUsageMapperTests.swift|Tests/SlopUsageTests/CapyUsageClientTests.swift|Tests/SlopUsageTests/ClaudeFixtures.swift|Tests/SlopUsageTests/ClaudePlanTests.swift|Tests/SlopUsageTests/CodexUsageClientAndMapperTests.swift|Tests/SlopUsageTests/CodexUsageHistoryTests.swift|Tests/SlopUsageTests/CodexWindowClassificationTests.swift|Tests/SlopUsageTests/CopilotUsageMapperTests.swift|Tests/SlopUsageTests/CursorFixtures.swift|Tests/SlopUsageTests/CursorTeamPoolTests.swift|Tests/SlopUsageTests/CursorUsageHistoryTests.swift|Tests/SlopUsageTests/DevinUsageMapperTests.swift|Tests/SlopUsageTests/GrokUsageMapperTests.swift|Tests/SlopUsageTests/MuseProviderTests.swift|Tests/SlopUsageTests/OAuthRefreshPersistenceTests.swift|Tests/SlopUsageTests/OllamaUsageHistoryTests.swift|Tests/SlopUsageTests/OpenCodeUsageMapperTests.swift|Tests/SlopUsageTests/ProviderParseTests.swift|Tests/SlopUsageTests/SecondaryReadCadenceTests.swift|Tests/SlopUsageTests/SignInSharingTests.swift|Tests/SlopUsageTests/UnauthorizedUsageReadTests.swift|Tests/SlopUsageTests/UsageHistoryTests.swift|Tests/SlopUsageTests/ZAIUsageMapperTests.swift|.github/workflows/ci.yml)
+                run_mac=true
+                run_tool=true
+                continue
+                ;;
+              *)
+                run_mac=true
+                ;;
+            esac
+          done <<< "$files"
+
+          echo "Plan: run_mac=$run_mac run_tool=$run_tool"
+          echo "gated=false" >> "$GITHUB_OUTPUT"
+          echo "run_mac=$run_mac" >> "$GITHUB_OUTPUT"
+          echo "run_tool=$run_tool" >> "$GITHUB_OUTPUT"
+
   test:
     name: Build and Run Tests
+    needs: [gate]
+    if: needs.gate.outputs.run_mac == 'true'
     runs-on: blacksmith-6vcpu-macos-26
     timeout-minutes: 30
     env:
@@ -103,24 +263,45 @@ jobs:
 
   tool:
     name: Linux and Windows Tool
+    needs: [gate]
+    if: needs.gate.outputs.run_tool == 'true'
     uses: ./.github/workflows/tool.yml
     with:
       version: ${{ inputs.tool_version || 'dev' }}
 
-  # Branch protection requires the "Build and Test" check, so this job keeps that name and passes only
-  # when every check above passed.
+  # Branch protection requires the "Build and Test" check. Always run it so gated PRs explicitly fail
+  # instead of being skipped (GitHub treats skipped required checks as passing).
   check:
     name: Build and Test
     if: always()
-    needs: [test, tool]
+    needs: [gate, test, tool]
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 5
     steps:
-      - name: Require every check to pass
+      - name: Require every scheduled check to pass
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          GATE_RESULT: ${{ needs.gate.result }}
+          GATED: ${{ needs.gate.outputs.gated }}
+          RUN_MAC: ${{ needs.gate.outputs.run_mac }}
+          RUN_TOOL: ${{ needs.gate.outputs.run_tool }}
+          TEST_RESULT: ${{ needs.test.result }}
+          TOOL_RESULT: ${{ needs.tool.result }}
         run: |
-          echo "Results: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || { echo "A required check did not pass ($result)." >&2; exit 1; }
-          done
+          set -euo pipefail
+          echo "gate=$GATE_RESULT gated=$GATED run_mac=$RUN_MAC test=$TEST_RESULT run_tool=$RUN_TOOL tool=$TOOL_RESULT"
+          if [ "$GATE_RESULT" != "success" ]; then
+            echo "Plan CI did not succeed ($GATE_RESULT)." >&2
+            exit 1
+          fi
+          if [ "$GATED" = "true" ]; then
+            echo "CI is gated for this PR (mark ready for review, or add the 'run-ci' label and re-run)." >&2
+            exit 1
+          fi
+          if [ "$RUN_MAC" = "true" ] && [ "$TEST_RESULT" != "success" ]; then
+            echo "Build and Run Tests did not pass ($TEST_RESULT)." >&2
+            exit 1
+          fi
+          if [ "$RUN_TOOL" = "true" ] && [ "$TOOL_RESULT" != "success" ]; then
+            echo "Linux and Windows Tool did not pass ($TOOL_RESULT)." >&2
+            exit 1
+          fi
