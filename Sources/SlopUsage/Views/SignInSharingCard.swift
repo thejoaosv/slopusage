@@ -12,7 +12,7 @@ struct SignInSharingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(spacing: 0) {
-                Toggle(isOn: Binding(get: { signIns.state != .off }, set: turn)) {
+                Toggle(isOn: Binding(get: { signIns.state != .off }, set: { turn(on: $0) })) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Share Sign-Ins")
                         if let status {

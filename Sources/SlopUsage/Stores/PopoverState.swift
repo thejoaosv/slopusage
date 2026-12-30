@@ -105,6 +105,8 @@ final class PopoverState {
     var wrappedYear: Int?
     /// Whether the iPhone shows the page that links it to a Mac.
     var isConnecting = false
+    /// The link in a code the iPhone scanned, to confirm before anything connects.
+    var scannedLink: String?
 
     let shareNotice = TransientNotice(timeout: .seconds(2.5))
 
