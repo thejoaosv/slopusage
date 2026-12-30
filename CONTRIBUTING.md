@@ -41,7 +41,7 @@ By submitting a pull request, you agree that your contribution is licensed under
 
 Follow [docs/adding-a-provider.md](docs/adding-a-provider.md).
 
-You can also [open an issue](https://github.com/thejoaosv/slopusage/issues/new?template=new_provider.yml) to request a provider without building it yourself.
+You can also [open an issue](https://github.com/zulelabs/slopusage/issues/new?template=new_provider.yml) to request a provider without building it yourself.
 
 ### Fix a bug
 
@@ -51,7 +51,7 @@ You can also [open an issue](https://github.com/thejoaosv/slopusage/issues/new?t
 
 ### Request a feature
 
-[Open an issue](https://github.com/thejoaosv/slopusage/issues/new?template=feature_request.yml) and make your case.
+[Open an issue](https://github.com/zulelabs/slopusage/issues/new?template=feature_request.yml) and make your case.
 
 ## What Gets Accepted
 
@@ -82,4 +82,4 @@ Release tags (`v*`) are owner-managed and can only be created by [@thejoaosv](ht
 
 ## Questions?
 
-Open a [bug report](https://github.com/thejoaosv/slopusage/issues/new?template=bug_report.yml) or [feature request](https://github.com/thejoaosv/slopusage/issues/new?template=feature_request.yml) using the issue templates.
+Open a [bug report](https://github.com/zulelabs/slopusage/issues/new?template=bug_report.yml) or [feature request](https://github.com/zulelabs/slopusage/issues/new?template=feature_request.yml) using the issue templates.

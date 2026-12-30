@@ -29,7 +29,7 @@ enum AboutPanel {
         lines += AttributedString("\n")
         lines += AttributedString(localized: "Based on [OpenUsage](https://github.com/robinebers/openusage) by Robin Ebers")
         lines += AttributedString("\n\n")
-        lines += AttributedString(localized: "Open source on [GitHub](https://github.com/thejoaosv/slopusage)")
+        lines += AttributedString(localized: "Open source on [GitHub](https://github.com/zulelabs/slopusage)")
         let credits = NSMutableAttributedString(lines)
         credits.addAttributes(base, range: NSRange(location: 0, length: credits.length))
         return credits

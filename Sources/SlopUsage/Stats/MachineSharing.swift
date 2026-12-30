@@ -179,16 +179,16 @@ extension Machine {
     /// The command that sets this machine up, for the systems that have one.
     var installCommand: String? {
         switch os {
-        case "linux": "curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh"
-        case "windows": "irm https://thejoaosv.github.io/slopusage/install.ps1 | iex"
+        case "linux": "curl -fsSL https://zulelabs.github.io/slopusage/install.sh | sh"
+        case "windows": "irm https://zulelabs.github.io/slopusage/install.ps1 | iex"
         default: nil
         }
     }
 
     var uninstallCommand: String? {
         switch os {
-        case "linux": "curl -fsSL https://thejoaosv.github.io/slopusage/install.sh | sh -s -- --uninstall"
-        case "windows": "& ([scriptblock]::Create((irm https://thejoaosv.github.io/slopusage/install.ps1))) -Uninstall"
+        case "linux": "curl -fsSL https://zulelabs.github.io/slopusage/install.sh | sh -s -- --uninstall"
+        case "windows": "& ([scriptblock]::Create((irm https://zulelabs.github.io/slopusage/install.ps1))) -Uninstall"
         default: nil
         }
     }

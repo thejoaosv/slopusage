@@ -193,7 +193,7 @@ struct PopoverFooter: View {
 
             Divider()
 
-            Link(destination: URL(string: "https://github.com/thejoaosv/slopusage/issues/new/choose")!) {
+            Link(destination: URL(string: "https://github.com/zulelabs/slopusage/issues/new/choose")!) {
                 Label("Report an Issue…", systemImage: "ladybug")
             }
 

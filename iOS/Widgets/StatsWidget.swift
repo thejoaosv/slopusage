@@ -55,7 +55,7 @@ struct StatsWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "stats", intent: StatsIntent.self, provider: StatsProviderTimeline()) { entry in
             StatsWidgetView(entry: entry)
-                .containerBackground(Theme.cardFill, for: .widget)
+                .containerBackground(for: .widget) { Theme.appBackground }
                 .widgetURL(URL(string: "slopusage://stats"))
         }
         .configurationDisplayName("Stats")

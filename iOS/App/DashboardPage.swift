@@ -26,7 +26,7 @@ struct DashboardPage: View {
                 .frame(maxWidth: Self.maxWidth)
                 .frame(maxWidth: .infinity)
             }
-            .background(Theme.panelBody)
+            .background { Theme.appBackground }
             .refreshable { await container.refreshNow() }
             .navigationTitle(tab.label)
             .navigationSubtitle(subtitle)

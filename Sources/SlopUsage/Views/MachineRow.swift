@@ -36,7 +36,6 @@ struct MachineRow: View {
     let updates: MachineUpdates
     var isMain = false
     var canChooseMain = false
-    var antigravityCount = 0
     var onToggleMain: (() -> Void)? = nil
     var onAddAntigravity: (() -> Void)? = nil
     let showStats: (StatsScope) -> Void
@@ -85,9 +84,6 @@ struct MachineRow: View {
         var parts = [machine.stateLabel]
         if [.ready, .counting, .incompatible].contains(machine.state) {
             parts.append(machine.version ?? String(localized: "0.11 or older"))
-        }
-        if antigravityCount > 0 {
-            parts.append(String(localized: "\(antigravityCount) Antigravity"))
         }
         if isLeftOut { parts.append(String(localized: "Not in Stats")) }
         return parts.joined(separator: " · ")

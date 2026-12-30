@@ -38,7 +38,7 @@ Collect commits since the **previous release in the same channel** and categoriz
 Author attribution (required on every entry):
 
 - With a PR number `(#123)`: `gh pr view 123 --json author -q '.author.login'`.
-- Without a PR number: `gh api /repos/thejoaosv/slopusage/commits/{full_hash} -q '.author.login'`.
+- Without a PR number: `gh api /repos/zulelabs/slopusage/commits/{full_hash} -q '.author.login'`.
 - If the API returns null, fall back to the git author name.
 
 Output the changelog in a code block (template below) for review.
@@ -101,9 +101,9 @@ Require `isDraft=false`, `isPrerelease=true` for beta or `false` for stable, a `
 ```sh
 tag="v{version}"
 if [ "$(gh release view "$tag" --json isDraft --jq '.isDraft')" = "false" ]; then
-  gh api repos/thejoaosv/slopusage/releases --paginate \
+  gh api repos/zulelabs/slopusage/releases --paginate \
     --jq '.[] | select(.draft and .tag_name=="'"$tag"'") | .id' \
-    | xargs -I{} gh api -X DELETE repos/thejoaosv/slopusage/releases/{}
+    | xargs -I{} gh api -X DELETE repos/zulelabs/slopusage/releases/{}
 else
   echo "No published release for $tag yet - publish it first; do NOT delete the draft."
 fi
@@ -124,10 +124,10 @@ Only include category sections that have entries.
 ## v{version}
 
 ### New Features
-- {message} ([#{pr}](https://github.com/thejoaosv/slopusage/pull/{pr})) by @{author}
+- {message} ([#{pr}](https://github.com/zulelabs/slopusage/pull/{pr})) by @{author}
 
 ### Bug Fixes
-- {message} ([#{pr}](https://github.com/thejoaosv/slopusage/pull/{pr})) by @{author}
+- {message} ([#{pr}](https://github.com/zulelabs/slopusage/pull/{pr})) by @{author}
 
 ### Refactor
 - {message} by @{author}
@@ -138,9 +138,9 @@ Only include category sections that have entries.
 ---
 
 ### Changelog
-**Full Changelog**: [{prev_tag}...v{version}](https://github.com/thejoaosv/slopusage/compare/{prev_tag}...v{version})
+**Full Changelog**: [{prev_tag}...v{version}](https://github.com/zulelabs/slopusage/compare/{prev_tag}...v{version})
 
-- [{short_hash}](https://github.com/thejoaosv/slopusage/commit/{full_hash}) {commit message} by @{author}
+- [{short_hash}](https://github.com/zulelabs/slopusage/commit/{full_hash}) {commit message} by @{author}
 ~~~
 
 `{prev_tag}` is the previous release **in the same channel**: last stable for a stable cut, last beta (or last stable for the first beta in a lane) for a beta cut.

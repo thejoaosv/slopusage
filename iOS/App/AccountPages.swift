@@ -34,6 +34,8 @@ struct AccountListPage: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { Theme.appBackground }
         .contentMargins(.top, 8, for: .scrollContent)
         .navigationTitle("Accounts")
         .toolbar {
@@ -165,6 +167,8 @@ struct AccountPage: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { Theme.appBackground }
             .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle(provider.displayName)
             .task(id: providerID) {
@@ -491,6 +495,8 @@ struct HubPage: View {
                 }
                 .listRowInsets(EdgeInsets())
             }
+            .scrollContentBackground(.hidden)
+            .background { Theme.appBackground }
             .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle(hub.host)
         }

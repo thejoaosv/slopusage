@@ -6,7 +6,7 @@ If you find a security vulnerability in SlopUsage, please report it responsibly.
 
 ### GitHub Security Advisories
 
-1. Go to the [Security Advisories page](https://github.com/thejoaosv/slopusage/security/advisories/new)
+1. Go to the [Security Advisories page](https://github.com/zulelabs/slopusage/security/advisories/new)
 2. Click "Report a vulnerability"
 3. Fill in the details
 

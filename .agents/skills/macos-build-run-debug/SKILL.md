@@ -74,7 +74,7 @@ simulator-specific workflows onto pure macOS tasks.
    - Use the script's `--logs` or `--telemetry` mode for config, entitlement, sandbox, and action-event verification.
    - For SwiftPM GUI apps, if the app bundle launches but its window still does not come forward, check whether the entrypoint needs `NSApp.setActivationPolicy(.regular)` and `NSApp.activate(ignoringOtherApps: true)`.
    - Use the script's `--debug` mode or direct `lldb` if symbolized crash debugging is needed.
-   - If the user needs to instrument and verify specific window, sidebar, menu, or menu bar actions, switch to `macos-telemetry`.
+   - Inspect live UI, window, and menu bar behavior with the built dev app when needed.
    - Keep evidence tight and user-facing.
 
 7. Use Xcode-aware MCP tooling only when it helps.

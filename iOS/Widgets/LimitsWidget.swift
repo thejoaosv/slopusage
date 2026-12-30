@@ -37,6 +37,7 @@ struct LimitsEntry: TimelineEntry {
     let date: Date
     let limits: [WidgetLimit]
     var isMacAway = false
+    var isSingleAccount = false
 }
 
 struct LimitsProvider: AppIntentTimelineProvider {
@@ -58,7 +59,12 @@ struct LimitsProvider: AppIntentTimelineProvider {
         let now = Date()
         return (0..<6).map { step in
             let date = now.addingTimeInterval(Double(step) * 10 * 60)
-            return LimitsEntry(date: date, limits: read.limits(of: intent.account?.id, at: date), isMacAway: read.isMacAway)
+            return LimitsEntry(
+                date: date,
+                limits: read.limits(of: intent.account?.id, at: date),
+                isMacAway: read.isMacAway,
+                isSingleAccount: intent.account != nil
+            )
         }
     }
 
@@ -76,7 +82,7 @@ struct LimitsWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "limits", intent: LimitsIntent.self, provider: LimitsProvider()) { entry in
             LimitsWidgetView(entry: entry)
-                .containerBackground(Theme.cardFill, for: .widget)
+                .containerBackground(for: .widget) { Theme.appBackground }
         }
         .configurationDisplayName("Limits")
         .description("What is left of your limits, and when they reset.")
@@ -129,6 +135,7 @@ struct LimitsWidgetView: View {
             Spacer(minLength: 6)
             Text(limit.data.amountText)
                 .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(limit.severity == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.severityColor(limit.severity)))
                 .monospacedDigit()
                 .minimumScaleFactor(0.7)
             Text(verbatim: "\(limit.provider.displayName) \(limit.data.title)")
@@ -151,7 +158,7 @@ struct LimitsWidgetView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(limit.data.title)
                             .font(.system(size: 13, weight: .medium))
-                        Text(limit.provider.accountName)
+                        Text(entry.isSingleAccount ? limit.provider.accountName : limit.provider.fullName)
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -159,6 +166,7 @@ struct LimitsWidgetView: View {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(limit.data.amountText)
                             .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(limit.severity == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.severityColor(limit.severity)))
                         Text(limit.data.compactResetText(now: entry.date) ?? "")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
@@ -181,10 +189,10 @@ struct LimitsWidgetView: View {
         )
     }
 
-    /// The Mac didn't answer, so these are the limits it gave last.
+    /// The Mac or main machine didn't answer, so these are the limits it gave last.
     @ViewBuilder
     private func staleMark(on limits: some Sequence<WidgetLimit>) -> some View {
-        if entry.isMacAway, limits.contains(where: \.provider.isFromMac) {
+        if entry.isMacAway, limits.contains(where: { $0.provider.isFromMac || $0.provider.isRemoteAntigravity }) {
             Image(systemName: "clock")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.tertiary)

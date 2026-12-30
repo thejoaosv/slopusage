@@ -2,7 +2,7 @@ import Foundation
 
 enum ReleaseVersion {
     /// Holds the newest stable version, in the newest stable release.
-    static let latestURL = URL(string: "https://github.com/thejoaosv/slopusage/releases/latest/download/slopusage-version.txt")!
+    static let latestURL = URL(string: "https://github.com/zulelabs/slopusage/releases/latest/download/slopusage-version.txt")!
 
     /// The version in the file at `latestURL`. Nil for anything else, such as an error page.
     static func parse(_ data: Data) -> String? {

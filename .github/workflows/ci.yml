@@ -156,7 +156,7 @@ jobs:
           while IFS= read -r path; do
             [ -z "$path" ] && continue
             case "$path" in
-              *.md|docs/*|.agents/*|LICENSE*|.github/ISSUE_TEMPLATE/*|.github/CODEOWNERS|.github/dependabot.yml|.github/labeler.yml|.github/workflows/stale.yml|.github/workflows/labeler.yml|.github/workflows/pr-policy.yml|.github/workflows/retry.yml|.github/workflows/deploy-pages.yml)
+              *.md|docs/*|site/*|.agents/*|LICENSE*|.github/ISSUE_TEMPLATE/*|.github/CODEOWNERS|.github/dependabot.yml|.github/labeler.yml|.github/workflows/stale.yml|.github/workflows/labeler.yml|.github/workflows/pr-policy.yml|.github/workflows/retry.yml|.github/workflows/deploy-pages.yml)
                 continue
                 ;;
               assets/AppIcon.*)
