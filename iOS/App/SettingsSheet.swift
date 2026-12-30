@@ -13,7 +13,8 @@ struct SettingsSheet: View {
     @AppStorage(DashboardTab.defaultKey) private var defaultTab = DashboardTab.priority
 
     var body: some View {
-        NavigationStack(path: Binding(get: { path }, set: open)) {
+        // Passing `open` itself crashes the Swift compiler in Xcode 26.
+        NavigationStack(path: Binding(get: { path }, set: { open($0) })) {
             list
                 .navigationTitle("Settings")
                 .toolbar { done }
