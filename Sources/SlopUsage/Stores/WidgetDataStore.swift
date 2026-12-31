@@ -125,6 +125,20 @@ final class WidgetDataStore {
         await refreshPass(registry.providers.map(\.id), force: force)
     }
 
+    /// Cancels any active provider refreshes cleanly (e.g. when iOS moves to the background or a background
+    /// refresh task expires) without recording bogus timeout or network errors.
+    func cancelInFlight() {
+        let running = inFlight.values
+        inFlight.removeAll()
+        for task in running { task.cancel() }
+    }
+
+    /// Clears non-rate-limit failure backoffs (such as transient network or timeout errors) while keeping
+    /// explicit provider rate-limit holds intact.
+    func clearTransientBackoffs() {
+        backoffs = backoffs.filter { $0.value.providerAsked }
+    }
+
     private func refreshPass(_ providerIDs: [String], force: Bool) async {
         let start = ProcessInfo.processInfo.systemUptime
         AppLog.notice(.refresh, "batch start (\(providerIDs.count) providers, force=\(force))")

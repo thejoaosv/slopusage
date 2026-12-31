@@ -407,6 +407,14 @@ final class AppContainer {
         }
     }
 
+    /// Stops the foreground refresh loop and cancels any in-flight provider reads cleanly (used on iOS
+    /// when moving to the background so frozen sockets never turn into stale timeout banners on resume).
+    func stopRefreshing() {
+        refreshTask?.cancel()
+        refreshTask = nil
+        dataStore.cancelInFlight()
+    }
+
     func sendAlerts() async {
         await quotaNotifications.evaluate(
             layout.visibleDescriptors,
