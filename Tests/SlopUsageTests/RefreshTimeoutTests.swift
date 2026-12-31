@@ -40,6 +40,60 @@ final class RefreshTimeoutTests: XCTestCase {
         XCTAssertEqual(store.data(for: descriptor).used, 42)
     }
 
+    func testCancelInFlightStopsRefreshWithoutRecordingTimeoutError() async throws {
+        let (provider, descriptor) = makeProvider()
+        let started = TestSwitch(false)
+        let wasCancelled = TestSwitch(false)
+        let runtime = StubRuntime(provider: provider, descriptors: [descriptor]) { _ in
+            started.value = true
+            do { try await Task.sleep(for: .seconds(60)) } catch { wasCancelled.value = true }
+            return .failure(RefreshFailure("cancelled", kind: .refused))
+        }
+        let store = makeStore(runtime: runtime, timeout: 10)
+
+        let task = Task { await store.refresh(providerID: provider.id, force: true) }
+        try await waitUntil { started.value }
+
+        store.cancelInFlight()
+        let outcome = await task.value
+
+        XCTAssertEqual(outcome, .skipped)
+        try await waitUntil { wasCancelled.value }
+        XCTAssertTrue(store.refreshingProviderIDs.isEmpty)
+        XCTAssertNil(store.errorMessage(for: provider.id))
+        XCTAssertTrue(store.backoffs.isEmpty)
+    }
+
+    func testClearTransientBackoffsDropsTimeoutsButKeepsProviderRateLimits() async {
+        let now = Date()
+        let timedOut = Provider(id: "timed-out", kind: .claude)
+        let rateLimited = Provider(id: "rate-limited", kind: .codex)
+        let timedOutRuntime = StubRuntime(provider: timedOut, descriptors: []) { _ in
+            try? await Task.sleep(for: .seconds(60))
+            return .failure(RefreshFailure("hung", kind: .refused))
+        }
+        let rateLimitedRuntime = StubRuntime(provider: rateLimited, descriptors: []) { _ in
+            .failure(RefreshFailure("Rate limited", kind: .rateLimited(retryAfter: 600)))
+        }
+        let store = WidgetDataStore.forTesting(
+            [timedOutRuntime, rateLimitedRuntime],
+            defaults: isolatedDefaults(),
+            now: { now },
+            providerRefreshTimeout: 0.05
+        )
+
+        _ = await store.refresh(providerID: timedOut.id, force: true)
+        _ = await store.refresh(providerID: rateLimited.id, force: true)
+        XCTAssertNotNil(store.backoffs[timedOut.id])
+        XCTAssertNotNil(store.backoffs[rateLimited.id])
+
+        store.clearTransientBackoffs()
+
+        XCTAssertNil(store.backoffs[timedOut.id])
+        XCTAssertNotNil(store.backoffs[rateLimited.id])
+        XCTAssertEqual(store.backoffs[rateLimited.id]?.providerAsked, true)
+    }
+
     func testAHungHourlyReadDoesNotHoldUpTheNextPassForAnotherAccount() async throws {
         let clock = TestClock(Date())
         let vault = StallingVault()

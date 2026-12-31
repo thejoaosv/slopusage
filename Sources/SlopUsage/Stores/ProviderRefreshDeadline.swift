@@ -12,6 +12,9 @@ import os
 /// stop waiting for it. Structured concurrency can't do this — a `TaskGroup` still waits for a child
 /// that ignores cancellation, which is exactly the case being bounded.
 ///
+/// Uses `SuspendingClock` so time spent asleep (macOS sleep) or suspended in the background (iOS) does
+/// not count toward the deadline and trigger bogus "Refresh timed out" errors on resume.
+///
 /// Cancelling the refresh is best-effort (it only lands where the provider's own work is
 /// cancellation-aware). What the deadline guarantees is that the *store* stops waiting.
 @MainActor
@@ -21,14 +24,16 @@ enum ProviderRefreshDeadline {
             await operation()
         }
         let claim = ContinuationClaim()
+        let deadlineHolder = TaskHolder()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
                 let deadline = Task.detached {
-                    try? await Task.sleep(for: .seconds(timeout))
+                    try? await Task.sleep(for: .seconds(timeout), clock: .suspending)
                     guard !Task.isCancelled, claim.claim() else { return }
                     work.cancel()
                     continuation.resume(returning: nil)
                 }
+                deadlineHolder.set(deadline)
                 Task { @MainActor in
                     let result = await work.value
                     deadline.cancel()
@@ -37,8 +42,9 @@ enum ProviderRefreshDeadline {
                 }
             }
         } onCancel: {
-            // An unstructured task doesn't inherit cancellation, so forward the caller's explicitly —
-            // otherwise a cancelled refresh pass would leave its provider work running.
+            // Forward cancellation to both the provider work and the deadline timer so cancelling a
+            // refresh pass (for example when iOS moves to the background) never races into a timeout.
+            deadlineHolder.cancel()
             work.cancel()
         }
     }
@@ -53,5 +59,25 @@ private struct ContinuationClaim: Sendable {
             claimed = true
             return true
         }
+    }
+}
+
+private final class TaskHolder: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock<(task: Task<Void, Never>?, cancelled: Bool)>(initialState: (nil, false))
+
+    func set(_ task: Task<Void, Never>) {
+        let shouldCancel = state.withLock { state -> Bool in
+            state.task = task
+            return state.cancelled
+        }
+        if shouldCancel { task.cancel() }
+    }
+
+    func cancel() {
+        let task = state.withLock { state -> Task<Void, Never>? in
+            state.cancelled = true
+            return state.task
+        }
+        task?.cancel()
     }
 }

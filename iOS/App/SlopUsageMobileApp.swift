@@ -15,6 +15,7 @@ struct SlopUsageMobileApp: App {
         session = .make()
         session.container.popover.dashboardTab = .preferred(in: PhoneStorage.defaults)
         AppNotifications.shared.registerAsDelegate { [popover = session.container.popover] in popover.showDashboard(on: .priority) }
+        Self.scheduleRefresh()
     }
 
     var body: some Scene {
@@ -34,10 +35,13 @@ struct SlopUsageMobileApp: App {
             switch phase {
             case .active:
                 session.container.popover.popoverShown = true
+                // Clear any transient network/timeout errors from before suspension and refresh right away.
+                session.container.dataStore.clearTransientBackoffs()
                 session.container.startRefreshing()
-                Task { await session.container.askOthers(forced: false) }
             case .background:
                 session.container.popover.popoverShown = false
+                // Stop the foreground loop before iOS freezes sockets so resuming later doesn't hit stale timeouts.
+                session.container.stopRefreshing()
                 session.updateWidgets()
                 Self.scheduleRefresh()
             default: break
@@ -71,18 +75,47 @@ extension PhoneSession {
         #endif
     }
 
-    /// Reads the limits, alerts about them, and brings the widgets up to date.
+    /// Reads limits, updates stats, evaluates alerts, and refreshes widgets quickly within iOS's background
+    /// window so iOS keeps granting frequent background refreshes and never leaves stale timeout banners.
     func refreshInBackground() async {
-        let stats = Task { await container.stats.refresh(force: true) }
-        // iOS gives this half a minute, and a machine that is off takes ten seconds of it.
-        let asking = Task { await container.askOthers(forced: true) }
-        await container.dataStore.refreshAll()
-        await container.sendAlerts()
-        updateWidgets()
-        await asking.value
-        await stats.value
-        for _ in 0..<20 where container.stats.sharing.isRefreshing { try? await Task.sleep(for: .milliseconds(500)) }
-        updateWidgets()
+        container.dataStore.clearTransientBackoffs()
+        await withTaskCancellationHandler {
+            let asking = Task { await container.askOthers(forced: false) }
+            let stats = Task { await container.stats.refresh(force: false) }
+            await container.dataStore.refreshAll()
+            guard !Task.isCancelled else {
+                asking.cancel()
+                stats.cancel()
+                updateWidgets()
+                return
+            }
+            await container.sendAlerts()
+            updateWidgets()
+
+            // Give peer discovery and stats a short bounded window to finish without burning iOS's budget.
+            let budget = ContinuousClock.now + .seconds(12)
+            let waitPeers = Task {
+                await asking.value
+                await stats.value
+                while !Task.isCancelled, container.stats.sharing.isRefreshing, ContinuousClock.now < budget {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
+            let deadline = Task {
+                try? await Task.sleep(until: budget, clock: .continuous)
+                waitPeers.cancel()
+            }
+            await waitPeers.value
+            deadline.cancel()
+            asking.cancel()
+            stats.cancel()
+            updateWidgets()
+        } onCancel: {
+            Task { @MainActor in
+                self.container.dataStore.cancelInFlight()
+                self.updateWidgets()
+            }
+        }
     }
 
     func updateWidgets() {
