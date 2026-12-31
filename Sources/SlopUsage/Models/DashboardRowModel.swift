@@ -12,6 +12,8 @@ struct DashboardRowModel: Equatable {
     var showsClockTimes = false
     /// Where the bar would reach by now at an even pace, or nil when it has no mark.
     var paceMark: Double?
+    /// The display-mode word (`left` or `used`) shown next to a bounded bar's value on iOS.
+    var meterModeLabel: String? = nil
 
     /// A limit that's used up with nothing left to draw. Under Used its bar is full and stays at full strength.
     var isFaded: Bool {
@@ -37,7 +39,8 @@ extension WidgetData {
                 isUsedUp: isSpent
             ),
             showsClockTimes: resetDisplayMode == .absolute,
-            paceMark: paceMark(now: now)
+            paceMark: paceMark(now: now),
+            meterModeLabel: hasMeterStyleToggle ? displayMode.label.lowercased() : nil
         )
     }
 

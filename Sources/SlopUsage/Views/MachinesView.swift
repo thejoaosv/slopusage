@@ -31,9 +31,6 @@ struct MachinesView: View {
                                 isMain: machine.host != nil && machine.host == container.signIns.main?.host,
                                 canChooseMain: container.offersMainMachine && machine.version != nil && machine.host != nil,
                                 onToggleMain: { toggleMain(for: machine) },
-                                onAddAntigravity: machine.state == .ready && machine.version != nil && container.signIns.isOn
-                                    ? machine.host.map { host in { popover.beginAntigravitySignIn(on: .remote(host: host, name: machine.name)) } }
-                                    : nil,
                                 showStats: showStats
                             )
                         }
@@ -128,10 +125,6 @@ struct MachinesView: View {
                         }
                         .disabled(container.signIns.isChoosingMain)
                     }
-                }
-                Divider()
-                Button("Add Antigravity Sign-In…") {
-                    popover.beginAntigravitySignIn(on: .thisMac)
                 }
             } label: { MachineMenuLabel() }
                 .machineMenu(for: String(localized: "This Mac"))

@@ -91,11 +91,14 @@ final class DashboardRowModelTests: XCTestCase {
         var dollars = WidgetData(title: "Credits", kind: .dollars, used: 184.72, limit: 500)
         dollars.displayMode = .remaining
         XCTAssertEqual(dollars.amountText, "$315.28 left")
+        XCTAssertEqual(dollars.dashboardRow(now: now).meterModeLabel, "left")
         dollars.displayMode = .used
         XCTAssertEqual(dollars.amountText, "$184.72 used")
+        XCTAssertEqual(dollars.dashboardRow(now: now).meterModeLabel, "used")
         var badge = paced(used: 30)
         badge.valueTextOverride = "Disabled"
         XCTAssertEqual(badge.amountText, "Disabled")
+        XCTAssertNil(badge.dashboardRow(now: now).meterModeLabel)
     }
 
     func testAValueRowsSecondFigureIsItsDetail() {
