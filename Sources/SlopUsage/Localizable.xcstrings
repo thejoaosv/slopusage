@@ -842,16 +842,6 @@
         }
       }
     },
-    "Add Antigravity Sign-In…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加 Antigravity 登录…"
-          }
-        }
-      }
-    },
     "Add Fallback on %@…" : {
       "localizations" : {
         "zh-Hans" : {

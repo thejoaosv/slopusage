@@ -43,12 +43,11 @@ Windows PC with 0.12.3 or older, where Microsoft Defender can block the update.
 
 Open **Machines** from the panel's gear menu or **Settings → Machines**. It puts **Main Machine**
 at the top (with an **Active** or **Offline** indicator) above **Your Devices**, where each machine
-shows its state, version, **Main** badge when active, and how many Antigravity accounts are signed
-in there. An iPhone or iPad appears once it connects, with when it was last seen. It goes when you
-disconnect it there, or after 30 days without it. A machine's **…** menu can:
+shows its state, version, and **Main** badge when active. An iPhone or iPad appears once it connects,
+with when it was last seen. It goes when you disconnect it there, or after 30 days without it. A
+machine's **…** menu can:
 
 - **Set as Main Machine** / **Stop Being Main Machine**: make that machine the main one or step it down.
-- **Add Antigravity Sign-In…**: start an Antigravity CLI sign-in directly on that machine.
 - **Show Stats**: open the Stats tab for that machine alone.
 - **Leave Out of Stats**: stop counting it on this Mac. It stays in the list, and **Include in Stats**
   counts it again.

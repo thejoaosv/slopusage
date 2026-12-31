@@ -24,14 +24,17 @@ struct LevelIndicator: View {
         level
             .overlay {
                 if let paceMark {
-                    Capsule()
-                        .fill(Theme.paceMark)
-                        .frame(width: 2, height: PanelMetrics.scaled(12))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .visualEffect { content, proxy in content.offset(x: proxy.size.width * paceMark - 1) }
-                        .accessibilityHidden(true)
+                    GeometryReader { proxy in
+                        Capsule()
+                            .fill(Theme.paceMark)
+                            .frame(width: 2, height: PanelMetrics.scaled(12))
+                            .position(x: proxy.size.width * paceMark, y: proxy.size.height / 2)
+                    }
+                    .accessibilityHidden(true)
                 }
             }
+            .animation(Motion.spring, value: fill)
+            .animation(Motion.spring, value: paceMark)
     }
 
     @ViewBuilder
@@ -51,17 +54,19 @@ struct LevelIndicator: View {
     }
 
     private var shapes: some View {
-        Self.shape
+        let clamped = min(max(fill, 0), 1)
+        return Self.shape
             .fill(Theme.meterTrack)
             .overlay(alignment: .leading) {
-                if fill > 0 {
-                    GeometryReader { proxy in
-                        Self.shape
-                            .fill(Theme.severityColor(severity))
-                            .frame(width: max(Self.shortestFill, (proxy.size.width * min(fill, 1)).rounded()))
-                    }
+                GeometryReader { proxy in
+                    let width = clamped > 0 ? max(Self.shortestFill, proxy.size.width * clamped) : 0
+                    Self.shape
+                        .fill(Theme.severityColor(severity))
+                        .frame(width: width)
+                        .opacity(clamped > 0 ? 1 : 0)
                 }
             }
+            .clipShape(Self.shape)
             .accessibilityHidden(true)
     }
 }

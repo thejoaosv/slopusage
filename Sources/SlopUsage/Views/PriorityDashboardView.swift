@@ -10,7 +10,7 @@ struct PriorityDashboardView: View {
             PriorityBoardList(
                 board: dataStore.priorityBoard(in: layout.displayGroups, now: context.date),
                 now: context.date,
-                onToggleMeterStyle: { dataStore.meterStyle.toggle() },
+                onToggleMeterStyle: { withAnimation(Motion.spring) { dataStore.meterStyle.toggle() } },
                 onToggleResetDisplay: { dataStore.resetDisplayMode.toggle() },
                 onShowAllUsage: { popover.dashboardTab = .allUsage },
                 onFixAccount: { popover.openAccounts($0) },
@@ -239,6 +239,8 @@ struct PriorityBoardList: View {
                     Text(data.amountText)
                         .font(.panel(size: 13, weight: .medium))
                         .monospacedDigit()
+                        .contentTransition(.numericText(value: data.fraction))
+                        .animation(Motion.spring, value: data.amountText)
                 }
                 if let callout = callout(item) {
                     Text(callout.text)
@@ -401,6 +403,8 @@ struct PriorityGauge: View {
             ProviderIcon(id: icon, side: side / 2, inset: 0.04)
         }
         .compositingGroup()
+        .animation(Motion.spring, value: fraction)
+        .animation(Motion.spring, value: paceMark)
         .frame(width: PanelMetrics.scaled(side), height: PanelMetrics.scaled(side))
         .accessibilityHidden(true)
     }
@@ -408,7 +412,12 @@ struct PriorityGauge: View {
 
 /// A short stroke across the ring's track, clockwise from 12 o'clock by `mark` of a turn.
 private struct PaceTick: Shape {
-    let mark: Double
+    var mark: Double
+
+    var animatableData: Double {
+        get { mark }
+        set { mark = newValue }
+    }
 
     func path(in rect: CGRect) -> Path {
         let angle = mark * 2 * .pi

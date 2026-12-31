@@ -37,7 +37,6 @@ struct MachineRow: View {
     var isMain = false
     var canChooseMain = false
     var onToggleMain: (() -> Void)? = nil
-    var onAddAntigravity: (() -> Void)? = nil
     let showStats: (StatsScope) -> Void
     @State private var hasCopied = false
 
@@ -77,7 +76,7 @@ struct MachineRow: View {
 
     /// A Mac that isn't set up has nothing to do from here.
     private var hasMenu: Bool {
-        machine.usage != nil || machine.installCommand != nil || (canChooseMain && onToggleMain != nil) || onAddAntigravity != nil
+        machine.usage != nil || machine.installCommand != nil || (canChooseMain && onToggleMain != nil)
     }
 
     private var detail: String {
@@ -93,12 +92,9 @@ struct MachineRow: View {
     private var menuItems: some View {
         if canChooseMain, let onToggleMain {
             Button(isMain ? "Stop Being Main Machine" : "Set as Main Machine") { onToggleMain() }
-        }
-        if let onAddAntigravity {
-            Button("Add Antigravity Sign-In…") { onAddAntigravity() }
-        }
-        if (canChooseMain && onToggleMain != nil) || onAddAntigravity != nil, machine.usage != nil {
-            Divider()
+            if machine.usage != nil {
+                Divider()
+            }
         }
         if machine.usage != nil {
             if !isLeftOut { Button("Show Stats") { showStats(.machine(machine.id)) } }

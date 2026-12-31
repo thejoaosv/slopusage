@@ -20,6 +20,19 @@ struct WidgetGroupedListView: View {
     var body: some View {
         let families = liveFamilies()
         VStack(alignment: .leading, spacing: DashboardGrid.sectionSpacing) {
+            #if os(iOS)
+            if !customizing, showsMeterStylePicker(in: families) {
+                Picker("Show Usage As", selection: Binding(
+                    get: { dataStore.meterStyle },
+                    set: { mode in withAnimation(Motion.spring) { dataStore.meterStyle = mode } }
+                )) {
+                    Text(WidgetDisplayMode.remaining.label).tag(WidgetDisplayMode.remaining)
+                    Text(WidgetDisplayMode.used.label).tag(WidgetDisplayMode.used)
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.large)
+            }
+            #endif
             if families.isEmpty { DashboardMessage.everythingHidden }
             ForEach(families) { family in
                 section(family, families: families)
@@ -40,6 +53,16 @@ struct WidgetGroupedListView: View {
     #else
     /// A finger's drag scrolls, except in Customize, where rows have a grip.
     private var reorders: GestureMask { customizing ? .all : .subviews }
+    #endif
+
+    #if os(iOS)
+    private func showsMeterStylePicker(in families: [DashboardFamily]) -> Bool {
+        families.contains { family in
+            family.accounts.contains { account in
+                account.lines.contains { $0.data.hasMeterStyleToggle }
+            }
+        }
+    }
     #endif
 
     private func liveFamilies() -> [DashboardFamily] {
@@ -159,7 +182,7 @@ struct WidgetGroupedListView: View {
                 breakdown: dataStore.usageBreakdown(for: line.descriptor),
                 accountStatus: status,
                 snapshotDate: dataStore.snapshots[account.id]?.refreshedAt,
-                onToggleMeterStyle: { dataStore.meterStyle.toggle() },
+                onToggleMeterStyle: { withAnimation(Motion.spring) { dataStore.meterStyle.toggle() } },
                 onToggleResetDisplay: { dataStore.resetDisplayMode.toggle() }
             )
             .opacity(reorderLift?.id == line.id ? 0 : 1)
@@ -177,7 +200,7 @@ struct WidgetGroupedListView: View {
             DashboardUnifiedRow(
                 line: line,
                 resetClaim: container.resetClaim(for:),
-                onToggleMeterStyle: { dataStore.meterStyle.toggle() },
+                onToggleMeterStyle: { withAnimation(Motion.spring) { dataStore.meterStyle.toggle() } },
                 onToggleResetDisplay: { dataStore.resetDisplayMode.toggle() }
             )
             .contextMenu {

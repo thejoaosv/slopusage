@@ -64,9 +64,6 @@ struct MachinesPage: View {
                             isMain: machine.host != nil && machine.host == signIns.main?.host,
                             canChooseMain: container.offersMainMachine && machine.version != nil && machine.host != nil,
                             onToggleMain: { toggleMain(for: machine) },
-                            onAddAntigravity: machine.state == .ready && machine.version != nil && signIns.isOn
-                                ? machine.host.map { host in { popover.beginAntigravitySignIn(on: .remote(host: host, name: machine.name)) } }
-                                : nil,
                             showStats: showStats
                         )
                     }

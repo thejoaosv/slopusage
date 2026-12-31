@@ -24,7 +24,7 @@ struct DashboardMetricRow: View {
                         label
                         resetText(reset, isUsedUp: isUsedUp)
                         Spacer(minLength: 0)
-                        valueText(value, severity: severity)
+                        valueText(value, fill: fill, severity: severity)
                     }
                     LevelIndicator(fill: fill, severity: severity, paceMark: model.paceMark)
                         .frame(height: DashboardGrid.levelHeight)
@@ -32,6 +32,7 @@ struct DashboardMetricRow: View {
                 }
                 .padding(.vertical, DashboardGrid.stackedPadding)
                 .opacity(model.isFaded ? 0.5 : 1)
+                .animation(Motion.spring, value: model.isFaded)
                 #else
                 HStack(spacing: DashboardGrid.columnGap) {
                     label
@@ -39,12 +40,13 @@ struct DashboardMetricRow: View {
                     LevelIndicator(fill: fill, severity: severity, paceMark: model.paceMark)
                         .frame(height: DashboardGrid.levelHeight)
                         .hoverTooltip(paceTooltip)
-                    valueText(value, severity: severity)
+                    valueText(value, fill: fill, severity: severity)
                         .frame(width: DashboardGrid.valueWidth, alignment: .trailing)
                     resetText(reset, isUsedUp: isUsedUp)
                         .frame(width: model.showsClockTimes ? DashboardGrid.clockResetWidth : DashboardGrid.resetWidth, alignment: .trailing)
                 }
                 .opacity(model.isFaded ? 0.5 : 1)
+                .animation(Motion.spring, value: model.isFaded)
                 #endif
             case .value(let text, let detail, let severity):
                 HStack(alignment: .firstTextBaseline, spacing: DashboardGrid.columnGap) {
@@ -105,24 +107,36 @@ struct DashboardMetricRow: View {
     }
 
     @ViewBuilder
-    private func valueText(_ value: String, severity: WidgetData.MeterSeverity) -> some View {
-        let text = Text(value)
+    private func valueText(_ value: String, fill: Double, severity: WidgetData.MeterSeverity) -> some View {
+        let label = HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(value)
+                #if os(iOS)
+                .fontWeight(.semibold)
+                .foregroundStyle(Self.figureStyle(severity))
+                #else
+                .foregroundStyle(Self.amountStyle(severity))
+                #endif
+                .monospacedDigit()
+                .contentTransition(.numericText(value: fill))
+                .animation(Motion.spring, value: value)
             #if os(iOS)
-            .fontWeight(.semibold)
-            .foregroundStyle(Self.figureStyle(severity))
-            #else
-            .foregroundStyle(Self.amountStyle(severity))
+            if let mode = model.meterModeLabel {
+                Text(mode)
+                    .font(.panel(size: 11, weight: .medium))
+                    .foregroundStyle(severity == .normal ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.severityTextColor(severity).opacity(0.85)))
+                    .contentTransition(.numericText())
+                    .animation(Motion.spring, value: mode)
+            }
             #endif
-            .monospacedDigit()
-            .lineLimit(1)
-            .contentTransition(.numericText())
-            .fixedSize()
+        }
+        .lineLimit(1)
+        .fixedSize()
         if let onToggleMeterStyle {
-            Button(action: onToggleMeterStyle) { text }
+            Button(action: onToggleMeterStyle) { label }
                 .buttonStyle(.plain)
                 .hoverTooltip(valueTooltip)
         } else {
-            text
+            label
         }
     }
 
