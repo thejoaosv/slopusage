@@ -163,9 +163,27 @@ final class PhoneLink {
         if running?.task == task { running = nil }
     }
 
+    /// Cancels any active linked-Mac fetch cleanly (e.g. when iOS moves to the background).
+    func cancelInFlight() {
+        running?.task.cancel()
+        running = nil
+    }
+
+    /// Allows an immediate retry after returning to foreground or opening Machines when previously unreachable.
+    func clearThrottle() {
+        if state == .unreachable { askedAt = .distantPast }
+    }
+
     private func ask(refreshing: Bool) async {
         guard let host else { return }
-        let answer = await Self.follow(host, refreshing: refreshing, pollInterval: pollInterval, fetch: fetch)
+        var answer = await Self.follow(host, refreshing: refreshing, pollInterval: pollInterval, fetch: fetch)
+        #if os(iOS)
+        if answer.state == .unreachable, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(1_200))
+            guard !Task.isCancelled, self.host == host else { return }
+            answer = await Self.follow(host, refreshing: refreshing, pollInterval: pollInterval, fetch: fetch)
+        }
+        #endif
         guard !Task.isCancelled, self.host == host else { return }
         askedAt = now()
         if refreshing { forcedAt = askedAt }

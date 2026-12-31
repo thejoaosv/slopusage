@@ -35,11 +35,14 @@ struct SlopUsageMobileApp: App {
             case .active:
                 session.container.popover.popoverShown = true
                 // Clear any transient network/timeout errors from before suspension and refresh right away.
+                session.container.mainLimits.clearUnreachableCache()
+                session.link.clearThrottle()
                 session.container.dataStore.clearTransientBackoffs()
                 session.container.startRefreshing()
             case .background:
                 session.container.popover.popoverShown = false
                 // Stop the foreground loop before iOS freezes sockets so resuming later doesn't hit stale timeouts.
+                session.link.cancelInFlight()
                 session.container.stopRefreshing()
                 session.updateWidgets()
                 Self.scheduleRefresh()

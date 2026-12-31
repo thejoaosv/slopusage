@@ -48,6 +48,18 @@ final class MainLimits {
         PhoneLink.invalidateLimitsETag(for: host)
     }
 
+    /// Cancels any active main-machine fetch cleanly (e.g. when iOS moves to the background) without
+    /// marking the main machine as unreachable.
+    func cancelInFlight() {
+        running?.task.cancel()
+        running = nil
+    }
+
+    /// Clears a cached failed (`nil`) response so foreground resume or Machines immediately rechecks.
+    func clearUnreachableCache() {
+        if last?.limits == nil { last = nil }
+    }
+
     /// Ensures we know whether this device is the main machine without blocking known non-main devices
     /// behind a full multi-peer `signIns.sync()` on launch.
     private func ensureKnownRole(for main: MainMachine) async {
@@ -148,6 +160,7 @@ final class MainLimits {
             let result = await PhoneLink.followDetailed(
                 main.host, refreshing: true, body: body, pollInterval: pollInterval, timeout: 4, fetch: fetch
             )
+            guard !Task.isCancelled else { return nil }
             recordStatus(result.final, for: main, forced: true, startedAt: startedAt, cacheCompleted: result.completed)
             guard let limits = result.final.limits, limits.supportsResetSync == true else {
                 // Establish the 1-hour hold whenever reset sync isn't positively confirmed (both 0.15.0 and offline);
@@ -190,7 +203,17 @@ final class MainLimits {
 
     private func ask(_ main: MainMachine, forced: Bool, body: Data?) async -> SharedLimits? {
         let startedAt = now()
-        let answer = await PhoneLink.follow(main.host, refreshing: forced, body: body, pollInterval: pollInterval, timeout: 4, fetch: fetch)
+        var answer = await PhoneLink.follow(main.host, refreshing: forced, body: body, pollInterval: pollInterval, timeout: 4, fetch: fetch)
+        #if os(iOS)
+        // On iOS, Tailscale's tunnel can take a moment to reconnect right after foregrounding; retry once
+        // before marking the main machine as unreachable.
+        if answer.state == .unreachable, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(1_200))
+            guard !Task.isCancelled else { return nil }
+            answer = await PhoneLink.follow(main.host, refreshing: forced, body: body, pollInterval: pollInterval, timeout: 4, fetch: fetch)
+        }
+        #endif
+        guard !Task.isCancelled else { return nil }
         recordStatus(answer, for: main, forced: forced, startedAt: startedAt, cacheCompleted: true)
         return answer.limits
     }

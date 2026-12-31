@@ -20,6 +20,14 @@ struct MachinesPage: View {
             while !Task.isCancelled {
                 sharing.refresh()
                 await updates.check()
+                if signIns.main != nil, container.mainLimits.isAnswering != true {
+                    container.mainLimits.clearUnreachableCache()
+                    _ = await container.mainLimits.latestLimits(forced: false)
+                }
+                if link.state == .unreachable {
+                    link.clearThrottle()
+                    await link.refresh(forced: false)
+                }
                 try? await Task.sleep(for: .seconds(15))
             }
         }
