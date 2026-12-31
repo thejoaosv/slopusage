@@ -975,4 +975,46 @@ final class MainMachineTests: XCTestCase {
         try await waitUntil { flow.prompt != nil }
         XCTAssertTrue(started.value)
     }
+
+    func testCancelInFlightPreservesMainAnsweringAndAskOthersRecovers() async throws {
+        let clock = TestClock(Date())
+        let studio = MainMachine(host: Self.main, name: "Studio", os: "macOS")
+        let main = makeMac(Self.main, http: http, now: { clock.now })
+        let mac = makeMac(Self.mac, http: http, now: { clock.now })
+
+        main.signIns.turnOn()
+        try await waitUntil { main.signIns.isOn }
+        main.signIns.makeCode()
+        mac.signIns.join(Self.main, code: main.signIns.code?.text)
+        try await waitUntil { mac.signIns.isOn }
+        await mac.signIns.choose(studio)
+
+        // 1. Real unreachable failure sets isAnswering = false, and askOthers(forced: false) recovers it
+        // once the main machine is reachable again — even without forcing account refreshes.
+        network.off.insert(Self.main)
+        _ = await mac.mainLimits.latestLimits(forced: false)
+        XCTAssertEqual(mac.mainLimits.isAnswering, false)
+
+        network.off.remove(Self.main)
+        await mac.askOthers(forced: false)
+        XCTAssertEqual(mac.mainLimits.isAnswering, true)
+
+        // 2. Cancelling an in-flight read (e.g. moving to background) must NOT poison isAnswering to false.
+        let started = TestSwitch(false)
+        let net = network
+        let stalled = MainLimits(signIns: mac.signIns, fetch: { req in
+            if req.url?.path() == MachineServer.limitsPath {
+                started.value = true
+                try? await Task.sleep(for: .seconds(60))
+                return nil
+            }
+            return await net.send(req)
+        }, now: { clock.now }, pollInterval: .milliseconds(10))
+
+        let inFlight = Task { await stalled.latestLimits(forced: false) }
+        try await waitUntil { started.value }
+        stalled.cancelInFlight()
+        _ = await inFlight.value
+        XCTAssertNil(stalled.isAnswering)
+    }
 }

@@ -55,6 +55,10 @@ struct MachinesView: View {
             while !Task.isCancelled {
                 sharing.refresh()
                 await updates.check()
+                if container.signIns.main != nil, container.mainLimits.isAnswering != true {
+                    container.mainLimits.clearUnreachableCache()
+                    _ = await container.mainLimits.latestLimits(forced: false)
+                }
                 try? await Task.sleep(for: .seconds(15))
             }
         }

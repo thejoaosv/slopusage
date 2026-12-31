@@ -362,9 +362,14 @@ final class AppContainer {
         signIns.resume()
         async let sharing: Void = signIns.sync()
         async let antigravity: Void = remoteAntigravity.discover(forced: forced)
+        // Recheck the main machine if it was previously unreachable, even when account snapshots are still fresh.
+        let needsMainProbe = signIns.isOn && signIns.main != nil && (forced || mainLimits.isAnswering == false)
+        if needsMainProbe { mainLimits.clearUnreachableCache() }
+        async let mainProbe: SharedLimits? = needsMainProbe ? mainLimits.latestLimits(forced: false) : nil
         await willRefresh(forced)
         await sharing
         await antigravity
+        _ = await mainProbe
     }
 
     /// Shares everything between the user's devices, or stops. They reach this Mac through `MachineSharing`.
@@ -412,6 +417,7 @@ final class AppContainer {
     func stopRefreshing() {
         refreshTask?.cancel()
         refreshTask = nil
+        mainLimits.cancelInFlight()
         dataStore.cancelInFlight()
     }
 
