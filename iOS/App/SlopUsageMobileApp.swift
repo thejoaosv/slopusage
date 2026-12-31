@@ -15,7 +15,6 @@ struct SlopUsageMobileApp: App {
         session = .make()
         session.container.popover.dashboardTab = .preferred(in: PhoneStorage.defaults)
         AppNotifications.shared.registerAsDelegate { [popover = session.container.popover] in popover.showDashboard(on: .priority) }
-        Self.scheduleRefresh()
     }
 
     var body: some Scene {
